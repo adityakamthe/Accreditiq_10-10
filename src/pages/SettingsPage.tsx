@@ -8,28 +8,22 @@ interface Program { id: string; name: string; dept: string; intake: number; nba:
 const uid = () => Math.random().toString(36).slice(2, 9);
 
 const INIT_COLLEGE = {
-  full: "TSSM'S BSCOER",
-  name: 'BSCOER',
-  address: 'Pune, Maharashtra',
-  phone: '+91-22-1234-5678',
-  email: 'principal@tssm.edu.in',
-  website: 'www.tssm.edu.in',
-  established: '2010',
-  affiliation: 'SPPU',
-  naac: 'A+',
-  nba: 'Applied — Tier II',
-  principal: 'Dr.G.A.Hinge',
+  full: '',
+  name: '',
+  address: '',
+  phone: '',
+  email: '',
+  website: '',
+  established: '',
+  affiliation: '',
+  naac: '',
+  nba: '',
+  principal: '',
 };
 
-const INIT_DEPTS: Dept[] = [
-  { id: 'd1', name: 'Electrical Engineering', code: 'EE', hod: 'Kanade Sir', intake: 60 },
-  { id: 'd2', name: 'Electronics & Telecommunication', code: 'ENTC', hod: 'Shinde Sir',  intake: 60 },
-];
+const INIT_DEPTS: Dept[] = [];
 
-const INIT_PROGRAMS: Program[] = [
-  { id: 'p1', name: 'B.E. Electrical Engineering', dept: 'EE', intake: 60, nba: 'Applied' },
-  { id: 'p2', name: 'B.E. Electronics & Telecommunication', dept: 'ENTC', intake: 60, nba: 'Not Applied' },
-];
+const INIT_PROGRAMS: Program[] = [];
 
 const NOTIF_PREFS = [
   { key: 'email',     label: 'Email Alerts',             desc: 'Receive email for all platform activity' },

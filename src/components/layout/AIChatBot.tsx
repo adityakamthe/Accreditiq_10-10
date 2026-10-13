@@ -9,7 +9,7 @@ interface ChatMessage {
 }
 interface AttachedFile { name: string; type: string; size: number; content: string }
 
-const CHATBOT_URL      = 'http://localhost:3000';
+const CHATBOT_URL      = 'http://localhost:3001';
 const VAPI_PUBLIC_KEY  = '7e47046c-0277-493e-bdb2-246f9203fbbf';
 const VAPI_ASSISTANT_ID = '92afbe2a-2a68-4540-902a-47955e298229';
 

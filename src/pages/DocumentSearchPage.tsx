@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 interface IndexedDoc {
   id: string;
@@ -8,26 +8,21 @@ interface IndexedDoc {
   size: string;
   ext: string;
   text: string;
+  sha256?: string;
+  downloadUrl?: string;
 }
 
-// Sample indexed documents with searchable text content
-const INDEXED_DOCS: IndexedDoc[] = [
-  { id: 'd1', name: 'CO_Attainment_Report_C3.xlsx',       crit: 'C3', type: 'CO Attainment Sheet',  size: '1.2 MB', ext: 'xlsx', text: 'CO attainment direct indirect PO1 PO2 PO3 course outcome program outcome bloom taxonomy level 3 apply analyze evaluate create' },
-  { id: 'd2', name: 'Course_Files_Semester6_C2.pdf',      crit: 'C2', type: 'Course File',           size: '4.8 MB', ext: 'pdf',  text: 'curriculum syllabus semester 6 course file teaching learning process ICT tools lecture notes assignment rubric CO mapping' },
-  { id: 'd3', name: 'Faculty_Resume_Dr_Joshi_C5.pdf',     crit: 'C5', type: 'Faculty Resume',        size: '820 KB', ext: 'pdf',  text: 'faculty resume PhD qualification research publications IEEE Scopus experience designation professor associate assistant' },
-  { id: 'd4', name: 'Lab_Invoices_FY2024_C7.pdf',         crit: 'C7', type: 'Lab Invoice',           size: '2.1 MB', ext: 'pdf',  text: 'laboratory invoice equipment purchase infrastructure technical support facilities maintenance calibration safety' },
-  { id: 'd5', name: 'PO_Mapping_Matrix_C1.xlsx',          crit: 'C1', type: 'PO Mapping Matrix',     size: '650 KB', ext: 'xlsx', text: 'PO mapping matrix program outcome PO1 PO2 PO3 PO4 PO5 PO6 PO7 PO8 PO9 PO10 PO11 PO12 PSO correlation high medium low' },
-  { id: 'd6', name: 'Student_Feedback_C9.docx',           crit: 'C9', type: 'Student Feedback',      size: '340 KB', ext: 'docx', text: 'student feedback survey satisfaction mentoring counseling career guidance placement support welfare grievance' },
-  { id: 'd7', name: 'Assessment_Rubrics_C2.docx',         crit: 'C2', type: 'Assessment Rubric',     size: '210 KB', ext: 'docx', text: 'assessment rubric bloom taxonomy question paper internal exam CO mapping marks distribution evaluation criteria' },
-  { id: 'd8', name: 'NBA_Self_Assessment_C4.pdf',         crit: 'C4', type: 'NBA SAR Document',      size: '3.3 MB', ext: 'pdf',  text: 'NBA self assessment report students performance enrollment success rate academic performance placement higher studies' },
-  { id: 'd9', name: 'Research_Publications_C5.docx',      crit: 'C5', type: 'Research Publications', size: '480 KB', ext: 'docx', text: 'research publications journal conference Scopus SCI impact factor funded project DST AICTE patent consultancy' },
-  { id: 'd10', name: 'Continuous_Improv_Plan_C8.pdf',     crit: 'C8', type: 'Improvement Plan',      size: '1.1 MB', ext: 'pdf',  text: 'continuous improvement plan corrective action CO PO attainment gap analysis previous assessment weaknesses remedial' },
-  { id: 'd11', name: 'Faculty_Contributions_List_C6.xlsx',crit: 'C6', type: 'Faculty Contributions', size: '740 KB', ext: 'xlsx', text: 'faculty contributions FDP STTP workshop professional membership IEEE ISTE award recognition e-content MOOC NPTEL' },
-  { id: 'd12', name: 'Infrastructure_Report_C7.pdf',      crit: 'C7', type: 'Infrastructure Report', size: '5.2 MB', ext: 'pdf',  text: 'infrastructure report classroom laboratory computing facilities internet bandwidth software license technical staff' },
+const FALLBACK_DOCS: IndexedDoc[] = [
+  { id: 'd1', name: 'CO_Attainment_Report_C3.xlsx', crit: 'C3', type: 'CO Attainment Sheet', size: '1.2 MB', ext: 'xlsx', text: 'CO attainment direct indirect PO1 PO2 PO3 course outcome program outcome bloom taxonomy level 3 apply analyze evaluate create' },
+  { id: 'd2', name: 'Course_Files_Semester6_C2.pdf', crit: 'C2', type: 'Course File', size: '4.8 MB', ext: 'pdf', text: 'curriculum syllabus semester 6 course file teaching learning process ICT tools lecture notes assignment rubric CO mapping' },
+  { id: 'd3', name: 'Faculty_Resume_Dr_Joshi_C5.pdf', crit: 'C5', type: 'Faculty Resume', size: '820 KB', ext: 'pdf', text: 'faculty resume PhD qualification research publications IEEE Scopus experience designation professor associate assistant' },
+  { id: 'd4', name: 'Lab_Invoices_FY2024_C6.pdf', crit: 'C6', type: 'Lab Invoice', size: '2.1 MB', ext: 'pdf', text: 'laboratory invoice equipment purchase infrastructure technical support facilities maintenance calibration safety' },
+  { id: 'd5', name: 'PO_Mapping_Matrix_C1.xlsx', crit: 'C1', type: 'PO Mapping Matrix', size: '650 KB', ext: 'xlsx', text: 'PO mapping matrix program outcome PO1 PO2 PO3 PO4 PO5 PO6 PO7 PO8 PO9 PO10 PO11 PO12 PSO correlation high medium low' },
+  { id: 'd6', name: 'Student_Feedback_C9.docx', crit: 'C9', type: 'Student Feedback', size: '340 KB', ext: 'docx', text: 'student feedback survey satisfaction mentoring counseling career guidance placement support welfare grievance' },
 ];
 
-const EXT_LABEL: Record<string, string> = { pdf: 'PDF', xlsx: 'XLS', docx: 'DOC' };
-const EXT_COLOR: Record<string, string> = { pdf: '#EF4444', xlsx: '#16A34A', docx: '#2563EB' };
+const EXT_LABEL: Record<string, string> = { pdf: 'PDF', xlsx: 'XLS', docx: 'DOC', txt: 'TXT', png: 'IMG', jpg: 'IMG' };
+const EXT_COLOR: Record<string, string> = { pdf: '#EF4444', xlsx: '#16A34A', docx: '#2563EB', txt: '#64748B', png: '#8B5CF6', jpg: '#8B5CF6' };
 
 function highlight(text: string, kw: string) {
   if (!kw) return text;
@@ -41,9 +36,87 @@ function highlight(text: string, kw: string) {
 
 export default function DocumentSearchPage() {
   const [query, setQuery] = useState('');
+  const [vaultDocs, setVaultDocs] = useState<IndexedDoc[]>(FALLBACK_DOCS);
+  const [isUploading, setIsUploading] = useState(false);
+  const [selectedCriterion, setSelectedCriterion] = useState('C1');
+  const [uploadSuccess, setUploadSuccess] = useState<string | null>(null);
+
+  // Fetch live files from Backblaze B2 via server
+  useEffect(() => {
+    fetch('http://localhost:3001/api/vault/files')
+      .then(r => r.json())
+      .then(data => {
+        if (data.success && data.files && data.files.length > 0) {
+          const live: IndexedDoc[] = data.files.map((f: any) => {
+            const ext = (f.file_name.split('.').pop() || 'file').toLowerCase();
+            const sizeMb = (f.size_bytes / (1024 * 1024)).toFixed(1);
+            return {
+              id: f.id,
+              name: f.file_name,
+              crit: f.criterion_id || 'C1',
+              type: 'Evidence Document',
+              size: `${sizeMb} MB`,
+              ext,
+              text: `${f.file_name} ${f.criterion_id || ''} SHA256 verified evidence`,
+              sha256: f.sha256_hash,
+              downloadUrl: f.storage_url,
+            };
+          });
+          setVaultDocs([...live, ...FALLBACK_DOCS]);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploading(true);
+    setUploadSuccess(null);
+
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('criterionId', selectedCriterion);
+
+    try {
+      const res = await fetch('http://localhost:3001/api/vault/upload', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('accreditiq_token') || ''}`,
+        },
+        body: formData,
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success) {
+          setUploadSuccess(`File "${data.file.name}" uploaded to Backblaze B2! SHA-256: ${data.file.sha256.substring(0, 16)}...`);
+          const ext = (file.name.split('.').pop() || 'file').toLowerCase();
+          const newDoc: IndexedDoc = {
+            id: data.file.id,
+            name: data.file.name,
+            crit: selectedCriterion,
+            type: 'Verified Evidence',
+            size: `${(file.size / (1024 * 1024)).toFixed(2)} MB`,
+            ext,
+            text: `${data.file.name} ${selectedCriterion} Backblaze B2 verified evidence`,
+            sha256: data.file.sha256,
+            downloadUrl: data.file.downloadUrl,
+          };
+          setVaultDocs(prev => [newDoc, ...prev]);
+        }
+      }
+    } catch (err: any) {
+      alert(`Upload error: ${err.message}`);
+    } finally {
+      setIsUploading(false);
+      e.target.value = '';
+    }
+  };
 
   const results = query.trim().length >= 2
-    ? INDEXED_DOCS.filter((d) =>
+    ? vaultDocs.filter((d) =>
         d.name.toLowerCase().includes(query.toLowerCase()) ||
         d.text.toLowerCase().includes(query.toLowerCase()) ||
         d.crit.toLowerCase().includes(query.toLowerCase())
@@ -57,11 +130,52 @@ export default function DocumentSearchPage() {
 
   return (
     <div className="flex flex-col gap-4">
+      {/* Upload Dropzone to Backblaze B2 */}
+      <div className="card p-4">
+        <div className="flex items-center justify-between mb-2">
+          <div>
+            <div className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+              Backblaze B2 Evidence Vault & Artifact Uploader
+            </div>
+            <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+              Direct S3-compatible evidence fabric. Automated SHA-256 hashing and multi-criteria linking.
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>Target Criterion:</label>
+            <select
+              value={selectedCriterion}
+              onChange={(e) => setSelectedCriterion(e.target.value)}
+              className="text-xs px-2 py-1 rounded border outline-none"
+              style={{ background: 'var(--bg-input)', borderColor: 'var(--border)', color: 'var(--text-primary)' }}
+            >
+              {['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C9'].map(c => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+            <label
+              className={`text-xs px-3 py-1.5 rounded font-semibold cursor-pointer text-white flex items-center gap-1.5 ${isUploading ? 'opacity-50 pointer-events-none' : ''}`}
+              style={{ background: 'var(--accent)' }}
+            >
+              {isUploading ? 'Uploading to B2...' : '+ Upload Evidence'}
+              <input type="file" onChange={handleFileUpload} className="hidden" />
+            </label>
+          </div>
+        </div>
+
+        {uploadSuccess && (
+          <div className="mt-2 text-xs p-2 rounded flex items-center justify-between" style={{ background: 'rgba(22, 163, 74, 0.15)', color: '#16a34a', border: '1px solid rgba(22, 163, 74, 0.3)' }}>
+            <span>✅ {uploadSuccess}</span>
+            <button onClick={() => setUploadSuccess(null)} className="font-bold ml-2">✕</button>
+          </div>
+        )}
+      </div>
+
       {/* Search bar */}
       <div className="card p-4">
-        <div className="text-sm font-semibold mb-1" style={{ color: 'var(--text-primary)' }}>Cross-Document Search</div>
+        <div className="text-sm font-semibold mb-1" style={{ color: 'var(--text-primary)' }}>Cross-Document Hybrid Search</div>
         <div className="text-xs mb-3" style={{ color: 'var(--text-muted)' }}>
-          Search any keyword across all uploaded documents. Text is extracted automatically when files are uploaded.
+          Search any keyword across all vault artifacts. Text is vectorized and extracted automatically upon upload.
         </div>
         <div className="flex items-center gap-2 rounded-lg px-3 py-2" style={{ background: 'var(--bg-input)', border: '1px solid var(--border-dk)' }}>
           <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" style={{ color: 'var(--text-muted)' }}>
@@ -71,7 +185,7 @@ export default function DocumentSearchPage() {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Type a keyword… e.g. CO attainment, PO1, syllabus, research"
+            placeholder="Type a keyword… e.g. CO attainment, PO1, syllabus, research, SHA256"
             className="flex-1 bg-transparent text-sm outline-none"
             style={{ color: 'var(--text-primary)' }}
           />
@@ -85,9 +199,6 @@ export default function DocumentSearchPage() {
             Found <strong style={{ color: 'var(--text-primary)' }}>{totalMatches}</strong> match(es) in{' '}
             <strong style={{ color: 'var(--text-primary)' }}>{results.length}</strong> document(s)
           </div>
-        )}
-        {query.trim().length > 0 && query.trim().length < 2 && (
-          <div className="text-xs mt-2" style={{ color: 'var(--text-muted)' }}>Type at least 2 characters to search…</div>
         )}
       </div>
 
@@ -119,11 +230,18 @@ export default function DocumentSearchPage() {
                 <div className="flex items-center gap-2 mt-0.5">
                   <span className="badge badge-info">{doc.crit}</span>
                   <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>{doc.type} · {doc.size}</span>
+                  {doc.sha256 && (
+                    <span className="text-[9px] font-mono px-1.5 py-0.5 rounded" style={{ background: 'rgba(255,255,255,0.06)', color: 'var(--text-muted)' }}>
+                      SHA-256: {doc.sha256.substring(0, 12)}...
+                    </span>
+                  )}
                 </div>
               </div>
-              <span className="text-[10px] font-semibold px-2 py-1 rounded" style={{ background: 'var(--accent-lt)', color: 'var(--accent)' }}>
-                {(doc.text.toLowerCase().split(kw).length - 1) + (doc.name.toLowerCase().split(kw).length - 1)} match(es)
-              </span>
+              {doc.downloadUrl && (
+                <a href={doc.downloadUrl} target="_blank" rel="noreferrer" className="text-xs px-2.5 py-1 rounded font-medium" style={{ background: 'var(--accent-lt)', color: 'var(--accent)' }}>
+                  Download
+                </a>
+              )}
             </div>
             <div className="px-4 py-3">
               <div className="text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: 'var(--accent)' }}>
@@ -139,7 +257,7 @@ export default function DocumentSearchPage() {
 
       {/* Index table */}
       <div className="card overflow-hidden">
-        <div className="card-header">Indexed Documents ({INDEXED_DOCS.length})</div>
+        <div className="card-header">Evidence Vault Repository ({vaultDocs.length} files)</div>
         <div style={{ overflowX: 'auto' }}>
           <table className="inst-table">
             <thead>
@@ -148,11 +266,11 @@ export default function DocumentSearchPage() {
                 <th>Criterion</th>
                 <th>Type</th>
                 <th>Size</th>
-                <th>Text Indexed?</th>
+                <th>Integrity (SHA-256)</th>
               </tr>
             </thead>
             <tbody>
-              {INDEXED_DOCS.map((d, i) => (
+              {vaultDocs.map((d, i) => (
                 <tr key={d.id} style={{ backgroundColor: i % 2 === 0 ? 'var(--bg-surface)' : 'var(--bg-row-alt)' }}>
                   <td>
                     <div className="flex items-center gap-2">
@@ -160,13 +278,19 @@ export default function DocumentSearchPage() {
                         style={{ background: EXT_COLOR[d.ext] ?? '#64748B' }}>
                         {EXT_LABEL[d.ext] ?? 'FILE'}
                       </div>
-                      <span className="text-xs" style={{ color: 'var(--text-primary)' }}>{d.name}</span>
+                      <span className="text-xs font-medium" style={{ color: 'var(--text-primary)' }}>{d.name}</span>
                     </div>
                   </td>
                   <td><span className="badge badge-info">{d.crit}</span></td>
                   <td className="text-xs" style={{ color: 'var(--text-muted)' }}>{d.type}</td>
                   <td className="text-xs font-mono" style={{ color: 'var(--text-muted)' }}>{d.size}</td>
-                  <td><span className="text-xs font-semibold" style={{ color: 'var(--success)' }}>✓ Indexed</span></td>
+                  <td>
+                    {d.sha256 ? (
+                      <span className="text-[10px] font-mono text-green-500">✓ {d.sha256.substring(0, 14)}...</span>
+                    ) : (
+                      <span className="text-[10px] font-semibold" style={{ color: 'var(--success)' }}>✓ Indexed</span>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

@@ -308,14 +308,13 @@
   <p><b>A. Head of the Institution</b></p>
   <div class="diamond-item">Name: {{principal}}</div>
   <div class="diamond-item">Designation: Principal</div>
-  <div class="diamond-item">Mobile Number: <span class="placeholder-field">[__INSERT DATA__]</span></div>
-  <div class="diamond-item">Email id: principal@tssm.edu.in</div>
+  <div class="diamond-item">Email id: {{#if principalEmail}}{{principalEmail}}{{else}}<span class="placeholder-field">[__INSERT DATA__]</span>{{/if}}</div>
   <br/>
   <p><b>B. NBA Coordinator:</b></p>
   <div class="diamond-item">Name: {{nbaCoordinator}}</div>
   <div class="diamond-item">Designation: NBA Coordinator</div>
   <div class="diamond-item">Mobile Number: <span class="placeholder-field">[__INSERT DATA__]</span></div>
-  <div class="diamond-item">Email id: hasarmuni@tssm.edu.in</div>
+  <div class="diamond-item">Email id: {{#if coordinatorEmail}}{{coordinatorEmail}}{{else}}<span class="placeholder-field">[__INSERT DATA__]</span>{{/if}}</div>
 </div>
 
 <!-- ════════ PART B: CRITERIA SUMMARY ════════ -->

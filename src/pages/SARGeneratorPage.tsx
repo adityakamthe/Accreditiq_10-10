@@ -2,7 +2,7 @@ import { useState, useRef } from 'react';
 import { CRITERIA_DATA, TOTAL_MARKS } from '@/data/sarCriteriaData';
 import type { Criterion, SubCriterion } from '@/data/sarCriteriaData';
 
-const CHATBOT_URL = 'http://localhost:3000';
+const CHATBOT_URL = 'http://localhost:3001';
 
 // ── Simple markdown renderer ──────────────────────────────────
 function md(text: string) {
@@ -31,12 +31,42 @@ export default function SARGeneratorPage() {
   const [generating, setGenerating]       = useState(false);
   const [scoring, setScoring]             = useState(false);
   const [attachedFiles, setAttachedFiles] = useState<Record<string, {name:string;content:string}[]>>({});
-  const [coverInst, setCoverInst]         = useState("TSSM'S BSCOER");
+  const [coverInst, setCoverInst]         = useState('');
   const [coverTitle, setCoverTitle]       = useState('Self-Assessment Report (SAR) - GAPC V4.0');
+  const [verifyingClaims, setVerifyingClaims] = useState(false);
+  const [claimResults, setClaimResults]   = useState<Record<string, {
+    overallStatus: string;
+    unsupportedCount: number;
+    claims: Array<{ claim: string; verdict: 'ENTAILMENT' | 'CONTRADICTION' | 'NEUTRAL'; confidence: number; citation: string; reason: string }>;
+  }>>({});
   const fileRef = useRef<HTMLInputElement>(null);
 
   const totalScore = Object.values(scores).reduce((s, v) => s + v, 0);
   const pct = Math.round((totalScore / TOTAL_MARKS) * 100);
+
+  // ── Verify narrative claims with Groq G3 NLI ──────────────
+  async function verifyClaims() {
+    if (!activeSC || !generated[activeSC.id]) return;
+    const sc = activeSC;
+    setVerifyingClaims(true);
+    try {
+      const res = await fetch(`${CHATBOT_URL}/api/claims/verify-narrative`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          narrativeText: generated[sc.id],
+          criterionId: activeCrit?.id || 'C1',
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.error || 'Verification failed');
+      setClaimResults((p) => ({ ...p, [sc.id]: data }));
+    } catch (err: any) {
+      alert(`Claim entailment verification error: ${err.message}`);
+    } finally {
+      setVerifyingClaims(false);
+    }
+  }
 
   // ── Select criterion ─────────────────────────────────────
   function selectCrit(c: Criterion) {
@@ -76,9 +106,7 @@ ${sc.formula ? `- Scoring Formula: ${sc.formula}` : '- Scoring Formula: Evaluate
 ${sc.subItems.length ? `- Sub-items:\n${sc.subItems.map(si => `  * ${si.id}: ${si.name} (${si.marks} marks)`).join('\n')}` : ''}
 
 ### II. INSTITUTIONAL DATA
-Institution: TSSM'S BSCOER (Established 2010)
-Principal: Dr. G.A. Hinge | NBA Coordinator: Hasarmuni Sir
-Departments: Electrical Engineering (HOD: Kanade Sir), ENTC (HOD: Shinde Sir)
+Institution: ${coverInst || 'Accreditation Candidate Institution'}
 
 Use the following raw institutional data provided by the user. If data is missing for required sections, you MUST generate the perfect structural framework (exact tables, exact headers) and prominently mark missing data cells with **[__INSERT DATA__]**.
 ---
@@ -114,7 +142,7 @@ ${userInput || '[No institutional data provided — generate complete template w
         }
       }
     } catch {
-      setGenerated((p) => ({ ...p, [sc.id]: '⚠️ Server offline. Start the chatbot server at localhost:3000 to enable AI generation.' }));
+      setGenerated((p) => ({ ...p, [sc.id]: '⚠️ Server offline. Start the chatbot server at localhost:3001 to enable AI generation.' }));
     } finally {
       setGenerating(false);
     }
@@ -272,7 +300,7 @@ Output in Markdown.`;
                     subCriteria: c.subCriteria.map(sc => ({ id: sc.id, name: sc.name, marks: sc.marks })),
                   })),
                 };
-                const res = await fetch('http://localhost:3000/api/export-pdf', {
+                const res = await fetch('http://localhost:3001/api/export-pdf', {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify(body),
@@ -282,11 +310,11 @@ Output in Markdown.`;
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = 'SAR_Report_TSSM_BSCOER.pdf';
+                a.download = `SAR_Report_${coverInst ? coverInst.replace(/[^a-zA-Z0-9_-]/g, '_') : 'Document'}.pdf`;
                 a.click();
                 URL.revokeObjectURL(url);
               } catch {
-                alert('PDF export failed. Ensure backend is running at localhost:3000.');
+                alert('PDF export failed. Ensure backend is running at localhost:3001.');
               }
             }}
           >
@@ -458,10 +486,85 @@ Output in Markdown.`;
                 {generated[activeSC.id] && (
                   <div className="card overflow-hidden">
                     <div className="card-header flex items-center justify-between">
-                      <span>📝 Generated SAR Narrative</span>
-                      <button onClick={() => navigator.clipboard.writeText(document.getElementById('gen-output')?.innerText ?? '')}
-                        className="text-xs" style={{ color: 'var(--accent)' }}>Copy</button>
+                      <div className="flex items-center gap-2">
+                        <span>📝 Generated SAR Narrative</span>
+                        <span className="text-[10px] px-2 py-0.5 rounded font-mono bg-blue-900/40 text-blue-300 border border-blue-700/50">Mistral M2 Draft</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={verifyClaims}
+                          disabled={verifyingClaims}
+                          className="btn-outline-blue text-xs px-2.5 py-1 flex items-center gap-1.5"
+                          title="Verify factual claims against evidence vault using Groq G3 NLI"
+                        >
+                          {verifyingClaims ? (
+                            <>
+                              <span className="w-3 h-3 border-2 border-blue-400 border-t-transparent rounded-full animate-spin" />
+                              Verifying Entailment...
+                            </>
+                          ) : (
+                            '🛡️ Verify NLI Entailment'
+                          )}
+                        </button>
+                        <button onClick={() => navigator.clipboard.writeText(document.getElementById('gen-output')?.innerText ?? '')}
+                          className="text-xs px-2 py-1 rounded bg-slate-800 text-slate-300 hover:text-white" style={{ border: '1px solid var(--border)' }}>Copy</button>
+                      </div>
                     </div>
+
+                    {/* Groq G3 NLI Claim Entailment Results */}
+                    {claimResults[activeSC.id] && (
+                      <div className="p-3 bg-slate-900/90 border-b border-slate-800 flex flex-col gap-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold text-slate-200">
+                            Claim Entailment Verification (Groq G3 NLI Trust Engine)
+                          </span>
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${
+                            claimResults[activeSC.id].unsupportedCount === 0
+                              ? 'bg-emerald-950 text-emerald-400 border border-emerald-700'
+                              : 'bg-amber-950 text-amber-400 border border-amber-700'
+                          }`}>
+                            {claimResults[activeSC.id].unsupportedCount === 0
+                              ? '✅ All Claims Entailed & Evidence-Grounded'
+                              : `⚠️ ${claimResults[activeSC.id].unsupportedCount} Unsupported Assertions`}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-2 mt-1">
+                          {claimResults[activeSC.id].claims?.map((c, i) => {
+                            const isEntailed = c.verdict === 'ENTAILMENT';
+                            const isContra = c.verdict === 'CONTRADICTION';
+                            return (
+                              <div
+                                key={i}
+                                className="p-2 rounded text-xs flex flex-col gap-1"
+                                style={{
+                                  backgroundColor: isEntailed ? 'rgba(16, 185, 129, 0.08)' : isContra ? 'rgba(239, 68, 68, 0.08)' : 'rgba(245, 158, 11, 0.08)',
+                                  border: `1px solid ${isEntailed ? '#059669' : isContra ? '#DC2626' : '#D97706'}`,
+                                }}
+                              >
+                                <div className="flex items-start justify-between gap-2">
+                                  <span className="font-semibold text-slate-100">"{c.claim}"</span>
+                                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded uppercase font-bold" style={{
+                                    color: isEntailed ? '#34D399' : isContra ? '#F87171' : '#FBBF24',
+                                  }}>
+                                    {c.verdict} ({Math.round(c.confidence * 100)}%)
+                                  </span>
+                                </div>
+                                <div className="text-[11px] text-slate-400 italic">
+                                  Proof / Citation: {c.citation || 'Institutional Records'}
+                                </div>
+                                {c.reason && (
+                                  <div className="text-[11px] text-slate-300">
+                                    {c.reason}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
                     <div id="gen-output" className="p-4 text-xs leading-relaxed overflow-y-auto" style={{ maxHeight: 400, color: 'var(--text-primary)' }}
                       dangerouslySetInnerHTML={{ __html: md(generated[activeSC.id]) }} />
                   </div>

@@ -4,7 +4,6 @@ import { selectAssigneeFilter, setAssigneeFilter } from '@/store/uiSlice';
 import { useTasks } from '@/hooks/useDashboardData';
 import { ClockIcon, SparklesIcon } from '@/components/ui/Icon';
 import AIQueryBox from '@/components/ui/AIQueryBox';
-import { MOCK_USERS } from '@/data/mockData';
 
 function fmt(iso: string) {
   return new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
@@ -17,7 +16,7 @@ export default function TasksPanel() {
   const dispatch = useDispatch();
   const filter = useSelector(selectAssigneeFilter);
   const { data: tasks, isLoading } = useTasks();
-  const assignees = MOCK_USERS.map((u) => u.name);
+  const assignees = Array.from(new Set((tasks ?? []).map((t) => t.assignee).filter(Boolean)));
   const [showAI, setShowAI] = useState(false);
 
   const filtered = filter ? (tasks ?? []).filter((t) => t.assignee === filter) : (tasks ?? []);

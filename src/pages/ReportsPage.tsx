@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useCriteria } from '@/hooks/useDashboardData';
-import { MOCK_USERS } from '@/data/mockData';
 
 function barColor(pct: number, status: string) {
   if (status === 'Complete') return '#2563EB';
@@ -26,6 +25,34 @@ export default function ReportsPage() {
     Object.fromEntries(SECTIONS.map((s) => [s, true]))
   );
   const [showPreview, setShowPreview] = useState(false);
+  const [exporting, setExporting] = useState(false);
+
+  const handleExportPdf = async () => {
+    setExporting(true);
+    try {
+      const res = await fetch('http://localhost:3001/api/export-pdf', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: `SAR_Report_${reportType.replace(/\s+/g, '_')}`,
+          institution: 'AccreditIQ Partner Institution',
+          criteria: criteria || [],
+        }),
+      });
+      if (!res.ok) throw new Error('PDF generation failed on server');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `AccreditIQ_${reportType.replace(/\s+/g, '_')}.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err: any) {
+      alert(`Export failed: ${err.message}. Ensure backend is running on port 3001.`);
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const list = criteria ?? [];
   const tot  = list.reduce((s, c) => s + c.maxMarks, 0);
@@ -76,10 +103,18 @@ export default function ReportsPage() {
 
           <div className="flex gap-2 pt-2" style={{ borderTop: '1px solid var(--border)' }}>
             <button
-              className="btn-outline-blue text-xs px-3 py-1.5"
-              onClick={() => alert('PDF export coming soon.')}
+              className="btn-outline-blue text-xs px-3 py-1.5 flex items-center gap-1.5"
+              onClick={handleExportPdf}
+              disabled={exporting}
             >
-              ↓ Export PDF
+              {exporting ? (
+                <>
+                  <span className="w-3 h-3 border-2 border-blue-400 border-t-transparent rounded-full animate-spin" />
+                  Generating A4 e-SAR PDF...
+                </>
+              ) : (
+                '↓ Export PDF'
+              )}
             </button>
             <button
               className="btn-primary text-xs px-3 py-1.5"
@@ -171,7 +206,7 @@ export default function ReportsPage() {
                   <tbody>
                     {list.map((c, i) => {
                       const color = barColor(c.completionPct, c.status);
-                      const incharge = MOCK_USERS.find((u) => u.assignedCriteria.includes(c.id));
+                      const inchargeName = (c as any).incharge || '—';
                       return (
                         <tr key={c.id} style={{ backgroundColor: i % 2 === 0 ? 'var(--bg-surface)' : 'var(--bg-row-alt)' }}>
                           <td><span className="badge badge-info">{c.id}</span> <span className="text-xs" style={{ color: 'var(--text-primary)' }}>{c.title}</span></td>
@@ -189,7 +224,7 @@ export default function ReportsPage() {
                               {c.status}
                             </span>
                           </td>
-                          <td className="text-xs" style={{ color: 'var(--text-muted)' }}>{incharge?.name ?? '—'}</td>
+                          <td className="text-xs" style={{ color: 'var(--text-muted)' }}>{inchargeName}</td>
                         </tr>
                       );
                     })}

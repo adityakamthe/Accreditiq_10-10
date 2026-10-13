@@ -2,42 +2,16 @@ import { useState } from 'react';
 import { PART_A_SECTIONS } from '@/data/criteriaData';
 import { CheckCircleIcon } from '@/components/ui/Icon';
 
-const MOCK_PART_A: Record<string, Record<string, string>> = {
-  A1: {
-    'Institution Name': "TSSM'S BSCOER",
-    'Address': 'Pune, Maharashtra',
-    'Phone': '+91-22-1234-5678',
-    'Email': 'principal@tssm.edu.in',
-    'Website': 'www.tssm.edu.in',
-    'Year of Establishment': '2010',
-    'AICTE Approval Number': 'AICTE/2024/EL/001234',
-  },
-  A2: {
-    'Program Name': 'Bachelor of Engineering — Electrical',
-    'Degree': 'B.E. / B.Tech',
-    'Duration': '4 Years (8 Semesters)',
-    'Sanctioned Intake': '60 students per year',
-    'NBA Accreditation Status': 'Applied for Tier-II',
-    'Accreditation Period': '2024–2027',
-  },
-  A3: {
-    'Previous Accreditation Year': '2019',
-    'Previous Score': '712 / 1000',
-    'Accreditation Level': 'Tier-II',
-    'Validity Period': '3 Years (2019–2022)',
-  },
-  A4: {
-    'Principal Name': 'Dr.G.A.Hinge',
-    'HOD Name': 'Kanade Sir',
-    'NBA Coordinator Name': 'Hasarmuni Sir',
-    'Contact Numbers': '+91-98765-43210',
-    'Email IDs': 'nba@tssm.edu.in',
-  },
-};
+const INITIAL_PART_A: Record<string, Record<string, string>> = Object.fromEntries(
+  PART_A_SECTIONS.map((sec) => [
+    sec.id,
+    Object.fromEntries(sec.fields.map((f) => [f, ''])),
+  ])
+);
 
 export default function PartAPage() {
   const [editingSection, setEditingSection] = useState<string | null>(null);
-  const [formData, setFormData] = useState(MOCK_PART_A);
+  const [formData, setFormData] = useState(INITIAL_PART_A);
 
   return (
     <div className="flex flex-col gap-4">
@@ -49,14 +23,20 @@ export default function PartAPage() {
         </p>
       </div>
 
-      {PART_A_SECTIONS.map((section) => (
-        <div key={section.id} className="card overflow-hidden">
-          <div className="card-header flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="badge badge-neutral">{section.id}</span>
-              <span>{section.title}</span>
-              <CheckCircleIcon className="w-4 h-4" style={{ color: 'var(--success)' }} />
-            </div>
+      {PART_A_SECTIONS.map((section) => {
+        const isComplete = section.fields.every((f) => !!formData[section.id]?.[f]?.trim());
+        return (
+          <div key={section.id} className="card overflow-hidden">
+            <div className="card-header flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="badge badge-neutral">{section.id}</span>
+                <span>{section.title}</span>
+                {isComplete ? (
+                  <CheckCircleIcon className="w-4 h-4" style={{ color: 'var(--success)' }} />
+                ) : (
+                  <span className="badge badge-neutral text-[10px]">Incomplete</span>
+                )}
+              </div>
             <button
               onClick={() => setEditingSection(editingSection === section.id ? null : section.id)}
               className="text-xs font-semibold" style={{ color: 'var(--accent)' }}>
@@ -85,7 +65,8 @@ export default function PartAPage() {
             ))}
           </div>
         </div>
-      ))}
+      );
+    })}
     </div>
   );
 }

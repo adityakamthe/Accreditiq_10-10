@@ -1,0 +1,195 @@
+{
+  "pack_id": "nba_gapc_v4_tier2_ug",
+  "framework": "NBA",
+  "variant": "GAPC V4.0 Tier-II UG Engineering",
+  "version": "4.0.0",
+  "total_marks": 1000,
+  "institution_type": "Affiliated Engineering Colleges (Tier-II)",
+  "reference_institution": "BSCOER, Pune",
+  "program_outcomes": [
+    { "id": "PO1", "name": "Engineering Knowledge", "bloom": "L1-L4" },
+    { "id": "PO2", "name": "Problem Analysis", "bloom": "L4" },
+    { "id": "PO3", "name": "Design/Development of Solutions", "bloom": "L5-L6" },
+    { "id": "PO4", "name": "Conduct Investigations of Complex Problems", "bloom": "L4-L5" },
+    { "id": "PO5", "name": "Modern Tool Usage", "bloom": "L3-L5" },
+    { "id": "PO6", "name": "The Engineer and Society", "bloom": "L3" },
+    { "id": "PO7", "name": "Environment and Sustainability", "bloom": "L2-L3" },
+    { "id": "PO8", "name": "Ethics", "bloom": "L3" },
+    { "id": "PO9", "name": "Individual and Team Work", "bloom": "L3" },
+    { "id": "PO10", "name": "Communication", "bloom": "L3" },
+    { "id": "PO11", "name": "Project Management and Finance", "bloom": "L3" },
+    { "id": "PO12", "name": "Life-long Learning", "bloom": "L3" }
+  ],
+  "criteria": [
+    {
+      "id": "C1",
+      "number": 1,
+      "title": "Vision, Mission and Program Educational Objectives",
+      "max_marks": 60,
+      "cluster": "Program Level",
+      "subcriteria": [
+        { "id": "1.1", "title": "State the Vision and Mission of the Department and Institute", "marks": 25 },
+        { "id": "1.2", "title": "State the Program Educational Objectives (PEOs)", "marks": 15 },
+        { "id": "1.3", "title": "Indicate where and how Vision, Mission and PEOs are published and disseminated", "marks": 10 },
+        { "id": "1.4", "title": "State the process for defining the Vision, Mission and PEOs", "marks": 10 }
+      ],
+      "required_evidence": [
+        "Institute & Department Vision Mission display boards/website URLs",
+        "DAB & PAC meeting minutes defining Vision, Mission, and PEOs",
+        "Stakeholder survey feedback records"
+      ]
+    },
+    {
+      "id": "C2",
+      "number": 2,
+      "title": "Program Curriculum and Teaching-Learning Processes",
+      "max_marks": 120,
+      "cluster": "Academic Process",
+      "subcriteria": [
+        { "id": "2.1", "title": "Program Curriculum Structure and University Scheme alignment", "marks": 20 },
+        { "id": "2.2", "title": "Teaching-Learning Processes (Pedagogy, ICT, Experiential Learning)", "marks": 60 },
+        { "id": "2.3", "title": "Internal Semester Assessment and Evaluation Processes", "marks": 20 },
+        { "id": "2.4", "title": "Quality of Student Projects (Rubrics, Industry Relevance)", "marks": 20 }
+      ],
+      "required_evidence": [
+        "University curriculum structure and syllabus copies",
+        "Academic calendar, course files, lecture notes, LMS logs",
+        "Continuous internal evaluation question papers and answer rubrics",
+        "Final year project reports, project review rubrics, patents/publications"
+      ]
+    },
+    {
+      "id": "C3",
+      "number": 3,
+      "title": "Course Outcomes and Program Outcomes",
+      "max_marks": 120,
+      "cluster": "Outcomes Assessment",
+      "subcriteria": [
+        { "id": "3.1", "title": "Establish the correlation between the courses and the POs and PSOs", "marks": 20 },
+        { "id": "3.2", "title": "Attainment of Course Outcomes (Internal and External Assessment)", "marks": 50 },
+        { "id": "3.3", "title": "Attainment of Program Outcomes and Program Specific Outcomes", "marks": 50 }
+      ],
+      "required_evidence": [
+        "Course Outcome definitions for all courses with Bloom's taxonomy tags",
+        "CO-PO-PSO Articulation Matrices approved by DAB",
+        "Student mark sheets, question-wise score mappings, and attainment calculation sheets",
+        "Indirect attainment survey questionnaires and exit survey analysis"
+      ]
+    },
+    {
+      "id": "C4",
+      "number": 4,
+      "title": "Students' Performance",
+      "max_marks": 150,
+      "cluster": "Student Progression",
+      "subcriteria": [
+        { "id": "4.1", "title": "Enrolment Ratio (Sanctioned vs Admitted)", "marks": 20 },
+        { "id": "4.2", "title": "Success Rate in Stipulated Period", "marks": 40 },
+        { "id": "4.3", "title": "Academic Performance in Final Year and Second Year (API)", "marks": 30 },
+        { "id": "4.4", "title": "Placement, Higher Studies and Entrepreneurship Index", "marks": 40 },
+        { "id": "4.5", "title": "Professional Activities and Student Chapter Participation", "marks": 20 }
+      ],
+      "required_evidence": [
+        "DTE/State CET admission lists for last 3 academic years",
+        "University gazette result sheets for graduating batches",
+        "Offer letters, higher study admission cards, entrepreneurship GST certificates",
+        "IEEE/ACM/CSI professional membership lists and event reports"
+      ]
+    },
+    {
+      "id": "C5",
+      "number": 5,
+      "title": "Faculty Information and Contributions",
+      "max_marks": 200,
+      "cluster": "Faculty Capacity",
+      "subcriteria": [
+        { "id": "5.1", "title": "Student-Faculty Ratio (SFR)", "marks": 20 },
+        { "id": "5.2", "title": "Faculty Cadre Proportion (1:2:6)", "marks": 20 },
+        { "id": "5.3", "title": "Faculty Qualification (FQI)", "marks": 20 },
+        { "id": "5.4", "title": "Faculty Retention Ratio", "marks": 25 },
+        { "id": "5.5", "title": "Innovations by the Faculty in Teaching and Learning", "marks": 20 },
+        { "id": "5.6", "title": "Faculty Research Publications, Funded R&D, Consultancy", "marks": 75 },
+        { "id": "5.7", "title": "Faculty Performance Appraisal and Development (FDPs)", "marks": 20 }
+      ],
+      "required_evidence": [
+        "Service approval letters, joining reports, salary pay-slips",
+        "Ph.D. degree certificates and university recognized guide approvals",
+        "Scopus/SCI indexed research papers with DOI links",
+        "Sponsored research sanction orders and consultancy utilization certificates",
+        "FDP completion certificates (NPTEL/AICTE ATAL)"
+      ]
+    },
+    {
+      "id": "C6",
+      "number": 6,
+      "title": "Facilities and Technical Support",
+      "max_marks": 80,
+      "cluster": "Infrastructure",
+      "subcriteria": [
+        { "id": "6.1", "title": "Adequate and Well-equipped Laboratories and Technical Manpower", "marks": 30 },
+        { "id": "6.2", "title": "Laboratories Maintenance and Overall Ambience", "marks": 10 },
+        { "id": "6.3", "title": "Safety Measures in Laboratories", "marks": 10 },
+        { "id": "6.4", "title": "Project Laboratory and Computing Facilities", "marks": 30 }
+      ],
+      "required_evidence": [
+        "Lab stock registers, equipment utilization logs",
+        "Technical assistant qualification and appointment records",
+        "Lab safety signage, fire extinguisher inspection cards",
+        "Licensed software list, campus bandwidth invoices"
+      ]
+    },
+    {
+      "id": "C7",
+      "number": 7,
+      "title": "Continuous Improvement",
+      "max_marks": 50,
+      "cluster": "CQI",
+      "subcriteria": [
+        { "id": "7.1", "title": "Actions taken based on results of evaluation of each PO/PSO", "marks": 30 },
+        { "id": "7.2", "title": "Academic Audit and Actions taken thereof", "marks": 10 },
+        { "id": "7.3", "title": "Improvement in Success Index of students without backlogs", "marks": 5 },
+        { "id": "7.4", "title": "Improvement in Placement, Higher Studies and Entrepreneurship", "marks": 5 }
+      ],
+      "required_evidence": [
+        "Action Taken Reports (ATRs) for last 3 years with before-and-after attainment comparison",
+        "Internal and External Academic Audit reports with compliance notes"
+      ]
+    },
+    {
+      "id": "C8",
+      "number": 8,
+      "title": "First Year Academics",
+      "max_marks": 50,
+      "cluster": "Institutional Academic",
+      "subcriteria": [
+        { "id": "8.1", "title": "First Year Student-Faculty Ratio (FYSFR)", "marks": 5 },
+        { "id": "8.2", "title": "Qualification of Faculty Teaching First Year Subjects", "marks": 5 },
+        { "id": "8.3", "title": "First Year Academic Performance", "marks": 10 },
+        { "id": "8.4", "title": "Attainment of Course Outcomes of First Year Courses", "marks": 30 }
+      ],
+      "required_evidence": [
+        "First year faculty allocation list and timetable",
+        "First year university examination results and attainment calculations"
+      ]
+    },
+    {
+      "id": "C9",
+      "number": 9,
+      "title": "Student Support Systems",
+      "max_marks": 50,
+      "cluster": "Student Welfare",
+      "subcriteria": [
+        { "id": "9.1", "title": "Mentoring System to help at Individual Levels", "marks": 15 },
+        { "id": "9.2", "title": "Feedback analysis and reward / corrective measures taken", "marks": 10 },
+        { "id": "9.3", "title": "Feedback on facilities and corrective measures", "marks": 5 },
+        { "id": "9.4", "title": "Career Guidance, Training, Placement and Entrepreneurship Cell", "marks": 10 },
+        { "id": "9.5", "title": "Co-curricular and Extra-curricular Activities", "marks": 10 }
+      ],
+      "required_evidence": [
+        "Mentor-mentee allocation registers with counseling session logs",
+        "Student feedback collection reports and faculty appraisal linkage",
+        "Training and placement calendar, soft skills training attendance"
+      ]
+    }
+  ]
+}

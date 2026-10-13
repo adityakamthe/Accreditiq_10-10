@@ -6,7 +6,7 @@ const path    = require('path');
 const fs      = require('fs');
 
 const app  = express();
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 3001;
 
 // ── Uploads dir ───────────────────────────────────────────────
 const uploadsDir = path.join(__dirname, '../../uploads');
@@ -22,22 +22,45 @@ app.use(cors({ origin: '*' }));
 app.use(express.json({ limit: '50mb' }));
 
 // ── Routes ────────────────────────────────────────────────────
-app.use('/dashboard', require('./routes/dashboard'));
+app.use('/api/auth',       require('./routes/auth'));
+app.use('/api/calculator', require('./routes/calculator'));
+app.use('/api/vault',      require('./routes/vault'));
+app.use('/api/academic',   require('./routes/academic'));
+app.use('/api/approvals',  require('./routes/approvals'));
+app.use('/api/simulation', require('./routes/simulation'));
+app.use('/api/claims',      require('./routes/claims'));
+app.use('/api/events',      require('./routes/events'));
+app.use('/dashboard',      require('./routes/dashboard'));
+app.use('/api/dashboard',  require('./routes/dashboard'));
 
-const { chatHandler, uploadHandler, healthHandler } = require('./routes/ai');
+const { chatHandler, uploadHandler, healthHandler, mapCOPOHandler } = require('./routes/ai');
 const { exportPdfHandler } = require('./routes/pdf');
 app.post('/api/chat',   chatHandler);
 app.post('/api/upload', upload.array('files', 10), uploadHandler);
 app.get('/api/health',  healthHandler);
 app.post('/api/export-pdf', express.json({ limit: '50mb' }), exportPdfHandler);
+app.post('/api/copo-map', mapCOPOHandler);
 
 // ── Health check ──────────────────────────────────────────────
 app.get('/health', (req, res) => res.json({
   status: 'ok',
-  service: 'AccreditIQ API',
-  version: '1.0.0',
-  mistral: !!process.env.MISTRAL_API_KEY,
-  supabase: !!process.env.SUPABASE_URL,
+  service: 'AccreditIQ Enterprise API',
+  version: '2.0.0 (Master Plan v4.0)',
+  neon: {
+    core: !!process.env.DATABASE_URL_CORE,
+    evidence: !!process.env.DATABASE_URL_EVIDENCE,
+    academic: !!process.env.DATABASE_URL_ACADEMIC,
+    ai: !!process.env.DATABASE_URL_AI,
+    ops: !!process.env.DATABASE_URL_OPS,
+  },
+  ai_gateway: {
+    mistral: !!(process.env.MISTRAL_KEY_M1 && process.env.MISTRAL_KEY_M2 && process.env.MISTRAL_KEY_M3),
+    groq: !!(process.env.GROQ_KEY_G1 && process.env.GROQ_KEY_G2 && process.env.GROQ_KEY_G3),
+  },
+  evidence_vault: {
+    provider: process.env.OBJECT_STORE_PROVIDER || 's3',
+    bucket: process.env.OBJECT_STORE_BUCKET || 'accreditiq',
+  },
 }));
 
 // ── 404 ───────────────────────────────────────────────────────

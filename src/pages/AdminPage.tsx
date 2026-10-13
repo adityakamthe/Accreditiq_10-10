@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { useDispatch } from 'react-redux';
-import { MOCK_USERS } from '@/data/mockData';
+import { useDispatch, useSelector } from 'react-redux';
 import StatusBadge from '@/components/ui/StatusBadge';
 import { PlusIcon, LockIcon } from '@/components/ui/Icon';
 import { pushNotification } from '@/store/notificationsSlice';
-import type { Role } from '@/types';
+import { selectCurrentUser } from '@/store/authSlice';
+import type { Role, User } from '@/types';
 
 const ROLES = ['Admin', 'NBA_Coordinator', 'HOD', 'Faculty', 'Viewer'] as const;
 const ALL_CRITERIA = ['C1','C2','C3','C4','C5','C6','C7','C8','C9'];
@@ -17,26 +17,28 @@ const ROLE_PERMISSIONS: Record<string, string[]> = {
   Viewer:          ['Read-only access to all modules', 'No edit or upload permissions'],
 };
 
-// Local mutable copy so edits reflect in the same session
-const usersState = MOCK_USERS.map((u) => ({ ...u, assignedCriteria: [...u.assignedCriteria] }));
-
 export default function AdminPage() {
   const dispatch = useDispatch();
+  const currentUser = useSelector(selectCurrentUser);
   const [activeTab, setActiveTab] = useState<'users' | 'roles' | 'settings'>('users');
-  const [users, setUsers] = useState(usersState);
+  const [users, setUsers] = useState<User[]>(() => 
+    currentUser ? [{ ...currentUser, assignedCriteria: [...(currentUser.assignedCriteria || [])] }] : []
+  );
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editRole, setEditRole] = useState<Role>('Faculty');
   const [editCriteria, setEditCriteria] = useState<string[]>([]);
 
   function openEdit(userId: string) {
-    const u = users.find((x) => x.id === userId)!;
+    const u = users.find((x) => x.id === userId);
+    if (!u) return;
     setEditingId(userId);
     setEditRole(u.role);
     setEditCriteria([...u.assignedCriteria]);
   }
 
   function saveEdit(userId: string) {
-    const prev = users.find((x) => x.id === userId)!;
+    const prev = users.find((x) => x.id === userId);
+    if (!prev) return;
     const roleChanged = prev.role !== editRole;
     const prevCrits = new Set(prev.assignedCriteria);
     const newCrits  = new Set(editCriteria);
@@ -250,10 +252,10 @@ export default function AdminPage() {
       {activeTab === 'settings' && (
         <div className="flex flex-col gap-3 max-w-2xl">
           {[
-            { label: 'Institution Name',        value: "TSSM'S BSCOER" },
-            { label: 'NBA Submission Deadline',  value: '31 December 2024' },
-            { label: 'Academic Year',            value: '2024-25' },
-            { label: 'GAPC Version',             value: 'V4.0' },
+            { label: 'Institution Name',        value: currentUser?.department ? `${currentUser.department} Department` : 'Partner Institution' },
+            { label: 'NBA Submission Deadline',  value: '31 March 2026' },
+            { label: 'Academic Year',            value: '2025-26' },
+            { label: 'NBA Format',               value: 'Tier-II UG Engineering (1000 Marks)' },
             { label: 'Total Marks',              value: '1000' },
           ].map((s) => (
             <div key={s.label} className="card p-3 flex items-center justify-between">

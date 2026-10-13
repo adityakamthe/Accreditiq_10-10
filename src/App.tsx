@@ -13,11 +13,18 @@ const queryClient = new QueryClient({
 });
 
 function AppInner() {
-  const [hasPassedLanding, setHasPassedLanding] = useState(false);
+  const [hasPassedLanding, setHasPassedLanding] = useState(() => {
+    return !!localStorage.getItem('accreditiq_has_passed_landing') || !!localStorage.getItem('accreditiq_token');
+  });
   const isAuthenticated = useSelector(selectIsAuthenticated);
   
-  if (!hasPassedLanding) {
-    return <LandingPage onEnter={() => setHasPassedLanding(true)} />;
+  const handleEnter = () => {
+    localStorage.setItem('accreditiq_has_passed_landing', 'true');
+    setHasPassedLanding(true);
+  };
+
+  if (!hasPassedLanding && !isAuthenticated) {
+    return <LandingPage onEnter={handleEnter} />;
   }
 
   if (!isAuthenticated) {

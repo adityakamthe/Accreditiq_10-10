@@ -7,54 +7,130 @@ const pool = require('../db/pool');
 // ─── Overall readiness summary ────────────────────────────────────────────────
 async function getDashboardSummary(cycleId) {
   try {
-    const { rows } = await pool.query(`
+    let resolvedCycleId = cycleId;
+    if (!resolvedCycleId || resolvedCycleId === 'mock' || !/^[0-9a-fA-F-]{36}$/.test(resolvedCycleId)) {
+      const cycRes = await pool.core.query('SELECT id FROM sar_cycles ORDER BY academic_year DESC LIMIT 1');
+      if (cycRes.rows.length > 0) {
+        resolvedCycleId = cycRes.rows[0].id;
+      }
+    }
+
+    const { rows } = await pool.core.query(`
       SELECT
         cr.criterion_id,
         cr.scored_marks,
         cr.completion_pct,
         cr.status,
         c.max_marks,
-        c.title,
-        COUNT(d.id) FILTER (WHERE d.validation_status = 'valid') AS evidence_count,
-        COUNT(d.id) AS total_docs
+        c.title
       FROM criterion_responses cr
       JOIN criteria c ON c.id = cr.criterion_id
-      LEFT JOIN documents d ON d.criterion_response_id = cr.id
       WHERE cr.sar_cycle_id = $1
-      GROUP BY cr.criterion_id, cr.scored_marks, cr.completion_pct, cr.status, c.max_marks, c.title
       ORDER BY cr.criterion_id
-    `, [cycleId]);
+    `, [resolvedCycleId]);
 
-    const totalMarks = rows.reduce((s, r) => s + parseInt(r.max_marks), 0);
-    const scoredMarks = rows.reduce((s, r) => s + parseInt(r.scored_marks), 0);
+    if (!rows || rows.length === 0) {
+      return {
+        overall: 0,
+        estimatedMarks: 0,
+        totalMarks: 1000,
+        criteria: [],
+      };
+    }
+
+    // Get live evidence counts from aiq_evidence
+    let evCounts = {};
+    try {
+      const evRes = await pool.evidence.query(`
+        SELECT criterion_id, count(*)::int AS count
+        FROM evidence_links
+        GROUP BY criterion_id
+      `);
+      evCounts = Object.fromEntries(evRes.rows.map(r => [r.criterion_id, r.count]));
+    } catch (e) {
+      console.warn('Could not query evidence_links:', e.message);
+    }
+
+    const enrichedCriteria = rows.map(r => ({
+      ...r,
+      evidence_count: evCounts[r.criterion_id] || 0,
+      total_docs: evCounts[r.criterion_id] || 0,
+    }));
+
+    const totalMarks = enrichedCriteria.reduce((s, r) => s + parseInt(r.max_marks || 0), 0);
+    const scoredMarks = enrichedCriteria.reduce((s, r) => s + parseFloat(r.scored_marks || 0), 0);
     const overallPct = totalMarks > 0 ? Math.round((scoredMarks / totalMarks) * 100) : 0;
 
     return {
       overall: overallPct,
       estimatedMarks: scoredMarks,
-      totalMarks,
-      criteria: rows,
+      totalMarks: totalMarks || 1000,
+      criteria: enrichedCriteria,
     };
   } catch (err) {
     console.error('getDashboardSummary error:', err.message);
-    return getMockSummary();
+    return {
+      overall: 0,
+      estimatedMarks: 0,
+      totalMarks: 1000,
+      criteria: [],
+    };
   }
 }
 
 // ─── Gaps ─────────────────────────────────────────────────────────────────────
 async function getGaps(cycleId) {
   try {
-    // In production: query a gaps table. For now return computed gaps.
-    return getMockGaps();
+    let resolvedCycleId = cycleId;
+    if (!resolvedCycleId || !/^[0-9a-fA-F-]{36}$/.test(resolvedCycleId)) {
+      const cycRes = await pool.core.query('SELECT id FROM sar_cycles ORDER BY academic_year DESC LIMIT 1');
+      if (cycRes.rows.length > 0) {
+        resolvedCycleId = cycRes.rows[0].id;
+      }
+    }
+    if (!resolvedCycleId) return [];
+
+    const { rows } = await pool.core.query(`
+      SELECT 
+        cr.criterion_id,
+        cr.status,
+        cr.completion_pct,
+        c.title,
+        c.max_marks
+      FROM criterion_responses cr
+      JOIN criteria c ON c.id = cr.criterion_id
+      WHERE cr.sar_cycle_id = $1 AND cr.completion_pct < 100
+      ORDER BY cr.criterion_id
+    `, [resolvedCycleId]);
+
+    return (rows || []).map((r, idx) => ({
+      id: `gap-${idx + 1}`,
+      description: `Criterion ${r.criterion_id} (${r.title}) completion is at ${r.completion_pct}%.`,
+      criterionId: r.criterion_id,
+      severity: r.completion_pct < 40 ? 'Critical' : r.completion_pct < 70 ? 'Major' : 'Minor',
+      marksImpact: Math.round(((100 - parseFloat(r.completion_pct || 0)) / 100) * parseInt(r.max_marks || 0)),
+      suggestedFix: `Review requirements and attach necessary evidence for ${r.criterion_id}.`,
+      resolved: false,
+    }));
   } catch (err) {
-    return getMockGaps();
+    console.error('getGaps error:', err.message);
+    return [];
   }
 }
 
 // ─── Tasks ────────────────────────────────────────────────────────────────────
 async function getTasks(cycleId, userId = null) {
   try {
-    const params = [cycleId];
+    let resolvedCycleId = cycleId;
+    if (!resolvedCycleId || !/^[0-9a-fA-F-]{36}$/.test(resolvedCycleId)) {
+      const cycRes = await pool.core.query('SELECT id FROM sar_cycles ORDER BY academic_year DESC LIMIT 1');
+      if (cycRes.rows.length > 0) {
+        resolvedCycleId = cycRes.rows[0].id;
+      }
+    }
+    if (!resolvedCycleId) return [];
+
+    const params = [resolvedCycleId];
     let query = `
       SELECT t.*, u.name AS assignee_name, c.title AS criterion_title
       FROM tasks t
@@ -65,93 +141,77 @@ async function getTasks(cycleId, userId = null) {
     if (userId) { query += ' AND t.assigned_to = $2'; params.push(userId); }
     query += ' ORDER BY t.due_date ASC';
 
-    const { rows } = await pool.query(query, params);
-    return rows;
+    const { rows } = await pool.core.query(query, params);
+    return rows || [];
   } catch (err) {
     console.error('getTasks error:', err.message);
-    return getMockTasks();
+    return [];
   }
 }
 
 // ─── Activity feed ────────────────────────────────────────────────────────────
 async function getActivity(limit = 20, offset = 0) {
   try {
-    const { rows } = await pool.query(`
-      SELECT a.*, u.name AS actor_name, u.role AS actor_role
-      FROM activities a
-      LEFT JOIN users u ON u.id = a.actor_user_id
-      ORDER BY a.created_at DESC
+    const { rows } = await pool.ops.query(`
+      SELECT 
+        id,
+        actor_id AS actor_user_id,
+        action,
+        entity,
+        payload,
+        created_at
+      FROM activity_log
+      ORDER BY created_at DESC
       LIMIT $1 OFFSET $2
     `, [limit, offset]);
-    return rows;
+    return rows || [];
   } catch (err) {
     console.error('getActivity error:', err.message);
-    return getMockActivity();
+    return [];
   }
 }
 
-// ─── AI readiness (simulated) ─────────────────────────────────────────────────
+// ─── AI readiness ─────────────────────────────────────────────────────────────
 async function getAIReadiness(cycleId) {
-  // Simulated AI scoring logic
   const summary = await getDashboardSummary(cycleId);
-  const score = summary.overall;
+  const score = summary.overall || 0;
+
+  if (!summary.criteria || summary.criteria.length === 0) {
+    return {
+      score: 0,
+      riskLevel: 'Not Started',
+      strongestCriterion: 'None',
+      weakestCriterion: 'None',
+      gaps: [],
+      suggestions: [],
+      insights: [],
+    };
+  }
 
   const riskLevel = score >= 80 ? 'Low' : score >= 60 ? 'Medium' : score >= 40 ? 'High' : 'Critical';
 
-  const gaps = [
-    score < 50 ? 'Overall readiness below 50% — critical intervention required' : null,
-    'C9 not started — 0% completion',
-    'C6 MoUs expired — 2 critical gaps',
-    'C8 QA charter missing — 18 marks at risk',
-  ].filter(Boolean);
+  const lowCriteria = summary.criteria.filter(c => parseFloat(c.completion_pct || 0) < 50);
+  const gaps = lowCriteria.map(c => `Criterion ${c.criterion_id} completion is below 50% (${c.completion_pct}%).`);
+  const suggestions = lowCriteria.map(c => `Focus on evidence collection and narrative drafting for ${c.criterion_id} (${c.title}).`);
 
-  const suggestions = [
-    'Initiate C9 evidence collection immediately',
-    'Renew all industry MoUs within 7 days',
-    'Escalate QA charter ratification to academic board',
-    'Upload 6 pending faculty CVs for C3',
-  ];
+  const insights = lowCriteria.slice(0, 3).map((c, idx) => ({
+    id: `ins-${idx + 1}`,
+    type: 'risk',
+    criterionId: c.criterion_id,
+    text: `Criterion ${c.criterion_id} scored marks are currently ${c.scored_marks}/${c.max_marks}. Evidence attachments required.`,
+    confidenceScore: 0.95,
+    sourceRefs: [c.criterion_id],
+  }));
 
   return {
     score,
     riskLevel,
-    strongestCriterion: 'C1 — Mission, Governance & Strategy (92%)',
-    weakestCriterion: 'C9 — Ethical Standards & Compliance (0%)',
+    strongestCriterion: summary.criteria.reduce((max, c) => parseFloat(c.completion_pct || 0) > parseFloat(max.completion_pct || 0) ? c : max, summary.criteria[0])?.title || 'None',
+    weakestCriterion: summary.criteria.reduce((min, c) => parseFloat(c.completion_pct || 0) < parseFloat(min.completion_pct || 0) ? c : min, summary.criteria[0])?.title || 'None',
     gaps,
     suggestions,
+    insights,
   };
-}
-
-// ─── Mock fallbacks ───────────────────────────────────────────────────────────
-function getMockSummary() {
-  return {
-    overall: 67,
-    estimatedMarks: 588,
-    totalMarks: 1000,
-    criteria: [],
-  };
-}
-
-function getMockGaps() {
-  return [
-    { id: 'g1', description: 'No documented research output policy', criterionId: 'C5', severity: 'Critical', marksImpact: 15, suggestedFix: 'Draft and ratify a research output policy', resolved: false },
-    { id: 'g2', description: 'Industry advisory board minutes missing', criterionId: 'C6', severity: 'Critical', marksImpact: 12, suggestedFix: 'Retrieve minutes from email records', resolved: false },
-    { id: 'g6', description: 'QA committee charter not ratified', criterionId: 'C8', severity: 'Critical', marksImpact: 18, suggestedFix: 'Schedule emergency board meeting', resolved: false },
-  ];
-}
-
-function getMockTasks() {
-  return [
-    { id: 't1', title: 'Collect faculty CVs', assignee_name: 'Prof. James Okafor', due_date: new Date(Date.now() - 86400000 * 3), priority: 'High', status: 'Overdue', criterion_id: 'C3' },
-    { id: 't2', title: 'Draft research output policy', assignee_name: 'Dr. Sarah Mitchell', due_date: new Date(Date.now() + 86400000 * 5), priority: 'High', status: 'In Progress', criterion_id: 'C5' },
-  ];
-}
-
-function getMockActivity() {
-  return [
-    { id: 'ae1', actor_name: 'Dr. Sarah Mitchell', actor_role: 'NBA_Coordinator', action_type: 'EVIDENCE_UPLOADED', description: 'Uploaded governance charter v3.2 to C1', created_at: new Date(Date.now() - 60000 * 8) },
-    { id: 'ae2', actor_name: 'Prof. James Okafor', actor_role: 'HOD', action_type: 'TASK_UPDATED', description: 'Updated task to In Progress', created_at: new Date(Date.now() - 60000 * 23) },
-  ];
 }
 
 module.exports = { getDashboardSummary, getGaps, getTasks, getActivity, getAIReadiness };

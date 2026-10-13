@@ -23,7 +23,7 @@ export interface CriterionDefinition {
 
 export const CRITERIA_DEFINITIONS: CriterionDefinition[] = [
   {
-    id: 'C1', title: 'Vision, Mission and Program Educational Objectives', maxMarks: 75, part: 'B', cluster: 'Governance & Strategy', incharge: 'Prof. James Okafor',
+    id: 'C1', title: 'Vision, Mission and Program Educational Objectives', maxMarks: 75, part: 'B', cluster: 'Governance & Strategy',
     subCriteria: [
       { id: 'C1.1', title: 'Vision and Mission of the Department', maxMarks: 10, description: 'Clearly defined vision and mission statements aligned with institutional goals.', checklistItems: ['Vision statement document', 'Mission statement document', 'Alignment with institutional vision', 'Faculty awareness evidence', 'Student awareness evidence'], hasNarrative: true },
       { id: 'C1.2', title: 'Program Educational Objectives (PEOs)', maxMarks: 20, description: 'PEOs defined, published, and periodically reviewed with stakeholder input.', checklistItems: ['PEO statements (3–5)', 'Stakeholder survey records', 'PEO review meeting minutes', 'PEO-Mission alignment matrix', 'Published in prospectus/website'], hasNarrative: true, hasTable: true },
@@ -32,7 +32,7 @@ export const CRITERIA_DEFINITIONS: CriterionDefinition[] = [
     ],
   },
   {
-    id: 'C2', title: 'Program Curriculum and Teaching-Learning Processes', maxMarks: 125, part: 'B', cluster: 'Academic Quality', incharge: 'Dr. Priya Nair',
+    id: 'C2', title: 'Program Curriculum and Teaching-Learning Processes', maxMarks: 125, part: 'B', cluster: 'Academic Quality',
     subCriteria: [
       { id: 'C2.1', title: 'Curriculum Design', maxMarks: 30, description: 'Curriculum designed to achieve POs and PSOs with appropriate credit distribution.', checklistItems: ['Curriculum document', 'Credit distribution table', 'Core vs elective ratio', 'Industry relevance evidence', 'BOS meeting minutes'], hasNarrative: true, hasTable: true },
       { id: 'C2.2', title: 'Academic Calendar and Delivery', maxMarks: 20, description: 'Academic calendar followed with evidence of syllabus coverage.', checklistItems: ['Academic calendar', 'Lesson plans for all courses', 'Syllabus coverage reports', 'Timetable', 'Lab manuals'], hasNarrative: true },
@@ -41,7 +41,7 @@ export const CRITERIA_DEFINITIONS: CriterionDefinition[] = [
     ],
   },
   {
-    id: 'C3', title: 'Course Outcomes and Program Outcomes', maxMarks: 175, part: 'B', cluster: 'Academic Quality', incharge: 'Prof. James Okafor',
+    id: 'C3', title: 'Course Outcomes and Program Outcomes', maxMarks: 175, part: 'B', cluster: 'Academic Quality',
     subCriteria: [
       { id: 'C3.1', title: 'CO Definition and Publication', maxMarks: 25, description: 'COs defined for all courses using Bloom\'s taxonomy and published to students.', checklistItems: ['CO statements for all courses', 'Bloom\'s taxonomy alignment', 'Student handbook with COs', 'Faculty training records', 'CO review minutes'], hasNarrative: true },
       { id: 'C3.2', title: 'Assessment Tools and Rubrics', maxMarks: 50, description: 'Assessment tools aligned to COs with defined rubrics.', checklistItems: ['Question paper CO mapping', 'Rubrics for all assessments', 'Sample answer scripts', 'Moderation records', 'CO-wise marks analysis'], hasTable: true },
@@ -50,7 +50,7 @@ export const CRITERIA_DEFINITIONS: CriterionDefinition[] = [
     ],
   },
   {
-    id: 'C4', title: "Students' Performance", maxMarks: 100, part: 'B', cluster: 'Academic Quality', incharge: 'Dr. Sarah Mitchell',
+    id: 'C4', title: "Students' Performance", maxMarks: 100, part: 'B', cluster: 'Academic Quality',
     subCriteria: [
       { id: 'C4.1', title: 'Enrolment Ratio (ER)', maxMarks: 20, description: 'Ratio of students enrolled to sanctioned intake over last 5 years.', checklistItems: ['Admission data (5 years)', 'Sanctioned intake letters', 'University enrollment records', 'Lateral entry data'], hasTable: true, formula: 'ER = (Enrolled / Sanctioned Intake) × 100' },
       { id: 'C4.2', title: 'Success Rate (SR)', maxMarks: 20, description: 'Percentage of students passing all subjects in first attempt.', checklistItems: ['University result data (5 years)', 'Pass/fail analysis', 'Backlog student records', 'Remedial support evidence'], hasTable: true, formula: 'SR = (Students passing all subjects / Total appeared) × 100' },
@@ -60,7 +60,7 @@ export const CRITERIA_DEFINITIONS: CriterionDefinition[] = [
     ],
   },
   {
-    id: 'C5', title: 'Faculty Information and Contributions', maxMarks: 100, part: 'B', cluster: 'Academic Quality', incharge: 'Prof. James Okafor',
+    id: 'C5', title: 'Faculty Information and Contributions', maxMarks: 100, part: 'B', cluster: 'Academic Quality',
     subCriteria: [
       { id: 'C5.1', title: 'Student-Faculty Ratio (SFR)', maxMarks: 20, description: 'Ratio of students to faculty in the department.', checklistItems: ['Faculty list with designations', 'Student enrollment data', 'Visiting faculty records', 'Adjunct faculty details'], hasTable: true, formula: 'SFR = Total Students / Total Faculty (Regular + Contract)' },
       { id: 'C5.2', title: 'Faculty Qualification Index (FQI)', maxMarks: 20, description: 'Weighted index based on faculty qualifications.', checklistItems: ['Faculty qualification certificates', 'PhD completion certificates', 'Pursuing PhD evidence', 'UGC NET/GATE certificates'], hasTable: true, formula: 'FQI = (3×PhD + 2×PG + 1×UG) / Total Faculty' },
@@ -70,7 +70,7 @@ export const CRITERIA_DEFINITIONS: CriterionDefinition[] = [
     ],
   },
   {
-    id: 'C6', title: 'Facilities and Technical Support', maxMarks: 75, part: 'B', cluster: 'Resources & Compliance', incharge: 'Dr. Priya Nair',
+    id: 'C6', title: 'Facilities and Technical Support', maxMarks: 75, part: 'B', cluster: 'Resources & Compliance',
     subCriteria: [
       { id: 'C6.1', title: 'Classrooms and Tutorial Rooms', maxMarks: 15, description: 'Adequacy and quality of classrooms with ICT facilities.', checklistItems: ['Classroom inventory list', 'ICT equipment list', 'Seating capacity records', 'Maintenance records', 'Photos of classrooms'], hasNarrative: true },
       { id: 'C6.2', title: 'Laboratories', maxMarks: 30, description: 'Laboratory facilities aligned to curriculum with adequate equipment.', checklistItems: ['Lab inventory list', 'Equipment purchase invoices', 'Lab manuals', 'Safety records', 'Utilization records'], hasNarrative: true, hasTable: true },
@@ -79,7 +79,7 @@ export const CRITERIA_DEFINITIONS: CriterionDefinition[] = [
     ],
   },
   {
-    id: 'C7', title: 'Continuous Improvement', maxMarks: 75, part: 'B', cluster: 'Resources & Compliance', incharge: 'Dr. Sarah Mitchell',
+    id: 'C7', title: 'Continuous Improvement', maxMarks: 75, part: 'B', cluster: 'Resources & Compliance',
     subCriteria: [
       { id: 'C7.1', title: 'Actions on CO/PO Attainment', maxMarks: 25, description: 'Systematic actions taken based on CO/PO attainment analysis.', checklistItems: ['Action taken report', 'Before/after comparison', 'Faculty meeting minutes', 'Curriculum revision records', 'Student feedback analysis'], hasNarrative: true },
       { id: 'C7.2', title: 'Academic Audit', maxMarks: 25, description: 'Internal and external academic audit conducted periodically.', checklistItems: ['Academic audit reports', 'Audit committee constitution', 'Action taken on audit findings', 'External expert visit records', 'Compliance certificates'], hasNarrative: true },
@@ -87,7 +87,7 @@ export const CRITERIA_DEFINITIONS: CriterionDefinition[] = [
     ],
   },
   {
-    id: 'C8', title: 'First Year Academics', maxMarks: 75, part: 'B', cluster: 'Resources & Compliance', incharge: 'Prof. James Okafor',
+    id: 'C8', title: 'First Year Academics', maxMarks: 75, part: 'B', cluster: 'Resources & Compliance',
     subCriteria: [
       { id: 'C8.1', title: 'First Year Student Performance', maxMarks: 30, description: 'Academic performance of first year students.', checklistItems: ['First year result data', 'Pass percentage analysis', 'Remedial support records', 'Mentoring records', 'Bridge course records'], hasTable: true, formula: 'FY Success Rate = (FY students passing all subjects / Total FY appeared) × 100' },
       { id: 'C8.2', title: 'First Year Facilities', maxMarks: 25, description: 'Dedicated facilities and support for first year students.', checklistItems: ['First year lab list', 'Induction program records', 'Orientation program records', 'Counseling records', 'Sports/cultural facilities'], hasNarrative: true },
@@ -95,7 +95,7 @@ export const CRITERIA_DEFINITIONS: CriterionDefinition[] = [
     ],
   },
   {
-    id: 'C9', title: 'Student Support Systems', maxMarks: 100, part: 'C', cluster: 'Resources & Compliance', incharge: 'Dr. Sarah Mitchell',
+    id: 'C9', title: 'Student Support Systems', maxMarks: 100, part: 'C', cluster: 'Resources & Compliance',
     subCriteria: [
       { id: 'C9.1', title: 'Mentoring System', maxMarks: 20, description: 'Structured mentoring system for academic and personal guidance.', checklistItems: ['Mentoring policy document', 'Mentor-mentee allocation records', 'Meeting records', 'Issue resolution records', 'Student satisfaction data'], hasNarrative: true },
       { id: 'C9.2', title: 'Scholarships and Financial Aid', maxMarks: 20, description: 'Availability and utilization of scholarships and financial support.', checklistItems: ['Scholarship list', 'Beneficiary records', 'Government scholarship data', 'Institute scholarship policy', 'Disbursement records'], hasTable: true },

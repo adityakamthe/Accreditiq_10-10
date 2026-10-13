@@ -1,8 +1,7 @@
 import { useSelector, useDispatch } from 'react-redux';
 import { selectCurrentUser } from '@/store/authSlice';
 import { setActivePanel } from '@/store/uiSlice';
-import { useCriteria } from '@/hooks/useDashboardData';
-import { MOCK_TASKS } from '@/data/mockData';
+import { useCriteria, useTasks } from '@/hooks/useDashboardData';
 
 function barColor(pct: number) {
   if (pct < 30) return '#EF4444';
@@ -14,11 +13,12 @@ export default function FacultyDashboardPage() {
   const user     = useSelector(selectCurrentUser);
   const dispatch = useDispatch();
   const { data: allCriteria } = useCriteria();
+  const { data: allTasks = [] } = useTasks();
 
   const mycrits = (allCriteria ?? []).filter((c) =>
     user?.assignedCriteria.includes(c.id)
   );
-  const myTasks = MOCK_TASKS.filter((t) => t.assignee === user?.name);
+  const myTasks = allTasks.filter((t) => t.assignee === user?.name);
   const pendingTasks = myTasks.filter((t) => t.status !== 'Complete').length;
   const overdueTasks = myTasks.filter((t) => t.status === 'Overdue').length;
 

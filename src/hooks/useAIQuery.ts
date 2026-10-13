@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 
-const AI_URL = 'http://localhost:3000/api/chat';
+const AI_URL = 'http://localhost:3001/api/chat';
 
 export function useAIQuery() {
   const [loading, setLoading] = useState(false);

@@ -1,7 +1,6 @@
 import { useCriteria } from '@/hooks/useDashboardData';
 import { useDispatch } from 'react-redux';
 import { setActivePanel } from '@/store/uiSlice';
-import { MOCK_USERS } from '@/data/mockData';
 
 function barColor(pct: number, status: string) {
   if (status === 'Complete') return '#2563EB';
@@ -66,7 +65,7 @@ export default function SARProgressPage() {
             <tbody>
               {list.map((c, i) => {
                 const color = barColor(c.completionPct, c.status);
-                const incharge = MOCK_USERS.find((u) => u.assignedCriteria.includes(c.id));
+                const inchargeName = (c as any).incharge || '—';
                 return (
                   <tr
                     key={c.id}
@@ -88,7 +87,7 @@ export default function SARProgressPage() {
                     </td>
                     <td className="font-mono text-xs" style={{ color: 'var(--text-secondary)' }}>{c.scoredMarks}/{c.maxMarks}</td>
                     <td className="text-xs" style={{ color: 'var(--text-muted)' }}>—</td>
-                    <td className="text-xs" style={{ color: 'var(--text-secondary)' }}>{incharge?.name ?? '—'}</td>
+                    <td className="text-xs" style={{ color: 'var(--text-secondary)' }}>{inchargeName}</td>
                     <td>
                       <span className={`badge ${c.status === 'Complete' ? 'badge-success' : c.status === 'In Progress' ? 'badge-warning' : 'badge-neutral'}`}>
                         {c.status}

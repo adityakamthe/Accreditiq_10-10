@@ -15,8 +15,10 @@ import EvidencePanel from '@/components/dashboard/EvidencePanel';
 import EvidenceHealthBar from '@/components/dashboard/EvidenceHealthBar';
 import COPOMapping from '@/components/dashboard/COPOMapping';
 import AuditSimulator from '@/components/dashboard/AuditSimulator';
+import ExamBloomAuditor from '@/components/dashboard/ExamBloomAuditor';
 import ExportPanel from '@/components/dashboard/ExportPanel';
 import RiskHeatmap from '@/components/dashboard/RiskHeatmap';
+import EventsPanel from '@/components/dashboard/EventsPanel';
 import CriterionWorkspace from './CriterionWorkspace';
 import PartAPage from './PartAPage';
 import PartDPage from './PartDPage';
@@ -91,6 +93,7 @@ const TITLES: Record<string, { title: string; sub: string }> = {
   criteria: { title: 'Part B — Criteria C1–C9',      sub: 'All 9 GAPC V4.0 criteria' },
   evidence: { title: 'Document Vault',               sub: 'Evidence repository — supporting documents mapped to criteria' },
   'co-po':  { title: 'CO-PO Mapping Studio',         sub: 'Course Outcomes vs Program Outcomes correlation matrix' },
+  bloom:    { title: 'Bloom Taxonomy Exam Paper Audit', sub: 'Automated evaluation of internal examination cognitive balance (LOTS vs HOTS)' },
   audit:    { title: 'Audit Simulator',              sub: 'Simulated NBA audit result based on current SAR state' },
   insights: { title: 'AI Assistant',                 sub: 'AI-powered readiness analysis and gap detection' },
   export:   { title: 'Export SAR',                   sub: 'Generate and download accreditation reports' },
@@ -102,6 +105,7 @@ const TITLES: Record<string, { title: string; sub: string }> = {
   sar:      { title: 'SAR Progress',                  sub: 'Criteria score summary — marks achieved vs maximum' },
   docsearch:{ title: 'Document Search',               sub: 'Cross-document keyword search across all uploaded files' },
   reports:  { title: 'Reports & Export',              sub: 'Generate and preview SAR reports' },
+  events:   { title: 'Event Evidence Gate (EVD-07)',  sub: 'Pre-audit event capture state machine and mandatory proof verification' },
   'sar-generator': { title: 'SAR Report Generator', sub: 'AI-powered NBA GAPC V4.0 Self-Assessment Report builder with scoring' },
   fdash:    { title: 'My Dashboard',                  sub: 'Your assigned criteria, tasks, and documents' },
   C1: { title: 'C1 — Vision, Mission & PEOs',         sub: 'Criterion Workspace · Part B · 75 marks' },
@@ -137,7 +141,9 @@ export default function DashboardPage() {
         {activePanel === 'fdash'      && <FacultyDashboardPage />}
         {activePanel === 'criteria'   && <CriteriaGrid />}
         {activePanel === 'evidence'   && <EvidencePanel />}
+        {activePanel === 'events'     && <EventsPanel />}
         {activePanel === 'co-po'      && <COPOMapping />}
+        {activePanel === 'bloom'      && <ExamBloomAuditor />}
         {activePanel === 'audit'      && <AuditSimulator />}
         {activePanel === 'insights'   && <AIInsightsPanel />}
         {activePanel === 'export'     && <ExportPanel />}

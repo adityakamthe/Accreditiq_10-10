@@ -21,7 +21,7 @@ export default function ExportPanel() {
           <span className="badge badge-success ml-auto">Powered by Mistral AI</span>
         </div>
         <AIQueryBox
-          prefillPrompt="Generate a formal NBA GAPC V4.0 SAR Executive Summary for a B.E. Electrical Engineering program at TSSM'S BSCOER. The current readiness is 60% (603/1000 marks). C2 Outcome-Based Teaching Learning is strongest at 92%, C1 Outcome-Based Curriculum is at 90%, C9 Student Support and Governance is not started (0%), C6 Faculty Contributions is at 33%. Include: program overview, current accreditation status, key strengths, critical gaps, and recommended actions before submission. Use formal academic language suitable for NBA evaluators."
+          prefillPrompt="Generate a formal NBA GAPC V4.0 SAR Executive Summary for an undergraduate engineering program. Include: program overview, current accreditation status, key strengths, critical gaps, and recommended actions before submission. Use formal academic language suitable for NBA evaluators."
           placeholder="Ask AI to generate your SAR executive summary, criterion analysis, or any section…"
         />
       </div>
@@ -46,7 +46,7 @@ export default function ExportPanel() {
               <button onClick={async () => {
                 if (exp.id === 'sar_full') {
                   try {
-                    const res = await fetch('http://localhost:3000/api/export-pdf', {
+                    const res = await fetch('http://localhost:3001/api/export-pdf', {
                       method: 'POST',
                       headers: { 'Content-Type': 'application/json' },
                       body: JSON.stringify({ generated: {}, scores: {}, userData: {}, criteria: [] }),
@@ -56,11 +56,11 @@ export default function ExportPanel() {
                     const url = URL.createObjectURL(blob);
                     const a = document.createElement('a');
                     a.href = url;
-                    a.download = 'SAR_Report_TSSM_BSCOER.pdf';
+                    a.download = 'SAR_Report.pdf';
                     a.click();
                     URL.revokeObjectURL(url);
                   } catch (e) {
-                    alert('PDF export failed. Make sure the server is running at localhost:3000.');
+                    alert('PDF export failed. Make sure the server is running at localhost:3001.');
                   }
                 } else {
                   window.print();

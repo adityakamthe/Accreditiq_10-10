@@ -5,6 +5,7 @@ export type PanelId =
   | 'overview' | 'criteria' | 'gaps' | 'tasks' | 'insights' | 'evidence'
   | 'activity' | 'co-po' | 'audit' | 'export' | 'part-a' | 'part-d'
   | 'admin' | 'sar' | 'docsearch' | 'reports' | 'settings' | 'fdash' | 'sar-generator'
+  | 'bloom' | 'events'
   | 'C1' | 'C2' | 'C3' | 'C4' | 'C5' | 'C6' | 'C7' | 'C8' | 'C9';
 
 interface UIState {

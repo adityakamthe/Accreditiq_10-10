@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { setUser, setLoginError, clearLoginError, selectLoginError } from '@/store/authSlice';
-import { MOCK_USERS } from '@/data/mockData';
 import './LoginPage.css';
 
 // ── Mic permission modal shown before login ───────────────────
@@ -80,30 +79,58 @@ function MicPermissionModal({ onGrant, onSkip }: { onGrant: () => void; onSkip: 
 export default function LoginPage() {
   const dispatch = useDispatch();
   const loginError = useSelector(selectLoginError);
-  const [lightLevel, setLightLevel] = useState('0');
+  const [lightLevel, setLightLevel] = useState('10');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  // Show mic permission modal if not yet decided
-  const [showMicModal, setShowMicModal] = useState(
-    !localStorage.getItem('accreditiq_mic_granted') && !localStorage.getItem('accreditiq_mic_skipped')
-  );
+  const [showMicModal, setShowMicModal] = useState(false);
 
-  // Mirrors Auth.login() from dashboard-helpers.js:
-  // find user by email (case-insensitive) + matching password
-  const handleLogin = (event: React.FormEvent) => {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleLogin = async (event: React.FormEvent) => {
     event.preventDefault();
     dispatch(clearLoginError());
+    if (!email.trim() || !password) {
+      dispatch(setLoginError('Please enter both email and password.'));
+      return;
+    }
+    setIsSubmitting(true);
 
-    const user = MOCK_USERS.find(
-      (u) =>
-        u.email.toLowerCase() === email.trim().toLowerCase() &&
-        u.password === password
-    );
+    try {
+      // Real backend authentication
+      const res = await fetch('http://localhost:3001/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim(), password }),
+      });
 
-    if (user) {
-      dispatch(setUser(user));
-    } else {
-      dispatch(setLoginError('Invalid email or password.'));
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success && data.accessToken) {
+          localStorage.setItem('accreditiq_token', data.accessToken);
+          const isSuperAdmin = ['Admin', 'NBA_Coordinator', 'Coordinator', 'HOD', 'Principal'].includes(data.user.role);
+          dispatch(setUser({
+            id: data.user.id,
+            name: data.user.name,
+            email: data.user.email,
+            password: '',
+            role: data.user.role === 'Coordinator' ? 'NBA_Coordinator' : data.user.role,
+            roleGroup: isSuperAdmin ? 'Super Admin' : 'Faculty Member',
+            department: data.user.department,
+            assignedCriteria: ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C9'],
+            avatarInitials: data.user.name.split(' ').map((n: string) => n[0]).join('').substring(0, 2).toUpperCase(),
+          }));
+          return;
+        } else {
+          dispatch(setLoginError(data.error || 'Invalid credentials.'));
+        }
+      } else {
+        const data = await res.json().catch(() => ({}));
+        dispatch(setLoginError(data.error || 'Invalid email or password.'));
+      }
+    } catch {
+      dispatch(setLoginError('Unable to connect to authentication server. Please check your connection.'));
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -165,7 +192,7 @@ export default function LoginPage() {
               name="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="principal@tssm.edu.in"
+              placeholder="name@institution.edu.in"
               required
             />
           </div>
@@ -187,8 +214,6 @@ export default function LoginPage() {
             Login
           </button>
         </form>
-
-        {/* Demo credentials hint removed for security */}
       </div>
     </div>
   );

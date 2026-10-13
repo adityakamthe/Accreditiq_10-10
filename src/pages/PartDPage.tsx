@@ -63,9 +63,9 @@ export default function PartDPage() {
             <div className="card-header">Signatories</div>
             <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-3">
               {[
-                { role: 'Principal', name: 'Dr. G.A. Hinge', status: 'Approved' },
-                { role: 'HOD', name: 'Kanade Sir', status: 'Approved' },
-                { role: 'NBA Coordinator', name: 'Hasarmuni Sir', status: 'Pending' },
+                { role: 'Principal', name: 'Authorized Signatory', status: 'Pending' },
+                { role: 'Head of Department', name: 'Authorized Signatory', status: 'Pending' },
+                { role: 'NBA Coordinator', name: 'Authorized Signatory', status: 'Pending' },
               ].map((sig) => (
                 <div key={sig.role} className="text-center p-3 rounded"
                   style={{ backgroundColor: 'var(--bg-row-alt)', border: '1px solid var(--border)' }}>

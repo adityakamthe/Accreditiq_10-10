@@ -221,7 +221,7 @@ export default function AIInsightsPanel() {
 
         <div className="p-3 flex flex-col gap-3">
           {isLoading && Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-24 rounded animate-pulse" style={{ backgroundColor: 'var(--bg-row-alt)' }} />)}
-          {!isLoading && (insights ?? []).map((insight) => <InsightCard key={insight.id} insight={insight} />)}
+          {!isLoading && (Array.isArray(insights) ? insights : []).map((insight) => <InsightCard key={insight.id} insight={insight} />)}
         </div>
       </div>
 

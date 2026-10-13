@@ -71,10 +71,10 @@ export default function TopBar() {
       <div className="flex items-center gap-2 flex-shrink-0">
         <img
           src="/logo.jpeg"
-          alt="TSSM'S BSCOER"
+          alt="AccreditIQ"
           className="w-7 h-7 rounded object-cover"
         />
-        <span className="text-[#F1F5F9] font-bold text-base tracking-tight">TSSM'S BSCOER</span>
+        <span className="text-[#F1F5F9] font-bold text-base tracking-tight">AccreditIQ</span>
         <span className="hidden lg:block text-[#1E3A5F] text-lg">|</span>
         <span className="hidden lg:block text-[#94A3B8] text-xs">NBA SAR · GAPC V4.0</span>
       </div>

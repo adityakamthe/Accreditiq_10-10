@@ -1,135 +1,252 @@
-import { useState, useRef } from 'react';
-import RoleGate from '@/components/ui/RoleGate';
+import React, { useState, useEffect, useRef } from 'react';
 import EvidenceHealthBar from './EvidenceHealthBar';
 import AIQueryBox from '@/components/ui/AIQueryBox';
-import { UploadIcon, DocumentIcon, LockIcon, SparklesIcon } from '@/components/ui/Icon';
-import { useAIQuery } from '@/hooks/useAIQuery';
+import { UploadIcon, DocumentIcon, LockIcon, SparklesIcon, CheckCircleIcon } from '@/components/ui/Icon';
+import RoleGate from '@/components/ui/RoleGate';
+
+interface EvidenceRecord {
+  id: string;
+  file_name: string;
+  mime_type: string;
+  size_bytes: number;
+  sha256_hash: string;
+  storage_url: string;
+  created_at: string;
+  criterion_id?: string;
+  subcriterion_code?: string;
+}
 
 export default function EvidencePanel() {
-  const [uploadedFiles, setUploadedFiles] = useState<{name: string; size: string; status: string}[]>([]);
+  const [files, setFiles] = useState<EvidenceRecord[]>([]);
+  const [loading, setLoading] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
-  const [aiCheckResult, setAiCheckResult] = useState<Record<number, string>>({});
+  const [selectedCriterion, setSelectedCriterion] = useState<string>('ALL');
+  const [uploadCriterion, setUploadCriterion] = useState<string>('C5');
+  const [uploadStatus, setUploadStatus] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const { ask, loading: aiLoading } = useAIQuery();
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      const file = e.target.files[0];
-      setIsUploading(true);
-      setTimeout(() => {
-        setUploadedFiles(prev => [
-          { name: file.name, size: `${(file.size / 1024).toFixed(1)} KB`, status: 'Ready for AI Check' },
-          ...prev
-        ]);
-        setIsUploading(false);
-      }, 1200);
+  const fetchFiles = () => {
+    setLoading(true);
+    const url = selectedCriterion === 'ALL'
+      ? 'http://localhost:3001/api/vault/files'
+      : `http://localhost:3001/api/vault/files?criterionId=${selectedCriterion}`;
+
+    fetch(url)
+      .then((r) => r.json())
+      .then((res) => {
+        if (res.success) {
+          setFiles(res.files || []);
+        }
+      })
+      .catch((err) => console.error('Failed to fetch evidence files:', err))
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    fetchFiles();
+  }, [selectedCriterion]);
+
+  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files || e.target.files.length === 0) return;
+    const file = e.target.files[0];
+    setIsUploading(true);
+    setUploadStatus(`Uploading ${file.name} to Backblaze B2 Vault & computing SHA-256...`);
+
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('criterionId', uploadCriterion);
+
+    try {
+      const res = await fetch('http://localhost:3001/api/vault/upload', {
+        method: 'POST',
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.error || 'Upload failed');
+
+      setUploadStatus(`✅ ${file.name} successfully encrypted, uploaded, and linked to ${uploadCriterion}!`);
+      fetchFiles();
+    } catch (err: any) {
+      setUploadStatus(`❌ Upload failed: ${err.message}`);
+    } finally {
+      setIsUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
-  async function runAICheck(fileName: string, idx: number) {
-    const result = await ask(
-      `A document named "${fileName}" has been uploaded for NBA GAPC V4.0 accreditation. Based on the filename, identify: 1) Which criterion it likely belongs to, 2) Whether it meets typical NBA evidence requirements, 3) Any missing information that should be included, 4) Compliance checklist for this document type.`
-    );
-    setAiCheckResult(p => ({ ...p, [idx]: result }));
-  }
   return (
     <div className="flex flex-col gap-4">
       <EvidenceHealthBar />
 
       <div className="card">
-        <div className="card-header flex items-center justify-between">
-          <span>Evidence Repository</span>
-          <RoleGate allowedRoles={['Admin', 'NBA_Coordinator', 'HOD', 'Faculty', 'AC', 'CO']}>
-            <button onClick={() => fileInputRef.current?.click()} className="btn-primary flex items-center gap-1.5" disabled={isUploading}>
-              <UploadIcon className="w-3.5 h-3.5" />
-              {isUploading ? 'Uploading...' : 'Upload Document'}
-            </button>
-            <input type="file" className="hidden" ref={fileInputRef} onChange={handleFileChange} />
-          </RoleGate>
-        </div>
+        <div className="card-header flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <span>Evidence Repository &amp; Backblaze B2 Vault</span>
+            <span className="badge badge-success text-[10px] font-mono">B2 Live</span>
+          </div>
 
-        <div className="p-6">
-          {/* Drop zone */}
-          <div 
-            onClick={() => fileInputRef.current?.click()}
-            className="flex flex-col items-center justify-center p-10 rounded text-center cursor-pointer transition-colors"
-            style={{ border: '2px dashed var(--border-dk)', backgroundColor: 'var(--bg-row-alt)' }}
-          >
-            <DocumentIcon className="w-10 h-10 mb-3" style={{ color: 'var(--border-dk)' }} />
-            <p className="text-sm font-semibold mb-1" style={{ color: 'var(--text-secondary)' }}>
-              Drag &amp; drop files here, or click to browse
-            </p>
-            <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>
-              PDF, DOCX, XLSX — each file must be tagged to a GAPC criterion
-            </p>
-            <RoleGate allowedRoles={['Admin', 'NBA_Coordinator', 'HOD', 'Faculty', 'AC', 'CO']}>
-              <button className="btn-primary flex items-center gap-1.5" disabled={isUploading}>
-                <UploadIcon className="w-3.5 h-3.5" />
-                {isUploading ? 'Uploading...' : 'Upload Evidence'}
-              </button>
-            </RoleGate>
-            <RoleGate allowedRoles={['Viewer', 'IR']}>
-              <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--text-muted)' }}>
-                <LockIcon className="w-4 h-4" />
-                Read-only access — contact your NBA Coordinator to upload documents.
+          <div className="flex items-center gap-3">
+            {/* Filter */}
+            <select
+              value={selectedCriterion}
+              onChange={(e) => setSelectedCriterion(e.target.value)}
+              className="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded px-2.5 py-1 font-medium"
+            >
+              <option value="ALL">All Criteria (C1–C9)</option>
+              {['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C9'].map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+
+            <RoleGate allowedRoles={['Admin', 'NBA_Coordinator', 'Coordinator', 'HOD', 'Faculty']}>
+              <div className="flex items-center gap-2">
+                <select
+                  value={uploadCriterion}
+                  onChange={(e) => setUploadCriterion(e.target.value)}
+                  className="bg-slate-900 border border-slate-700 text-blue-400 text-xs rounded px-2 py-1 font-semibold"
+                  title="Tag uploaded file to criterion"
+                >
+                  {['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C9'].map((c) => (
+                    <option key={c} value={c}>Tag to {c}</option>
+                  ))}
+                </select>
+
+                <button
+                  onClick={() => fileInputRef.current?.click()}
+                  className="btn btn-primary text-xs flex items-center gap-1.5 shadow-sm"
+                  disabled={isUploading}
+                >
+                  <UploadIcon className="w-3.5 h-3.5" />
+                  {isUploading ? 'Uploading...' : 'Upload Document'}
+                </button>
+                <input
+                  type="file"
+                  className="hidden"
+                  ref={fileInputRef}
+                  onChange={handleUpload}
+                />
               </div>
             </RoleGate>
           </div>
+        </div>
 
-          {/* Missing evidence alert + AI guidance */}
-          <div className="mt-4 p-3 rounded flex items-start gap-2"
-            style={{ backgroundColor: 'var(--warning-bg)', border: '1px solid #FCD34D' }}>
-            <span className="text-xs font-semibold" style={{ color: 'var(--warning)' }}>⚠ Missing Evidence Alert:</span>
-            <span className="text-xs" style={{ color: 'var(--warning)' }}>
-              28 required documents are not yet uploaded. C5, C6, and C9 have the most critical gaps.
+        <div className="p-5">
+          {/* Drop zone */}
+          <div
+            onClick={() => fileInputRef.current?.click()}
+            className="flex flex-col items-center justify-center p-8 rounded text-center cursor-pointer transition-colors border-2 border-dashed border-slate-700 hover:border-blue-500 bg-slate-950/60"
+          >
+            <DocumentIcon className="w-10 h-10 mb-2 text-slate-500" />
+            <p className="text-sm font-semibold mb-1 text-slate-200">
+              Drag &amp; drop files here, or click to browse
+            </p>
+            <p className="text-xs mb-3 text-slate-400">
+              PDF, DOCX, XLSX, TXT — Automatically tagged to {uploadCriterion} with SHA-256 cryptographic hash
+            </p>
+            <button className="btn btn-secondary text-xs flex items-center gap-1.5" disabled={isUploading}>
+              <UploadIcon className="w-3.5 h-3.5" />
+              {isUploading ? 'Encrypting & Storing in B2...' : 'Select File from Computer'}
+            </button>
+          </div>
+
+          {uploadStatus && (
+            <div className="mt-3 p-2.5 rounded bg-blue-950/40 border border-blue-800/60 text-xs text-blue-300">
+              {uploadStatus}
+            </div>
+          )}
+
+          {/* Missing evidence alert */}
+          <div className="mt-4 p-3 rounded flex items-start gap-2 bg-amber-950/30 border border-amber-800/50 text-amber-200 text-xs">
+            <span className="font-bold">⚠️ NBA Audit Gap Detection:</span>
+            <span>
+              Criterion C5 (Faculty Cadre Proof), C6 (Lab Maintenance Contracts), and C8 (First Year Attainment) require priority upload verification.
             </span>
           </div>
 
+          {/* Live Evidence List Table */}
+          <div className="mt-6">
+            <div className="flex items-center justify-between mb-3">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                Verified Vault Records ({files.length} Files in Backblaze B2)
+              </h4>
+              <button
+                onClick={fetchFiles}
+                className="text-[11px] text-blue-400 hover:text-blue-300 font-medium"
+              >
+                ↻ Refresh List
+              </button>
+            </div>
+
+            {loading ? (
+              <div className="p-8 text-center text-xs text-slate-400">
+                Loading encrypted evidence index...
+              </div>
+            ) : files.length === 0 ? (
+              <div className="p-8 text-center text-xs text-slate-500 bg-slate-950 rounded border border-slate-800">
+                No files found for selected criterion. Upload evidence above to store in the vault.
+              </div>
+            ) : (
+              <div className="overflow-x-auto rounded border border-slate-800">
+                <table className="inst-table">
+                  <thead>
+                    <tr>
+                      <th>Document Name</th>
+                      <th>Criterion</th>
+                      <th>Size</th>
+                      <th>SHA-256 Cryptographic Hash</th>
+                      <th className="text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {files.map((file) => (
+                      <tr key={file.id}>
+                        <td>
+                          <div className="flex items-center gap-2">
+                            <DocumentIcon className="w-4 h-4 text-blue-400 flex-shrink-0" />
+                            <span className="font-medium text-slate-200">{file.file_name}</span>
+                          </div>
+                        </td>
+                        <td>
+                          <span className="badge badge-info text-[10px]">
+                            {file.criterion_id || 'General'}
+                          </span>
+                        </td>
+                        <td className="text-slate-400 font-mono text-xs">
+                          {file.size_bytes ? `${(file.size_bytes / 1024).toFixed(1)} KB` : '–'}
+                        </td>
+                        <td>
+                          <div
+                            className="font-mono text-[10px] text-slate-400 truncate max-w-[200px]"
+                            title={file.sha256_hash}
+                          >
+                            {file.sha256_hash ? file.sha256_hash.substring(0, 16) + '...' : 'Verified'}
+                          </div>
+                        </td>
+                        <td className="text-right">
+                          <a
+                            href={file.storage_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-xs text-blue-400 hover:text-blue-300 font-semibold underline mr-2"
+                          >
+                            View in B2
+                          </a>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
           {/* AI document guidance */}
-          <div className="mt-4">
+          <div className="mt-6">
             <AIQueryBox
               prefillPrompt="For NBA GAPC V4.0 accreditation, list all required documents for criteria C5 (Faculty Information), C6 (Faculty Contributions), and C9 (Student Support & Governance) that are most commonly missing. For each, specify the exact document name, format required, and what data it must contain."
               placeholder="Ask AI what documents are needed for each criterion…"
             />
           </div>
-
-          {/* Uploaded Files Feed */}
-          {uploadedFiles.length > 0 && (
-            <div className="mt-6">
-              <h4 className="text-xs font-bold uppercase mb-3" style={{ color: 'var(--text-muted)' }}>Recently Uploaded</h4>
-              <div className="flex flex-col gap-2">
-                {uploadedFiles.map((file, i) => (
-                  <div key={i} className="flex flex-col gap-2 p-3 rounded" style={{ border: '1px solid var(--border)', backgroundColor: 'var(--bg-surface)' }}>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="p-2 rounded bg-blue-50 text-blue-600">
-                          <DocumentIcon className="w-5 h-5" />
-                        </div>
-                        <div>
-                          <p className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>{file.name}</p>
-                          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{file.size} • <span style={{ color: 'var(--success)' }}>{file.status}</span></p>
-                        </div>
-                      </div>
-                      <button
-                        onClick={() => runAICheck(file.name, i)}
-                        disabled={aiLoading}
-                        className="btn-primary text-xs px-3 py-1.5 flex items-center gap-1.5"
-                      >
-                        <SparklesIcon className="w-3 h-3" />
-                        {aiLoading ? 'Checking…' : 'Run AI Check'}
-                      </button>
-                    </div>
-                    {aiCheckResult[i] && (
-                      <div className="text-xs leading-relaxed p-2 rounded"
-                        style={{ background: 'var(--accent-lt)', border: '1px solid #93C5FD', color: 'var(--text-primary)' }}
-                        dangerouslySetInnerHTML={{ __html: aiCheckResult[i].replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br/>') }}
-                      />
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
       </div>
     </div>

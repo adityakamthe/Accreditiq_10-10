@@ -387,7 +387,7 @@ export default function LandingPage({ onEnter }: LandingPageProps) {
           </nav>
         </div>
         <p className="footer-copyright">
-          © 2025 AccreditIQ · NBA Automated SAR Platform · In Collaboration with TSSMs BSCOER Narhe · GAPC V4.0
+          © 2026 AccreditIQ · NBA Automated SAR Platform · Tier-II UG Engineering · GAPC V4.0
         </p>
       </footer>
     </div>

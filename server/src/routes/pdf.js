@@ -62,20 +62,20 @@ async function exportPdfHandler(req, res) {
     }));
 
     const data = {
-      institutionName: "TSSM'S BSCOER",
-      institutionAddress: 'Narhe, Pune, Maharashtra',
-      programName: 'BE (Electrical Engineering)',
-      academicYear: '2025-26',
-      principal: 'Dr. G.A. Hinge',
-      nbaCoordinator: 'Hasarmuni Sir',
-      hodElectrical: 'Kanade Sir',
-      hodENTC: 'Shinde Sir',
-      establishmentYear: '2010',
-      affiliatingUniversity: 'Savitribai Phule Pune University (SPPU)',
+      institutionName: req.body.institutionName || 'Accreditation Candidate Institution',
+      institutionAddress: req.body.institutionAddress || '',
+      programName: req.body.programName || 'Undergraduate Engineering Program',
+      academicYear: req.body.academicYear || '2025-26',
+      principal: req.body.principal || 'Authorized Signatory',
+      nbaCoordinator: req.body.nbaCoordinator || 'NBA Coordinator',
+      hodElectrical: req.body.hodElectrical || 'Head of Department',
+      hodENTC: req.body.hodENTC || '',
+      establishmentYear: req.body.establishmentYear || '',
+      affiliatingUniversity: req.body.affiliatingUniversity || '',
       submissionDate: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'long', year: 'numeric' }),
       logoBase64,
       criteriaContent,
-      programs: [],
+      programs: req.body.programs || [],
     };
 
     const html = template(data);
@@ -100,7 +100,7 @@ async function exportPdfHandler(req, res) {
     await browser.close();
 
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', 'attachment; filename="SAR_Report_TSSM_BSCOER.pdf"');
+    res.setHeader('Content-Disposition', 'attachment; filename="SAR_Report.pdf"');
     res.setHeader('Content-Length', pdfBuffer.length);
     res.end(pdfBuffer);
   } catch (err) {
