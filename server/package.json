@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "nodemon src/index.js",
     "start": "node src/index.js",
-    "test": "node src/calculators/nbaCalculators.test.js && node src/services/authCrypto.test.js && node src/testWorkstreamA.js && node src/testWorkstreamB.js",
+    "test": "node src/calculators/nbaCalculators.test.js && node src/services/authCrypto.test.js && node src/testWorkstreamA.js && node src/testWorkstreamB.js && node src/testExecWorkstream.js && node src/services/connectPermissions.test.js",
     "db:migrate": "node src/db/migrate.js",
     "db:seed": "node src/db/seed.js",
     "seed:demo": "node -e \"if(process.env.NODE_ENV==='production'){console.error('Refused in production');process.exit(1)}\" && node src/db/seedDomains.js && node src/db/seedAcademic.js"
@@ -20,10 +20,14 @@
     "express": "^4.19.2",
     "handlebars": "^4.7.9",
     "jsonwebtoken": "^9.0.3",
+    "livekit-server-sdk": "^2.19.1",
     "mammoth": "^1.12.0",
     "multer": "^2.1.1",
     "pg": "^8.12.0",
-    "puppeteer": "^24.40.0"
+    "puppeteer": "^24.40.0",
+    "web-push": "^3.6.7",
+    "ws": "^8.22.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "nodemon": "^3.1.4"

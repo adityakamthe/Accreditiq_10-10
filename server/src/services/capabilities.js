@@ -13,6 +13,18 @@
 'use strict';
 
 const CAPABILITIES = {
+  // Executive Dashboard Oversight Capabilities (exec.*)
+  'exec:dashboard:view': ['director', 'principal'],
+  'exec:compare:colleges': ['director'],
+  'exec:compare:departments': ['director', 'principal'],
+  'exec:faculty:drilldown': ['director', 'principal'],
+  'exec:intervene:message': ['director', 'principal'],
+  'exec:intervene:appreciate': ['director', 'principal'],
+  'exec:intervene:request_update': ['director', 'principal'],
+  'exec:targets:set': ['director', 'principal'],
+  'exec:decision_queue:act': ['principal'],
+  'exec:briefing:export': ['director', 'principal'],
+
   // Scope selection
   'scope:select:group': ['director'],
   'scope:select:college': ['director', 'coordinator', 'principal'],
@@ -30,19 +42,29 @@ const CAPABILITIES = {
   'message:send:department': ['hod'],
   'message:send:peer': ['faculty'],
 
-  // Task Management
-  'task:create:college': ['coordinator', 'principal'],
+  // AccreditIQ Connect Capabilities
+  'connect:message': ['director', 'principal', 'coordinator', 'hod', 'faculty', 'platform_admin'],
+  'connect:announcement:group': ['director'],
+  'connect:announcement:college': ['director', 'principal', 'coordinator'],
+  'connect:announcement:department': ['director', 'principal', 'coordinator', 'hod'],
+  'connect:call': ['director', 'principal', 'coordinator', 'hod', 'faculty'],
+  'connect:huddle': ['director', 'principal', 'coordinator', 'hod', 'faculty'],
+  'connect:meeting:schedule': ['director', 'principal', 'coordinator', 'hod'],
+  'connect:legal_hold': ['director', 'principal'],
+
+  // Task Management (Authoring)
+  'task:create:college': ['coordinator'], // Principal only when principal_can_author = true
   'task:create:department': ['hod'],
   'task:create:self': ['faculty'],
-  'task:reassign': ['coordinator', 'principal', 'hod'],
+  'task:reassign': ['coordinator', 'hod'], // Principal only when principal_can_author = true
 
-  // Academic Content (Narratives, Evidence)
-  'criterion:edit': ['coordinator', 'principal', 'hod', 'faculty'],
-  'evidence:upload': ['coordinator', 'principal', 'hod', 'faculty'],
+  // Academic Content (Narratives, Evidence Authoring)
+  'criterion:edit': ['coordinator', 'hod', 'faculty'], // Principal only when principal_can_author = true
+  'evidence:upload': ['coordinator', 'hod', 'faculty'], // Principal only when principal_can_author = true
   'academic:read': ['director', 'coordinator', 'principal', 'hod', 'faculty'],
   'academic:read:aggregates_only': ['director'],
 
-  // Approval Gates
+  // Approval Gates (Decisions, not authoring)
   'approval:tier:hod': ['hod'],
   'approval:tier:coordinator': ['coordinator'],
   'approval:tier:principal': ['principal'],
@@ -50,8 +72,8 @@ const CAPABILITIES = {
   'part_d:cosign:coordinator': ['coordinator'],
   'part_d:cosign:hod': ['hod'],
 
-  // Audits & Reports
-  'audit:run': ['director', 'coordinator', 'principal', 'hod', 'faculty'],
+  // Audits & Reports (Authoring vs View)
+  'audit:run': ['coordinator', 'hod', 'faculty'], // Principal only when principal_can_author = true
   'sar:export': ['coordinator', 'principal', 'hod', 'faculty'],
 
   // AI Assistant & Voice
@@ -70,6 +92,15 @@ const CAPABILITIES = {
   'system:health:view': ['platform_admin'],
 };
 
+// Capabilities granted to Principal when tenant setting principal_can_author is true
+const PRINCIPAL_AUTHORING_CAPABILITIES = [
+  'criterion:edit',
+  'evidence:upload',
+  'task:create:college',
+  'task:reassign',
+  'audit:run',
+];
+
 /**
  * Normalize role string to standard lowercase identifier
  */
@@ -85,8 +116,10 @@ function normalizeRole(role) {
 
 /**
  * Returns list of capability keys held by a given role
+ * @param {string} rawRole
+ * @param {object} [context] - { principalCanAuthor: boolean }
  */
-function getRoleCapabilities(rawRole) {
+function getRoleCapabilities(rawRole, context = {}) {
   const role = normalizeRole(rawRole);
   const caps = [];
 
@@ -96,14 +129,27 @@ function getRoleCapabilities(rawRole) {
     }
   }
 
+  // Grant authoring capabilities to principal if tenant allows
+  if (role === 'principal' && context.principalCanAuthor) {
+    for (const c of PRINCIPAL_AUTHORING_CAPABILITIES) {
+      if (!caps.includes(c)) caps.push(c);
+    }
+  }
+
   return caps;
 }
 
 /**
  * Check if a role possesses a specific capability
+ * @param {string} rawRole
+ * @param {string} capability
+ * @param {object} [context] - { principalCanAuthor: boolean }
  */
-function hasCapability(rawRole, capability) {
+function hasCapability(rawRole, capability, context = {}) {
   const role = normalizeRole(rawRole);
+  if (role === 'principal' && context.principalCanAuthor && PRINCIPAL_AUTHORING_CAPABILITIES.includes(capability)) {
+    return true;
+  }
   const allowed = CAPABILITIES[capability];
   if (!allowed) return false;
   return allowed.includes(role);
