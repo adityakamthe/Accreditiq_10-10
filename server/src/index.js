@@ -18,12 +18,27 @@ const upload = multer({
 });
 
 // ── Middleware ────────────────────────────────────────────────
-app.use(cors({ origin: '*' }));
+app.use(cors({ origin: '*', credentials: true }));
 app.use(express.json({ limit: '50mb' }));
+app.use((req, res, next) => {
+  req.cookies = {};
+  if (req.headers.cookie) {
+    req.headers.cookie.split(';').forEach((part) => {
+      const idx = part.indexOf('=');
+      if (idx > -1) {
+        const k = part.substring(0, idx).trim();
+        const v = decodeURIComponent(part.substring(idx + 1).trim());
+        req.cookies[k] = v;
+      }
+    });
+  }
+  next();
+});
 
 // ── Routes ────────────────────────────────────────────────────
-app.use('/api/auth',       require('./routes/auth'));
-app.use('/api/calculator', require('./routes/calculator'));
+app.use('/api/auth',        require('./routes/auth'));
+app.use('/api/admin/users', require('./routes/adminUsers'));
+app.use('/api/calculator',  require('./routes/calculator'));
 app.use('/api/vault',      require('./routes/vault'));
 app.use('/api/academic',   require('./routes/academic'));
 app.use('/api/approvals',  require('./routes/approvals'));

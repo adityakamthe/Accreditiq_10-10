@@ -10,7 +10,7 @@ function createDomainPool(connectionString) {
     ssl: { rejectUnauthorized: false },
     max: 15,
     idleTimeoutMillis: 60000,
-    connectionTimeoutMillis: 20000,
+    connectionTimeoutMillis: 45000,
     keepAlive: true,
   });
   p.on('error', (err) => {
