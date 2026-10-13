@@ -435,7 +435,7 @@ function _defaultData() {
     depts: [],
     programs: [],
     faculty: [
-      {id:'admin01', name:'Administrator', email:'admin@college.edu', pwd:'admin123', desg:'Principal/HOD', dept:'', role:'Super Admin', crits:[], phd:false, exp:0, pubs:0}
+      {id:'admin01', name:'Administrator', email:'principal@tssm.edu.in', pwd:'tssm123', desg:'Principal/HOD', dept:'', role:'Super Admin', crits:[], phd:false, exp:0, pubs:0}
     ],
     criteria: [],       // active instances: {code, fid, deadline, status, pct, dn, dt}
     documents: [],      // {id, name, ext, crit, fid, date, size, status, uploadedAt}
