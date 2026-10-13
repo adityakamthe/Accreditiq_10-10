@@ -191,7 +191,7 @@ export default function LandingPage({ onEnter }: LandingPageProps) {
             willChange: 'transform',
           }}
         >
-          <img src="/dashboard-screenshot.png" alt="AccreditIQ Dashboard"
+          <img src="/accreditiq-preview.png" alt="AccreditIQ Dashboard"
             style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '8px' }} />
         </div>
       </div>
