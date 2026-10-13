@@ -1,4 +1,10 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { RootState } from '@/store';
+import { togglePanel, setPanelOpen, setQuickSwitcherOpen } from '@/store/connectSlice';
+import ConnectCompactPanel from '@/components/connect/ConnectCompactPanel';
+import QuickSwitcher from '@/components/connect/QuickSwitcher';
+import { connectSocket } from '@/services/connectSocket';
 import Vapi from '@vapi-ai/web';
 import { API_BASE } from '@/config/api';
 
@@ -286,6 +292,27 @@ export default function AIChatBot() {
   const [wakeListening, setWakeListening] = useState(false);
   const [fabPulsing, setFabPulsing] = useState(false);
 
+  const dispatch = useDispatch();
+  const connectUnread = useSelector((state: RootState) => state.connect.unreadCounts);
+  const connectPanelOpen = useSelector((state: RootState) => state.connect.panelOpen);
+
+  useEffect(() => {
+    connectSocket.connect();
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'M' || e.key === 'm')) {
+        e.preventDefault();
+        dispatch(togglePanel());
+      }
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
+        e.preventDefault();
+        dispatch(setQuickSwitcherOpen(true));
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [dispatch]);
+
   const bottomRef      = useRef<HTMLDivElement>(null);
   const inputRef       = useRef<HTMLTextAreaElement>(null);
   const fileRef        = useRef<HTMLInputElement>(null);
@@ -522,6 +549,10 @@ export default function AIChatBot() {
         />
       )}
 
+      {/* ── AccreditIQ Connect Messenger Compact Panel & Quick Switcher ── */}
+      <ConnectCompactPanel />
+      <QuickSwitcher />
+
       {/* ── Chat panel ── */}
       <div className="fixed z-50" style={{ bottom: 88, right: 24, pointerEvents: open ? 'auto' : 'none', opacity: open ? 1 : 0, transform: open ? 'translateY(0) scale(1)' : 'translateY(20px) scale(0.95)', transition: 'opacity 0.25s ease, transform 0.25s cubic-bezier(0.34,1.56,0.64,1)' }}>
         <div className="chat-lightning-wrap" style={{ width: 380, height: 560, position: 'relative', borderRadius: 20 }}>
@@ -667,7 +698,44 @@ export default function AIChatBot() {
         )}
 
         {/* Split FABs */}
-        <div style={{ display: 'flex', gap: 12 }}>
+        <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+          {/* AccreditIQ Connect Messenger Launcher */}
+          <button
+            onClick={() => {
+              if (open) setOpen(false);
+              if (popupOpen) setPopupOpen(false);
+              dispatch(togglePanel());
+            }}
+            title="AccreditIQ Connect Messenger (Ctrl+Shift+M)"
+            aria-label="AccreditIQ Connect"
+            style={{
+              width: 54, height: 54, borderRadius: '50%',
+              background: 'linear-gradient(145deg, #4F46E5 0%, #3730A3 100%)',
+              border: '2px solid rgba(255,255,255,0.9)', cursor: 'pointer',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              boxShadow: '0 4px 14px rgba(79,70,229,0.4)', color: 'white',
+              position: 'relative',
+            }}
+          >
+            <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+            </svg>
+            {connectUnread.total > 0 && (
+              <span
+                style={{
+                  position: 'absolute', top: -3, right: -3,
+                  minWidth: 18, height: 18, padding: '0 4px',
+                  borderRadius: 10,
+                  background: (connectUnread.urgent > 0 || connectUnread.mentions > 0) ? '#E11D48' : '#2563EB',
+                  color: '#fff', fontSize: 10, fontWeight: 700,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  border: '2px solid #fff',
+                }}
+              >
+                {connectUnread.total > 99 ? '99+' : connectUnread.total}
+              </span>
+            )}
+          </button>
           {/* Text Chat Button */}
           <button
             onClick={() => {

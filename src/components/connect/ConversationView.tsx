@@ -1,0 +1,412 @@
+/**
+ * AccreditIQ Connect — Active Conversation View
+ * 
+ * Renders:
+ * - Header with member presence, audio/video call buttons
+ * - Accreditation Context Bar with deep links (Criterion, Task, Event)
+ * - Message stream with replies, reactions, and structured cards
+ * - Message Composer
+ */
+
+import React, { useState, useEffect, useRef } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { RootState } from '@/store';
+import { setActiveConversationId, setActiveCall } from '@/store/connectSlice';
+import { connectSocket } from '@/services/connectSocket';
+import MessageComposer from './MessageComposer';
+import RequestCardView from './RequestCardView';
+import {
+  ArrowLeft,
+  Phone,
+  Video,
+  Info,
+  MoreVertical,
+  Check,
+  CheckCheck,
+  FileText,
+  ExternalLink,
+  Smile,
+  Reply,
+  Volume2,
+} from 'lucide-react';
+
+interface Props {
+  conversationId: string;
+  onBack?: () => void;
+  isFullPage?: boolean;
+}
+
+export default function ConversationView({ conversationId, onBack, isFullPage }: Props) {
+  const dispatch = useDispatch();
+  const currentUser = useSelector((state: RootState) => state.auth.currentUser);
+  const typingUsers = useSelector((state: RootState) => state.connect.typingUsers[conversationId] || []);
+  const onlineUsers = useSelector((state: RootState) => state.connect.onlineUsers);
+
+  const [conversation, setConversation] = useState<any>(null);
+  const [messages, setMessages] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [replyTo, setReplyTo] = useState<any | null>(null);
+  const streamBottomRef = useRef<HTMLDivElement>(null);
+
+  // Load conversation details & initial messages
+  useEffect(() => {
+    let isMounted = true;
+    setLoading(true);
+
+    const loadData = async () => {
+      try {
+        const token = localStorage.getItem('token') || localStorage.getItem('accessToken');
+        const [convRes, msgsRes] = await Promise.all([
+          fetch(`/api/connect/conversations/${conversationId}`, {
+            headers: { Authorization: `Bearer ${token}` },
+          }),
+          fetch(`/api/connect/conversations/${conversationId}/messages?limit=50`, {
+            headers: { Authorization: `Bearer ${token}` },
+          }),
+        ]);
+
+        if (convRes.ok && msgsRes.ok) {
+          const convData = await convRes.json();
+          const msgsData = await msgsRes.json();
+          if (isMounted) {
+            setConversation(convData.conversation);
+            setMessages(msgsData.messages);
+            setLoading(false);
+
+            // Mark read up to latest message seq
+            if (msgsData.messages.length > 0) {
+              const lastSeq = msgsData.messages[msgsData.messages.length - 1].seq;
+              connectSocket.sendRead(conversationId, lastSeq);
+            }
+          }
+        }
+      } catch (err) {
+        console.error('Failed to load conversation:', err);
+        if (isMounted) setLoading(false);
+      }
+    };
+
+    loadData();
+
+    // Subscribe to live WebSocket events
+    const unsubscribe = connectSocket.subscribe((event) => {
+      if (event.conversationId === conversationId) {
+        if (event.type === 'message.new') {
+          setMessages((prev) => {
+            if (prev.some((m) => m.id === event.message.id)) return prev;
+            return [...prev, event.message];
+          });
+          // Mark read
+          if (event.message?.seq) {
+            connectSocket.sendRead(conversationId, event.message.seq);
+          }
+        } else if (event.type === 'receipt') {
+          // Update delivered/read ticks
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.seq <= event.readSeq ? { ...m, isRead: true } : m
+            )
+          );
+        }
+      }
+    });
+
+    return () => {
+      isMounted = false;
+      unsubscribe();
+    };
+  }, [conversationId]);
+
+  // Scroll to bottom on new messages
+  useEffect(() => {
+    streamBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, typingUsers]);
+
+  // Start Call (Audio or Video)
+  const handleStartCall = async (kind: 'call' | 'huddle' | 'meeting') => {
+    try {
+      const token = localStorage.getItem('token') || localStorage.getItem('accessToken');
+      const res = await fetch('/api/connect/calls', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          conversationId,
+          kind,
+          title: conversation?.title || 'AccreditIQ Call',
+        }),
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        dispatch(
+          setActiveCall({
+            callId: data.call.id,
+            conversationId,
+            kind,
+            livekitRoom: data.livekitRoom,
+            token: data.token,
+            title: data.call.title,
+          })
+        );
+      }
+    } catch (err) {
+      console.error('Start call error:', err);
+    }
+  };
+
+  // Toggle reaction emoji
+  const handleReaction = async (messageId: string, emoji: string) => {
+    try {
+      const token = localStorage.getItem('token') || localStorage.getItem('accessToken');
+      await fetch(`/api/connect/messages/${messageId}/reactions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ emoji }),
+      });
+      // Optimistic update
+      setMessages((prev) =>
+        prev.map((m) => {
+          if (m.id !== messageId) return m;
+          const reactions = m.reactions || [];
+          const exists = reactions.some((r: any) => r.emoji === emoji && r.user_id === currentUser?.id);
+          const updated = exists
+            ? reactions.filter((r: any) => !(r.emoji === emoji && r.user_id === currentUser?.id))
+            : [...reactions, { emoji, user_id: currentUser?.id }];
+          return { ...m, reactions: updated };
+        })
+      );
+    } catch (err) {
+      console.error('Reaction error:', err);
+    }
+  };
+
+  return (
+    <div className="flex flex-col h-full bg-slate-50 dark:bg-slate-950 overflow-hidden">
+      {/* ── Conversation Header ── */}
+      <div className="h-14 px-3.5 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between shrink-0 shadow-xs">
+        <div className="flex items-center gap-2.5 min-w-0">
+          {onBack && (
+            <button
+              onClick={onBack}
+              className="p-1 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            >
+              <ArrowLeft size={18} />
+            </button>
+          )}
+
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h3 className="font-semibold text-sm text-slate-900 dark:text-slate-100 truncate">
+                {conversation?.title || 'Conversation'}
+              </h3>
+              {/* Presence Dot for DM */}
+              {conversation?.type === 'dm' && (
+                <span
+                  className="w-2 h-2 rounded-full shrink-0 bg-emerald-500"
+                  title="Online"
+                />
+              )}
+            </div>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+              {typingUsers.length > 0
+                ? `${typingUsers.join(', ')} typing...`
+                : conversation?.type === 'criterion_channel'
+                ? `Criterion Workspace Channel`
+                : `${conversation?.members?.length || 2} participants`}
+            </p>
+          </div>
+        </div>
+
+        {/* Action Buttons: Audio Call & Video Call */}
+        <div className="flex items-center gap-1">
+          <button
+            onClick={() => handleStartCall('call')}
+            title="Start Audio Call"
+            className="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+          >
+            <Phone size={16} />
+          </button>
+          <button
+            onClick={() => handleStartCall('call')}
+            title="Start Video Meeting"
+            className="p-2 rounded-lg text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 rounded-lg transition-colors"
+          >
+            <Video size={17} />
+          </button>
+        </div>
+      </div>
+
+      {/* ── Context Linking Banner (NBA Anchor) ── */}
+      {conversation?.context_type && (
+        <div className="bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200/80 dark:border-amber-900/40 px-3.5 py-1.5 flex items-center justify-between text-xs text-amber-900 dark:text-amber-200 shrink-0">
+          <div className="flex items-center gap-2 truncate">
+            <FileText size={14} className="text-amber-600 shrink-0" />
+            <span className="font-semibold uppercase tracking-wider text-[10px] bg-amber-200 dark:bg-amber-800/80 px-1.5 py-0.5 rounded">
+              {conversation.context_type}
+            </span>
+            <span className="truncate font-medium">
+              Linked to {conversation.context_id || 'NBA Item'}
+            </span>
+          </div>
+          <button
+            onClick={() => {
+              if (conversation.context_type === 'criterion') {
+                window.location.href = `/criteria/${conversation.context_id}`;
+              }
+            }}
+            className="flex items-center gap-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300 hover:underline shrink-0"
+          >
+            <span>Open</span>
+            <ExternalLink size={12} />
+          </button>
+        </div>
+      )}
+
+      {/* ── Message Stream ── */}
+      <div className="flex-1 overflow-y-auto p-3.5 space-y-3.5 scrollbar-thin">
+        {loading ? (
+          <div className="flex items-center justify-center h-full text-slate-400 text-xs">
+            Loading messages...
+          </div>
+        ) : messages.length === 0 ? (
+          <div className="flex flex-col items-center justify-center h-full text-center text-slate-400 text-xs px-4">
+            <p className="font-medium text-slate-600 dark:text-slate-300 mb-1">No messages yet</p>
+            <p>Send a message below or assign a task card to begin collaborating.</p>
+          </div>
+        ) : (
+          messages.map((msg) => {
+            const isMe = msg.sender_id === currentUser?.id;
+            return (
+              <div
+                key={msg.id}
+                className={`flex flex-col ${isMe ? 'items-end' : 'items-start'} group`}
+              >
+                {/* Sender Name & Role */}
+                {!isMe && (
+                  <div className="flex items-center gap-1.5 mb-1 px-1 text-[11px] text-slate-500">
+                    <span className="font-semibold text-slate-700 dark:text-slate-300">
+                      {msg.sender_name || 'Member'}
+                    </span>
+                    <span className="uppercase text-[9px] font-bold bg-slate-200 dark:bg-slate-700 px-1 rounded text-slate-600 dark:text-slate-400">
+                      {msg.sender_role || 'faculty'}
+                    </span>
+                  </div>
+                )}
+
+                {/* Message Bubble */}
+                <div
+                  className={`relative max-w-[85%] rounded-2xl p-2.5 shadow-xs text-sm ${
+                    isMe
+                      ? 'bg-indigo-600 text-white rounded-br-xs'
+                      : 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200/80 dark:border-slate-700/80 rounded-bl-xs'
+                  } ${
+                    msg.priority === 'urgent'
+                      ? 'ring-2 ring-rose-500/80'
+                      : ''
+                  }`}
+                >
+                  {/* Urgent Marker */}
+                  {msg.priority === 'urgent' && (
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-rose-300 mb-1 flex items-center gap-1">
+                      <span>🚨 Urgent Priority</span>
+                    </div>
+                  )}
+
+                  {/* Body Text */}
+                  <p className="whitespace-pre-wrap leading-relaxed break-words">{msg.body}</p>
+
+                  {/* Structured Request Card */}
+                  {msg.request_card && (
+                    <RequestCardView card={msg.request_card} />
+                  )}
+
+                  {/* Audio Voice Note Player */}
+                  {msg.attachments?.some((a: any) => a.type?.includes('audio')) && (
+                    <div className="flex items-center gap-2 mt-2 bg-black/10 p-2 rounded-lg">
+                      <Volume2 size={16} />
+                      <span className="text-xs font-medium">Voice Note</span>
+                      <audio
+                        controls
+                        src={msg.attachments.find((a: any) => a.type?.includes('audio')).data}
+                        className="h-7 w-48"
+                      />
+                    </div>
+                  )}
+
+                  {/* Bubble Footer: Timestamp & Receipt Tick */}
+                  <div
+                    className={`flex items-center justify-end gap-1 mt-1 text-[10px] ${
+                      isMe ? 'text-indigo-200' : 'text-slate-400'
+                    }`}
+                  >
+                    <span>
+                      {new Date(msg.created_at).toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </span>
+                    {isMe && (
+                      <span title={msg.isRead ? 'Read' : 'Delivered'}>
+                        {msg.isRead ? <CheckCheck size={12} /> : <Check size={12} />}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Reactions list */}
+                {msg.reactions && msg.reactions.length > 0 && (
+                  <div className="flex items-center gap-1 mt-1 px-1">
+                    {msg.reactions.map((r: any, idx: number) => (
+                      <span
+                        key={idx}
+                        className="text-xs bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-1.5 py-0.5 rounded-full"
+                      >
+                        {r.emoji}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {/* Quick Action buttons on hover */}
+                <div className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 mt-0.5 px-1">
+                  <button
+                    onClick={() => handleReaction(msg.id, '👍')}
+                    className="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-xs"
+                  >
+                    👍
+                  </button>
+                  <button
+                    onClick={() => handleReaction(msg.id, '❤️')}
+                    className="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-xs"
+                  >
+                    ❤️
+                  </button>
+                  <button
+                    onClick={() => setReplyTo(msg)}
+                    className="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 text-xs flex items-center gap-0.5"
+                  >
+                    <Reply size={12} />
+                  </button>
+                </div>
+              </div>
+            );
+          })
+        )}
+        <div ref={streamBottomRef} />
+      </div>
+
+      {/* ── Composer ── */}
+      <MessageComposer
+        conversationId={conversationId}
+        replyTo={replyTo}
+        onCancelReply={() => setReplyTo(null)}
+      />
+    </div>
+  );
+}

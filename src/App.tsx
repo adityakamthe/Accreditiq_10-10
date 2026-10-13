@@ -12,6 +12,8 @@ import FirstLoginPasswordChangePage from '@/pages/FirstLoginPasswordChangePage';
 import MfaChallengePage from '@/pages/MfaChallengePage';
 import FacultyDashboardPage from '@/pages/FacultyDashboardPage';
 import AdminPage from '@/pages/AdminPage';
+import ExecDashboardPage from '@/pages/ExecDashboardPage';
+import MessagesPage from '@/pages/MessagesPage';
 import { selectIsAuthenticated, selectCurrentUser } from '@/store/authSlice';
 
 const queryClient = new QueryClient({
@@ -97,6 +99,24 @@ export function AppRoutes() {
         }
       />
 
+      {/* Executive Leadership Dashboards (Director & Principal) */}
+      <Route
+        path="/exec"
+        element={
+          <ProtectedRoute allowedRoles={['director', 'principal', 'platform_admin']}>
+            <ExecDashboardPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/exec/:nodeId"
+        element={
+          <ProtectedRoute allowedRoles={['director', 'principal', 'platform_admin']}>
+            <ExecDashboardPage />
+          </ProtectedRoute>
+        }
+      />
+
       {/* Director Portfolio View */}
       <Route
         path="/director/*"
@@ -153,6 +173,24 @@ export function AppRoutes() {
             <DashboardShell>
               <DashboardPage />
             </DashboardShell>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* AccreditIQ Connect Full-Page Messages */}
+      <Route
+        path="/messages"
+        element={
+          <ProtectedRoute>
+            <MessagesPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/messages/:conversationId"
+        element={
+          <ProtectedRoute>
+            <MessagesPage />
           </ProtectedRoute>
         }
       />
