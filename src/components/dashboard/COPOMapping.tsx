@@ -210,11 +210,11 @@ export default function COPOMapping() {
       <div className="card p-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <label className="text-xs font-semibold text-slate-400">Select Course:</label>
+            <label className="text-xs font-semibold text-slate-700">Select Course:</label>
             <select
               value={selectedCourseId}
               onChange={(e) => setSelectedCourseId(e.target.value)}
-              className="bg-slate-900 border border-slate-700 text-slate-100 text-xs rounded px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-blue-500 font-medium"
+              className="bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-blue-500 font-medium shadow-sm"
             >
               {programs.map((prog) => (
                 <optgroup key={prog.id} label={`${prog.code} — ${prog.name}`}>

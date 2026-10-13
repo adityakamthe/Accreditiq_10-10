@@ -180,7 +180,7 @@ export default function EventsPanel() {
           <select
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
-            className="text-xs rounded px-2.5 py-1.5 bg-slate-900 border border-slate-700 text-slate-200"
+            className="text-xs rounded px-2.5 py-1.5 bg-slate-50 border border-slate-200 text-slate-800 font-medium shadow-sm"
           >
             <option value="ALL">All Statuses</option>
             <option value="SCHEDULED">Scheduled</option>
@@ -294,16 +294,16 @@ export default function EventsPanel() {
                 </div>
 
                 {/* Evidence Gate Checklist */}
-                <div className="bg-slate-900/60 p-2.5 rounded border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-2 text-xs">
-                  <span className="font-semibold text-slate-300">Mandatory Proof Checklist:</span>
+                <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-2 text-xs">
+                  <span className="font-bold text-slate-700">Mandatory Proof Checklist:</span>
                   <div className="flex items-center gap-3">
-                    <span className={hasAttendance ? 'text-emerald-400 font-medium' : 'text-slate-500'}>
+                    <span className={hasAttendance ? 'text-emerald-700 font-semibold' : 'text-slate-400'}>
                       {hasAttendance ? '✅' : '○'} Attendance Sheet
                     </span>
-                    <span className={hasPhoto ? 'text-emerald-400 font-medium' : 'text-slate-500'}>
+                    <span className={hasPhoto ? 'text-emerald-700 font-semibold' : 'text-slate-400'}>
                       {hasPhoto ? '✅' : '○'} Geotagged Photo
                     </span>
-                    <span className={hasReport ? 'text-emerald-400 font-medium' : 'text-slate-500'}>
+                    <span className={hasReport ? 'text-emerald-700 font-semibold' : 'text-slate-400'}>
                       {hasReport ? '✅' : '○'} Activity Report
                     </span>
                   </div>
@@ -312,21 +312,21 @@ export default function EventsPanel() {
                 {/* Attached Proofs List */}
                 {ev.proofs && ev.proofs.length > 0 && (
                   <div className="flex flex-col gap-1.5 mt-1">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Attached Proof Artifacts:</span>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">Attached Proof Artifacts:</span>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
                       {ev.proofs.map((p) => (
                         <div
                           key={p.id}
-                          className="p-2 rounded bg-slate-900 border border-slate-800 flex items-center justify-between gap-2 text-xs"
+                          className="p-2 rounded bg-white border border-slate-200 shadow-xs flex items-center justify-between gap-2 text-xs"
                         >
                           <div className="flex items-center gap-2 overflow-hidden">
-                            <DocumentIcon className="w-3.5 h-3.5 text-blue-400 flex-shrink-0" />
+                            <DocumentIcon className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
                             <div className="truncate">
-                              <div className="text-slate-200 truncate font-mono text-[11px]">{p.file_name}</div>
+                              <div className="text-slate-800 truncate font-mono text-[11px] font-semibold">{p.file_name}</div>
                               <span className="badge badge-info text-[9px] px-1 py-0">{p.proof_type}</span>
                             </div>
                           </div>
-                          <span className="text-[10px] text-emerald-400 font-mono whitespace-nowrap">SHA-256 ✓</span>
+                          <span className="text-[10px] text-emerald-700 font-mono font-bold whitespace-nowrap">SHA-256 ✓</span>
                         </div>
                       ))}
                     </div>
@@ -340,22 +340,22 @@ export default function EventsPanel() {
 
       {/* Attach Proof Modal */}
       {uploadingForEvent && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="card p-5 max-w-md w-full flex flex-col gap-4 bg-slate-900 border border-slate-700">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-              <span className="text-sm font-bold text-slate-100">Attach Evidence Proof</span>
-              <button onClick={() => setUploadingForEvent(null)} className="text-slate-400 hover:text-white font-bold">✕</button>
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <div className="card p-5 max-w-md w-full flex flex-col gap-4 bg-white border border-slate-200 text-slate-900 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+              <span className="text-sm font-bold text-slate-900">Attach Evidence Proof</span>
+              <button onClick={() => setUploadingForEvent(null)} className="text-slate-400 hover:text-slate-700 font-bold">✕</button>
             </div>
-            <div className="text-xs text-slate-300">
-              Event: <span className="font-semibold text-white">{uploadingForEvent.title}</span>
+            <div className="text-xs text-slate-600">
+              Event: <span className="font-bold text-slate-900">{uploadingForEvent.title}</span>
             </div>
             <form onSubmit={handleAttachProof} className="flex flex-col gap-3">
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-slate-300">Proof Type</label>
+                <label className="text-xs font-semibold text-slate-700">Proof Type</label>
                 <select
                   value={selectedProofType}
                   onChange={(e) => setSelectedProofType(e.target.value)}
-                  className="text-xs rounded px-2.5 py-2 bg-slate-950 border border-slate-700 text-slate-200"
+                  className="text-xs rounded px-2.5 py-2 bg-slate-50 border border-slate-200 text-slate-800 font-medium"
                 >
                   <option value="ATTENDANCE">ATTENDANCE (Attendance Sheet / Sign-in Roll)</option>
                   <option value="GEOTAG_PHOTO">GEOTAG_PHOTO (Geotagged Camera Timestamp Photo)</option>
@@ -366,18 +366,18 @@ export default function EventsPanel() {
               </div>
 
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-slate-300">Proof File Name</label>
+                <label className="text-xs font-semibold text-slate-700">Proof File Name</label>
                 <input
                   type="text"
                   required
                   placeholder="e.g. IoT_Workshop_Attendance_Signed.pdf"
                   value={fileName}
                   onChange={(e) => setFileName(e.target.value)}
-                  className="text-xs rounded px-2.5 py-2 bg-slate-950 border border-slate-700 text-slate-200"
+                  className="text-xs rounded px-2.5 py-2 bg-slate-50 border border-slate-200 text-slate-800"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 mt-2 pt-2 border-t border-slate-800">
+              <div className="flex justify-end gap-2 mt-2 pt-2 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => setUploadingForEvent(null)}
@@ -400,32 +400,32 @@ export default function EventsPanel() {
 
       {/* Create Event Modal */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="card p-5 max-w-md w-full flex flex-col gap-4 bg-slate-900 border border-slate-700">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-              <span className="text-sm font-bold text-slate-100">Record Departmental Event</span>
-              <button onClick={() => setShowCreateModal(false)} className="text-slate-400 hover:text-white font-bold">✕</button>
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <div className="card p-5 max-w-md w-full flex flex-col gap-4 bg-white border border-slate-200 text-slate-900 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+              <span className="text-sm font-bold text-slate-900">Record Departmental Event</span>
+              <button onClick={() => setShowCreateModal(false)} className="text-slate-400 hover:text-slate-700 font-bold">✕</button>
             </div>
             <form onSubmit={handleCreateEvent} className="flex flex-col gap-3">
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-slate-300">Event Title</label>
+                <label className="text-xs font-semibold text-slate-700">Event Title</label>
                 <input
                   type="text"
                   required
                   placeholder="e.g. Hands-on Training on MATLAB Power System Toolboxes"
                   value={newEventTitle}
                   onChange={(e) => setNewEventTitle(e.target.value)}
-                  className="text-xs rounded px-2.5 py-2 bg-slate-950 border border-slate-700 text-slate-200"
+                  className="text-xs rounded px-2.5 py-2 bg-slate-50 border border-slate-200 text-slate-800"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-slate-300">Event Type</label>
+                  <label className="text-xs font-semibold text-slate-700">Event Type</label>
                   <select
                     value={newEventType}
                     onChange={(e) => setNewEventType(e.target.value)}
-                    className="text-xs rounded px-2.5 py-2 bg-slate-950 border border-slate-700 text-slate-200"
+                    className="text-xs rounded px-2.5 py-2 bg-slate-50 border border-slate-200 text-slate-800 font-medium"
                   >
                     <option value="WORKSHOP">Workshop</option>
                     <option value="GUEST_LECTURE">Guest Lecture</option>
@@ -437,44 +437,44 @@ export default function EventsPanel() {
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-slate-300">Venue</label>
+                  <label className="text-xs font-semibold text-slate-700">Venue</label>
                   <input
                     type="text"
                     value={newVenue}
                     onChange={(e) => setNewVenue(e.target.value)}
-                    className="text-xs rounded px-2.5 py-2 bg-slate-950 border border-slate-700 text-slate-200"
+                    className="text-xs rounded px-2.5 py-2 bg-slate-50 border border-slate-200 text-slate-800"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-slate-300">Start Date</label>
+                  <label className="text-xs font-semibold text-slate-700">Start Date</label>
                   <input
                     type="date"
                     value={newStartDate}
                     onChange={(e) => setNewStartDate(e.target.value)}
-                    className="text-xs rounded px-2.5 py-2 bg-slate-950 border border-slate-700 text-slate-200"
+                    className="text-xs rounded px-2.5 py-2 bg-slate-50 border border-slate-200 text-slate-800"
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-slate-300">End Date</label>
+                  <label className="text-xs font-semibold text-slate-700">End Date</label>
                   <input
                     type="date"
                     value={newEndDate}
                     onChange={(e) => setNewEndDate(e.target.value)}
-                    className="text-xs rounded px-2.5 py-2 bg-slate-950 border border-slate-700 text-slate-200"
+                    className="text-xs rounded px-2.5 py-2 bg-slate-50 border border-slate-200 text-slate-800"
                   />
                 </div>
               </div>
 
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-slate-300">Coordinator Name</label>
+                <label className="text-xs font-semibold text-slate-700">Coordinator Name</label>
                 <input
                   type="text"
                   value={newCoordinator}
                   onChange={(e) => setNewCoordinator(e.target.value)}
-                  className="text-xs rounded px-2.5 py-2 bg-slate-950 border border-slate-700 text-slate-200"
+                  className="text-xs rounded px-2.5 py-2 bg-slate-50 border border-slate-200 text-slate-800"
                 />
               </div>
 

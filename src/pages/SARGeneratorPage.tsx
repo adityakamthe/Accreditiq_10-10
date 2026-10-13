@@ -508,21 +508,21 @@ Output in Markdown.`;
                           )}
                         </button>
                         <button onClick={() => navigator.clipboard.writeText(document.getElementById('gen-output')?.innerText ?? '')}
-                          className="text-xs px-2 py-1 rounded bg-slate-800 text-slate-300 hover:text-white" style={{ border: '1px solid var(--border)' }}>Copy</button>
+                          className="text-xs px-2.5 py-1 rounded bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 font-medium transition-colors">Copy</button>
                       </div>
                     </div>
 
                     {/* Groq G3 NLI Claim Entailment Results */}
                     {claimResults[activeSC.id] && (
-                      <div className="p-3 bg-slate-900/90 border-b border-slate-800 flex flex-col gap-2">
+                      <div className="p-3 bg-slate-50 border-b border-slate-200 flex flex-col gap-2">
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-slate-200">
+                          <span className="text-xs font-bold text-slate-800">
                             Claim Entailment Verification (Groq G3 NLI Trust Engine)
                           </span>
                           <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${
                             claimResults[activeSC.id].unsupportedCount === 0
-                              ? 'bg-emerald-950 text-emerald-400 border border-emerald-700'
-                              : 'bg-amber-950 text-amber-400 border border-amber-700'
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-300'
+                              : 'bg-amber-50 text-amber-700 border border-amber-300'
                           }`}>
                             {claimResults[activeSC.id].unsupportedCount === 0
                               ? '✅ All Claims Entailed & Evidence-Grounded'
@@ -537,25 +537,26 @@ Output in Markdown.`;
                             return (
                               <div
                                 key={i}
-                                className="p-2 rounded text-xs flex flex-col gap-1"
+                                className="p-2.5 rounded text-xs flex flex-col gap-1"
                                 style={{
                                   backgroundColor: isEntailed ? 'rgba(16, 185, 129, 0.08)' : isContra ? 'rgba(239, 68, 68, 0.08)' : 'rgba(245, 158, 11, 0.08)',
-                                  border: `1px solid ${isEntailed ? '#059669' : isContra ? '#DC2626' : '#D97706'}`,
+                                  border: `1px solid ${isEntailed ? '#10B981' : isContra ? '#EF4444' : '#F59E0B'}`,
                                 }}
                               >
                                 <div className="flex items-start justify-between gap-2">
-                                  <span className="font-semibold text-slate-100">"{c.claim}"</span>
+                                  <span className="font-semibold text-slate-800">"{c.claim}"</span>
                                   <span className="text-[10px] font-mono px-1.5 py-0.5 rounded uppercase font-bold" style={{
-                                    color: isEntailed ? '#34D399' : isContra ? '#F87171' : '#FBBF24',
+                                    color: isEntailed ? '#059669' : isContra ? '#DC2626' : '#D97706',
+                                    backgroundColor: isEntailed ? '#ECFDF5' : isContra ? '#FEF2F2' : '#FFFBEB',
                                   }}>
                                     {c.verdict} ({Math.round(c.confidence * 100)}%)
                                   </span>
                                 </div>
-                                <div className="text-[11px] text-slate-400 italic">
+                                <div className="text-[11px] text-slate-500 italic">
                                   Proof / Citation: {c.citation || 'Institutional Records'}
                                 </div>
                                 {c.reason && (
-                                  <div className="text-[11px] text-slate-300">
+                                  <div className="text-[11px] text-slate-600">
                                     {c.reason}
                                   </div>
                                 )}

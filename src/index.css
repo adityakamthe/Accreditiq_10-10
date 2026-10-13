@@ -12,7 +12,7 @@
   --bg-page:      #f8fafc;   /* clean minimal off-white */
   --bg-surface:   #ffffff;   /* bright white cards */
   --bg-header:    #ffffff;   /* stark white header / sidebar */
-  --bg-header-2:  #f1f5f9;   /* subtle accent for sidebar */
+  --bg-header-2:  #ffffff;   /* clean light sidebar */
   --bg-row-alt:   #f8fafc;   /* alternating table row */
   --bg-input:     #ffffff;
   --bg-hover:     #f1f5f9;
@@ -21,18 +21,20 @@
   --border:       #e2e8f0;   /* clean minimal border */
   --border-dark:  #cbd5e1;   /* stronger border */
   --border-header:#e2e8f0;   /* border inside header */
+  --hdr-border:   #e2e8f0;   /* sidebar border */
+  --hdr-muted:    #64748b;   /* muted sidebar text */
 
   /* Text */
-  --text-primary: #1e3a5f;   /* deep navy from landing page */
-  --text-secondary:#475569;  /* slate secondary */
-  --text-muted:   #94a3b8;   /* muted / placeholder */
-  --text-header:  #1e3a5f;   /* navy text on light header */
+  --text-primary: #0f172a;   /* high-contrast slate-900 */
+  --text-secondary:#334155;  /* slate secondary */
+  --text-muted:   #64748b;   /* muted / placeholder */
+  --text-header:  #0f172a;   /* text on light header */
   --text-header-muted: #64748b;
 
   /* Accent */
-  --accent:       #1e3a5f;   /* institutional navy */
-  --accent-hover: #162a45;
-  --accent-light: #f0f7ff;   /* matching badge bg */
+  --accent:       #2563eb;   /* institutional blue */
+  --accent-hover: #1d4ed8;
+  --accent-light: #eff6ff;   /* matching badge bg */
 
   /* Status */
   --success:      #15803D;
@@ -93,7 +95,7 @@ body {
 }
 
 .card-header {
-  background: linear-gradient(180deg, #F4F3EE 0%, #ECEAE2 100%);
+  background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
   border-bottom: 1px solid var(--border);
   padding: 8px 14px;
   font-weight: 600;

@@ -55,11 +55,11 @@ export default function TopBar() {
   }, []);
 
   return (
-    <header className="sticky top-0 z-30 h-14 bg-[#0F2044] border-b border-[#1E3A5F] flex items-center px-4 gap-3">
+    <header className="sticky top-0 z-30 h-14 bg-white border-b border-slate-200 flex items-center px-4 gap-3 shadow-sm">
       {/* Hamburger */}
       <button
         onClick={() => dispatch(toggleSidebar())}
-        className="p-1.5 rounded hover:bg-[#1E3A5F] text-[#94A3B8] hover:text-[#F1F5F9] transition-colors flex-shrink-0"
+        className="p-1.5 rounded hover:bg-slate-100 text-slate-600 hover:text-slate-900 transition-colors flex-shrink-0"
         aria-label="Toggle sidebar"
       >
         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -72,11 +72,11 @@ export default function TopBar() {
         <img
           src="/logo.jpeg"
           alt="AccreditIQ"
-          className="w-7 h-7 rounded object-cover"
+          className="w-7 h-7 rounded object-cover shadow-sm"
         />
-        <span className="text-[#F1F5F9] font-bold text-base tracking-tight">AccreditIQ</span>
-        <span className="hidden lg:block text-[#1E3A5F] text-lg">|</span>
-        <span className="hidden lg:block text-[#94A3B8] text-xs">NBA SAR · GAPC V4.0</span>
+        <span className="text-slate-900 font-bold text-base tracking-tight">AccreditIQ</span>
+        <span className="hidden lg:block text-slate-300 text-lg">|</span>
+        <span className="hidden lg:block text-slate-500 text-xs">NBA SAR · GAPC V4.0</span>
       </div>
 
       <div className="flex-1" />
@@ -85,7 +85,7 @@ export default function TopBar() {
       <select
         value={department}
         onChange={(e) => dispatch(setDepartment(e.target.value))}
-        className="hidden md:block bg-[#0A1628] border border-[#1E3A5F] text-[#F1F5F9] text-xs rounded px-2 py-1.5 focus:outline-none focus:border-[#2563EB] max-w-[180px]"
+        className="hidden md:block bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded px-2.5 py-1.5 focus:outline-none focus:border-blue-600 max-w-[180px] shadow-sm font-medium"
         aria-label="Department"
       >
         {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
@@ -95,7 +95,7 @@ export default function TopBar() {
       <select
         value={academicYear}
         onChange={(e) => dispatch(setAcademicYear(e.target.value))}
-        className="hidden sm:block bg-[#0A1628] border border-[#1E3A5F] text-[#F1F5F9] text-xs rounded px-2 py-1.5 focus:outline-none focus:border-[#2563EB]"
+        className="hidden sm:block bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded px-2.5 py-1.5 focus:outline-none focus:border-blue-600 shadow-sm font-medium"
         aria-label="Academic Year"
       >
         {ACADEMIC_YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
@@ -103,10 +103,10 @@ export default function TopBar() {
 
       {/* AI Assistant */}
       <button
-        className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600/20 border border-indigo-500/30 text-indigo-300 text-xs font-medium rounded hover:bg-indigo-600/30 transition-colors"
+        className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold rounded hover:bg-blue-100 transition-colors shadow-sm"
         aria-label="AI Assistant"
       >
-        <SparklesIcon className="w-3.5 h-3.5" />
+        <SparklesIcon className="w-3.5 h-3.5 text-blue-600" />
         <span className="hidden md:inline">AI Assistant</span>
       </button>
 
@@ -114,15 +114,14 @@ export default function TopBar() {
       <div className="relative" ref={bellRef}>
         <button
           onClick={() => setBellOpen((p) => !p)}
-          className="relative p-1.5 rounded hover:bg-[#1E3A5F] text-[#94A3B8] hover:text-[#F1F5F9] transition-colors"
+          className="relative p-1.5 rounded hover:bg-slate-100 text-slate-600 hover:text-slate-900 transition-colors"
           aria-label="Notifications"
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
           </svg>
           {unreadCount > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-bold flex items-center justify-center"
-              style={{ background: '#EF4444', color: '#fff' }}>
+            <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-bold flex items-center justify-center bg-red-600 text-white">
               {unreadCount > 9 ? '9+' : unreadCount}
             </span>
           )}
@@ -131,17 +130,16 @@ export default function TopBar() {
         {/* Notification dropdown panel */}
         {bellOpen && (
           <div
-            className="absolute right-0 mt-2 w-80 rounded-xl shadow-2xl overflow-hidden z-50"
-            style={{ background: '#0F2044', border: '1px solid #1E3A5F', top: '100%' }}
+            className="absolute right-0 mt-2 w-80 rounded-xl shadow-xl overflow-hidden z-50 bg-white border border-slate-200"
+            style={{ top: '100%' }}
           >
             {/* Panel header */}
-            <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: '1px solid #1E3A5F' }}>
-              <span className="text-sm font-semibold" style={{ color: '#F1F5F9' }}>Notifications</span>
+            <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 bg-slate-50">
+              <span className="text-sm font-semibold text-slate-900">Notifications</span>
               {unreadCount > 0 && user && (
                 <button
                   onClick={() => dispatch(markAllRead(user.id))}
-                  className="text-[11px] font-medium"
-                  style={{ color: '#93C5FD' }}
+                  className="text-[11px] font-medium text-blue-600 hover:text-blue-800"
                 >
                   Mark all read
                 </button>
@@ -153,28 +151,27 @@ export default function TopBar() {
               {notifications.length === 0 ? (
                 <div className="px-4 py-8 text-center">
                   <div className="text-2xl mb-2">🔔</div>
-                  <p className="text-xs" style={{ color: '#94A3B8' }}>No notifications yet</p>
+                  <p className="text-xs text-slate-500">No notifications yet</p>
                 </div>
               ) : (
                 notifications.map((n) => (
                   <div
                     key={n.id}
                     onClick={() => dispatch(markRead(n.id))}
-                    className="flex gap-3 px-4 py-3 cursor-pointer transition-colors"
+                    className="flex gap-3 px-4 py-3 cursor-pointer transition-colors border-b border-slate-100 hover:bg-slate-50"
                     style={{
-                      background: n.read ? 'transparent' : 'rgba(37,99,235,0.1)',
-                      borderBottom: '1px solid rgba(30,58,95,0.5)',
+                      background: n.read ? 'transparent' : 'rgba(37,99,235,0.05)',
                     }}
                   >
                     <span className="text-base flex-shrink-0 mt-0.5">{TYPE_ICON[n.type] ?? '🔔'}</span>
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs leading-relaxed" style={{ color: n.read ? '#94A3B8' : '#F1F5F9' }}>
+                      <p className={`text-xs leading-relaxed ${n.read ? 'text-slate-500' : 'text-slate-900 font-medium'}`}>
                         {n.message}
                       </p>
-                      <p className="text-[10px] mt-1" style={{ color: '#475569' }}>{timeAgo(n.timestamp)}</p>
+                      <p className="text-[10px] mt-1 text-slate-400">{timeAgo(n.timestamp)}</p>
                     </div>
                     {!n.read && (
-                      <div className="w-2 h-2 rounded-full flex-shrink-0 mt-1.5" style={{ background: '#2563EB' }} />
+                      <div className="w-2 h-2 rounded-full flex-shrink-0 mt-1.5 bg-blue-600" />
                     )}
                   </div>
                 ))
@@ -186,20 +183,20 @@ export default function TopBar() {
 
       {/* User Profile */}
       {user && (
-        <div className="flex items-center gap-2 pl-2 border-l border-[#1E3A5F]">
-          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#2563EB] to-indigo-700 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+        <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
+          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center text-white text-xs font-bold flex-shrink-0 shadow-sm">
             {user.avatarInitials}
           </div>
           <div className="hidden sm:flex flex-col leading-tight">
-            <span className="text-[#F1F5F9] text-xs font-semibold">{user.name}</span>
-            <span className="text-[10px]" style={{ color: isAdmin ? '#93C5FD' : '#6EE7B7' }}>
+            <span className="text-slate-900 text-xs font-semibold">{user.name}</span>
+            <span className={`text-[10px] font-medium ${isAdmin ? 'text-blue-700' : 'text-emerald-700'}`}>
               {user.roleGroup}
             </span>
           </div>
           <button
             onClick={() => dispatch(logout())}
             title="Logout"
-            className="ml-1 p-1.5 rounded hover:bg-[#1E3A5F] text-[#94A3B8] hover:text-red-400 transition-colors"
+            className="ml-1 p-1.5 rounded hover:bg-slate-100 text-slate-500 hover:text-red-600 transition-colors"
             aria-label="Logout"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

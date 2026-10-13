@@ -80,10 +80,10 @@ function NavBtn({ item, collapsed, depth = 0 }: { item: NavItem; collapsed: bool
   const hasChildren = item.children && item.children.length > 0;
   const childActive = item.children?.some((c) => c.id === activePanel);
 
-  const activeBg = 'rgba(37,99,235,0.18)';
-  const activeColor = '#93C5FD';
-  const normalColor = 'var(--hdr-muted)';
-  const hoverBg = 'rgba(255,255,255,0.06)';
+  const activeBg = 'rgba(37,99,235,0.09)';
+  const activeColor = '#1D4ED8';
+  const normalColor = '#475569';
+  const hoverBg = 'rgba(0,0,0,0.03)';
 
   return (
     <>
@@ -97,15 +97,15 @@ function NavBtn({ item, collapsed, depth = 0 }: { item: NavItem; collapsed: bool
           color: isActive || childActive ? activeColor : normalColor,
           borderRight: isActive ? '3px solid #2563EB' : '3px solid transparent',
         }}
-        className={`w-full flex items-center gap-2 py-2 text-xs font-medium transition-colors
+        className={`w-full flex items-center gap-2 py-2 text-xs font-semibold transition-colors
           ${depth > 0 ? 'pl-8 pr-3' : 'px-3'}
           ${collapsed ? 'justify-center' : ''}
-          hover:bg-white/5`}
+          hover:bg-slate-100 hover:text-slate-900`}
       >
         {item.icon}
         {!collapsed && <span className="flex-1 text-left truncate">{item.label}</span>}
         {!collapsed && item.badge && (
-          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full leading-none" style={{ backgroundColor: 'rgba(185,28,28,0.3)', color: '#FCA5A5', border: '1px solid rgba(185,28,28,0.4)' }}>{item.badge}</span>
+          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full leading-none" style={{ backgroundColor: '#FEE2E2', color: '#B91C1C', border: '1px solid #FCA5A5' }}>{item.badge}</span>
         )}
         {!collapsed && hasChildren && (
           <svg className={`w-3 h-3 transition-transform ${open ? 'rotate-90' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -128,14 +128,14 @@ export default function Sidebar() {
   return (
     <aside
       className={`flex-shrink-0 flex flex-col transition-all duration-200 ease-in-out ${collapsed ? 'w-12' : 'w-52'}`}
-      style={{ backgroundColor: 'var(--bg-header-2)', borderRight: '1px solid var(--hdr-border)' }}
+      style={{ backgroundColor: '#FFFFFF', borderRight: '1px solid #E2E8F0' }}
     >
       <div className="flex-1 overflow-y-auto py-1">
         {NAV.map(({ group, items }) => (
           <div key={group} className="mb-1">
             {!collapsed && (
               <div className="px-3 pt-3 pb-1">
-                <span className="text-[9px] font-bold uppercase tracking-widest" style={{ color: 'rgba(148,163,184,0.5)' }}>{group}</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{group}</span>
               </div>
             )}
             {items.map((item) => <NavBtn key={item.id} item={item} collapsed={collapsed} />)}
@@ -144,10 +144,10 @@ export default function Sidebar() {
       </div>
 
       {!collapsed && (
-        <div className="px-3 py-2" style={{ borderTop: '1px solid var(--hdr-border)' }}>
+        <div className="px-3 py-2 border-t border-slate-200">
           <div className="flex items-center gap-2">
-            <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-[9px]" style={{ color: 'var(--hdr-muted)' }}>AccreditIQ v1.0 · GAPC V4.0</span>
+            <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="text-[10px] text-slate-500 font-medium">AccreditIQ v1.0 · GAPC V4.0</span>
           </div>
         </div>
       )}

@@ -81,10 +81,10 @@ function ApprovalChainBar({ criterionId }: { criterionId: string }) {
   const isFinalApproved = approvalData?.status === 'approved';
 
   return (
-    <div className="card p-3 mb-3 border border-slate-800 bg-slate-900/60">
+    <div className="card p-3 mb-3 border border-slate-200 bg-white shadow-sm">
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+          <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
             4-Tier Institutional Approval Chain
           </span>
           {isFinalApproved ? (
@@ -101,14 +101,14 @@ function ApprovalChainBar({ criterionId }: { criterionId: string }) {
             <>
               <button
                 onClick={() => setShowCommentBox(!showCommentBox)}
-                className="text-[11px] px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium transition-colors"
+                className="text-[11px] px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 font-semibold transition-colors"
               >
                 {showCommentBox ? 'Cancel' : 'Add Note / Return'}
               </button>
               <button
                 onClick={() => handleAction('APPROVED')}
                 disabled={actionLoading}
-                className="text-[11px] px-3 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-medium transition-colors disabled:opacity-50"
+                className="text-[11px] px-3 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition-colors disabled:opacity-50 shadow-xs"
               >
                 {actionLoading ? 'Processing...' : `Approve (${currentPending || 'Next'})`}
               </button>
@@ -118,19 +118,19 @@ function ApprovalChainBar({ criterionId }: { criterionId: string }) {
       </div>
 
       {showCommentBox && (
-        <div className="mb-3 p-2 rounded bg-slate-950 border border-slate-800 space-y-2">
+        <div className="mb-3 p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
           <textarea
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             placeholder="Enter feedback or reason for revision..."
-            className="w-full bg-slate-900 border border-slate-700 text-slate-100 text-xs rounded p-2 focus:outline-none"
+            className="w-full bg-white border border-slate-200 text-slate-900 text-xs rounded p-2 focus:outline-none focus:ring-1 focus:ring-blue-500 shadow-xs"
             rows={2}
           />
           <div className="flex justify-end gap-2">
             <button
               onClick={() => handleAction('RETURNED')}
               disabled={actionLoading}
-              className="text-[11px] px-3 py-1 rounded bg-rose-700 hover:bg-rose-600 text-white font-medium transition-colors disabled:opacity-50"
+              className="text-[11px] px-3 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white font-semibold transition-colors disabled:opacity-50 shadow-xs"
             >
               Return for Revision
             </button>

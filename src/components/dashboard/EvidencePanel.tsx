@@ -91,7 +91,7 @@ export default function EvidencePanel() {
             <select
               value={selectedCriterion}
               onChange={(e) => setSelectedCriterion(e.target.value)}
-              className="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded px-2.5 py-1 font-medium"
+              className="bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded px-2.5 py-1 font-medium shadow-sm"
             >
               <option value="ALL">All Criteria (C1–C9)</option>
               {['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C9'].map((c) => (
@@ -104,7 +104,7 @@ export default function EvidencePanel() {
                 <select
                   value={uploadCriterion}
                   onChange={(e) => setUploadCriterion(e.target.value)}
-                  className="bg-slate-900 border border-slate-700 text-blue-400 text-xs rounded px-2 py-1 font-semibold"
+                  className="bg-blue-50 border border-blue-200 text-blue-700 text-xs rounded px-2 py-1 font-semibold shadow-sm"
                   title="Tag uploaded file to criterion"
                 >
                   {['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C9'].map((c) => (
@@ -135,23 +135,23 @@ export default function EvidencePanel() {
           {/* Drop zone */}
           <div
             onClick={() => fileInputRef.current?.click()}
-            className="flex flex-col items-center justify-center p-8 rounded text-center cursor-pointer transition-colors border-2 border-dashed border-slate-700 hover:border-blue-500 bg-slate-950/60"
+            className="flex flex-col items-center justify-center p-8 rounded-lg text-center cursor-pointer transition-colors border-2 border-dashed border-slate-300 hover:border-blue-500 bg-slate-50/70"
           >
-            <DocumentIcon className="w-10 h-10 mb-2 text-slate-500" />
-            <p className="text-sm font-semibold mb-1 text-slate-200">
+            <DocumentIcon className="w-10 h-10 mb-2 text-slate-400" />
+            <p className="text-sm font-bold mb-1 text-slate-800">
               Drag &amp; drop files here, or click to browse
             </p>
-            <p className="text-xs mb-3 text-slate-400">
+            <p className="text-xs mb-3 text-slate-500">
               PDF, DOCX, XLSX, TXT — Automatically tagged to {uploadCriterion} with SHA-256 cryptographic hash
             </p>
-            <button className="btn btn-secondary text-xs flex items-center gap-1.5" disabled={isUploading}>
+            <button className="btn btn-secondary text-xs flex items-center gap-1.5 shadow-sm" disabled={isUploading}>
               <UploadIcon className="w-3.5 h-3.5" />
               {isUploading ? 'Encrypting & Storing in B2...' : 'Select File from Computer'}
             </button>
           </div>
 
           {uploadStatus && (
-            <div className="mt-3 p-2.5 rounded bg-blue-950/40 border border-blue-800/60 text-xs text-blue-300">
+            <div className="mt-3 p-2.5 rounded bg-blue-50 border border-blue-200 text-xs text-blue-800 font-medium">
               {uploadStatus}
             </div>
           )}
@@ -179,15 +179,15 @@ export default function EvidencePanel() {
             </div>
 
             {loading ? (
-              <div className="p-8 text-center text-xs text-slate-400">
+              <div className="p-8 text-center text-xs text-slate-500">
                 Loading encrypted evidence index...
               </div>
             ) : files.length === 0 ? (
-              <div className="p-8 text-center text-xs text-slate-500 bg-slate-950 rounded border border-slate-800">
+              <div className="p-8 text-center text-xs text-slate-600 bg-slate-50 rounded-lg border border-slate-200">
                 No files found for selected criterion. Upload evidence above to store in the vault.
               </div>
             ) : (
-              <div className="overflow-x-auto rounded border border-slate-800">
+              <div className="overflow-x-auto rounded-lg border border-slate-200 shadow-sm">
                 <table className="inst-table">
                   <thead>
                     <tr>
@@ -200,11 +200,11 @@ export default function EvidencePanel() {
                   </thead>
                   <tbody>
                     {files.map((file) => (
-                      <tr key={file.id}>
+                      <tr key={file.id} className="hover:bg-slate-50">
                         <td>
                           <div className="flex items-center gap-2">
-                            <DocumentIcon className="w-4 h-4 text-blue-400 flex-shrink-0" />
-                            <span className="font-medium text-slate-200">{file.file_name}</span>
+                            <DocumentIcon className="w-4 h-4 text-blue-600 flex-shrink-0" />
+                            <span className="font-semibold text-slate-800">{file.file_name}</span>
                           </div>
                         </td>
                         <td>
@@ -212,12 +212,12 @@ export default function EvidencePanel() {
                             {file.criterion_id || 'General'}
                           </span>
                         </td>
-                        <td className="text-slate-400 font-mono text-xs">
+                        <td className="text-slate-600 font-mono text-xs">
                           {file.size_bytes ? `${(file.size_bytes / 1024).toFixed(1)} KB` : '–'}
                         </td>
                         <td>
                           <div
-                            className="font-mono text-[10px] text-slate-400 truncate max-w-[200px]"
+                            className="font-mono text-[10px] text-slate-500 truncate max-w-[200px]"
                             title={file.sha256_hash}
                           >
                             {file.sha256_hash ? file.sha256_hash.substring(0, 16) + '...' : 'Verified'}
@@ -228,7 +228,7 @@ export default function EvidencePanel() {
                             href={file.storage_url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-xs text-blue-400 hover:text-blue-300 font-semibold underline mr-2"
+                            className="text-xs text-blue-600 hover:text-blue-800 font-semibold underline mr-2"
                           >
                             View in B2
                           </a>
