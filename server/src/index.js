@@ -1,8 +1,8 @@
-require('dotenv').config();
+const path    = require('path');
+require('dotenv').config({ path: path.join(__dirname, '../../.env') });
 const express = require('express');
 const cors    = require('cors');
 const multer  = require('multer');
-const path    = require('path');
 const fs      = require('fs');
 
 const app  = express();
@@ -48,6 +48,8 @@ app.use('/api/claims',      require('./routes/claims'));
 app.use('/api/events',      require('./routes/events'));
 app.use('/dashboard',      require('./routes/dashboard'));
 app.use('/api/dashboard',  require('./routes/dashboard'));
+app.use('/api/exec',       require('./routes/exec'));
+app.use('/api/connect',    require('./routes/connect').router);
 
 const { chatHandler, uploadHandler, healthHandler, mapCOPOHandler } = require('./routes/ai');
 const { exportPdfHandler } = require('./routes/pdf');
