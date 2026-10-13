@@ -38,6 +38,7 @@ app.use((req, res, next) => {
 // ── Routes ────────────────────────────────────────────────────
 app.use('/api/auth',        require('./routes/auth'));
 app.use('/api/admin/users', require('./routes/adminUsers'));
+app.use('/api/org',         require('./routes/org'));
 app.use('/api/calculator',  require('./routes/calculator'));
 app.use('/api/vault',      require('./routes/vault'));
 app.use('/api/academic',   require('./routes/academic'));

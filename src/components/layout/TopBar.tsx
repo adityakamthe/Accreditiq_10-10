@@ -1,15 +1,10 @@
 import { useState, useRef, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { selectCurrentUser, selectIsAdmin, logout } from '@/store/authSlice';
+import { selectCurrentUser, selectIsAdmin, logout, setActiveScope, selectActiveScope } from '@/store/authSlice';
 import { toggleSidebar, setDepartment, setAcademicYear, selectDepartment, selectAcademicYear } from '@/store/uiSlice';
 import { selectUserNotifications, selectUnreadCount, markAllRead, markRead } from '@/store/notificationsSlice';
 import { SparklesIcon } from '@/components/ui/Icon';
-
-const DEPARTMENTS = [
-  'Electrical',
-  'ENTC',
-];
-const ACADEMIC_YEARS = ['2024-25', '2023-24', '2022-23'];
+import { API_BASE } from '@/config/api';
 
 const TYPE_ICON: Record<string, string> = {
   criteria_assigned: '📋',
@@ -29,12 +24,59 @@ function timeAgo(iso: string) {
   return `${Math.floor(h / 24)}d ago`;
 }
 
+interface OrgCollege {
+  id: string;
+  name: string;
+  code: string;
+  departments: { id: string; name: string; code: string; activeCycle?: string }[];
+}
+
 export default function TopBar() {
-  const user       = useSelector(selectCurrentUser);
-  const isAdmin    = useSelector(selectIsAdmin);
-  const dispatch   = useDispatch();
-  const department = useSelector(selectDepartment);
+  const user         = useSelector(selectCurrentUser);
+  const isAdmin      = useSelector(selectIsAdmin);
+  const activeScope  = useSelector(selectActiveScope);
+  const dispatch     = useDispatch();
+  const department   = useSelector(selectDepartment);
   const academicYear = useSelector(selectAcademicYear);
+
+  const [colleges, setColleges] = useState<OrgCollege[]>([]);
+  const [cycles, setCycles] = useState<string[]>(['2024-25', '2023-24', '2022-23']);
+  const [selectedColId, setSelectedColId] = useState<string>('');
+
+  const normRole = (user?.role || '').toLowerCase();
+  const canSwitchScope = ['director', 'coordinator', 'principal'].includes(normRole);
+
+  // Fetch dynamic org hierarchy
+  useEffect(() => {
+    async function loadOrgData() {
+      try {
+        const token = localStorage.getItem('accreditiq_token');
+        const res = await fetch(`${API_BASE}/api/org/tree`, {
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.success && data.colleges) {
+            setColleges(data.colleges);
+            if (data.colleges.length > 0) {
+              const initialCol = data.colleges.find((c: OrgCollege) => c.id === activeScope?.collegeId) || data.colleges[0];
+              setSelectedColId(initialCol.id);
+            }
+          }
+        }
+      } catch (err) {
+        console.error('Failed to load org hierarchy in TopBar:', err);
+      }
+    }
+    loadOrgData();
+  }, [activeScope?.collegeId]);
+
+  // Current active college
+  const currentCollege = colleges.find((c) => c.id === selectedColId) || colleges[0];
+  const availableDepartments = currentCollege?.departments || [];
 
   // Notification state — scoped to current user
   const notifications = useSelector(user ? selectUserNotifications(user.id) : () => []);
@@ -43,7 +85,7 @@ export default function TopBar() {
   const [bellOpen, setBellOpen] = useState(false);
   const bellRef = useRef<HTMLDivElement>(null);
 
-  // Close panel on outside click (mirrors reference dashboard behaviour)
+  // Close panel on outside click
   useEffect(() => {
     function handler(e: MouseEvent) {
       if (bellRef.current && !bellRef.current.contains(e.target as Node)) {
@@ -53,6 +95,36 @@ export default function TopBar() {
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
   }, []);
+
+  function handleCollegeChange(colId: string) {
+    setSelectedColId(colId);
+    const col = colleges.find((c) => c.id === colId);
+    if (col && col.departments.length > 0) {
+      const firstDept = col.departments[0];
+      dispatch(setDepartment(firstDept.name));
+      dispatch(setActiveScope({
+        collegeId: col.id,
+        collegeName: col.name,
+        departmentId: firstDept.id,
+        departmentName: firstDept.name,
+        academicYear,
+      }));
+    }
+  }
+
+  function handleDepartmentChange(deptName: string) {
+    dispatch(setDepartment(deptName));
+    const dept = availableDepartments.find((d) => d.name === deptName);
+    if (dept && currentCollege) {
+      dispatch(setActiveScope({
+        collegeId: currentCollege.id,
+        collegeName: currentCollege.name,
+        departmentId: dept.id,
+        departmentName: dept.name,
+        academicYear,
+      }));
+    }
+  }
 
   return (
     <header className="sticky top-0 z-30 h-14 bg-white border-b border-slate-200 flex items-center px-4 gap-3 shadow-sm">
@@ -79,26 +151,57 @@ export default function TopBar() {
         <span className="hidden lg:block text-slate-500 text-xs">NBA SAR · GAPC V4.0</span>
       </div>
 
+      {/* Persistent Scope Switcher (Breadcrumb with Dropdowns) */}
+      <div className="hidden md:flex items-center gap-1.5 text-xs text-slate-600 border-l border-slate-200 pl-3 ml-2">
+        {canSwitchScope && colleges.length > 1 ? (
+          <select
+            value={selectedColId}
+            onChange={(e) => handleCollegeChange(e.target.value)}
+            className="bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded px-2 py-1 font-semibold focus:outline-none focus:border-blue-600"
+          >
+            {colleges.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <span className="font-semibold text-slate-700 truncate max-w-[150px]">
+            {currentCollege?.name || user?.institution || 'Campus'}
+          </span>
+        )}
+
+        <span className="text-slate-400 font-bold">/</span>
+
+        {canSwitchScope && availableDepartments.length > 0 ? (
+          <select
+            value={department}
+            onChange={(e) => handleDepartmentChange(e.target.value)}
+            className="bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded px-2 py-1 font-semibold focus:outline-none focus:border-blue-600 max-w-[170px]"
+          >
+            {availableDepartments.map((d) => (
+              <option key={d.id} value={d.name}>
+                {d.name}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-bold border border-blue-200">
+            {department || user?.department || 'Department'}
+          </span>
+        )}
+      </div>
+
       <div className="flex-1" />
 
-      {/* Department selector */}
-      <select
-        value={department}
-        onChange={(e) => dispatch(setDepartment(e.target.value))}
-        className="hidden md:block bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded px-2.5 py-1.5 focus:outline-none focus:border-blue-600 max-w-[180px] shadow-sm font-medium"
-        aria-label="Department"
-      >
-        {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
-      </select>
-
-      {/* Academic year */}
+      {/* Academic year cycle selector */}
       <select
         value={academicYear}
         onChange={(e) => dispatch(setAcademicYear(e.target.value))}
         className="hidden sm:block bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded px-2.5 py-1.5 focus:outline-none focus:border-blue-600 shadow-sm font-medium"
         aria-label="Academic Year"
       >
-        {ACADEMIC_YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
+        {cycles.map((y) => <option key={y} value={y}>{y}</option>)}
       </select>
 
       {/* AI Assistant */}

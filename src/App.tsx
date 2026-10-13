@@ -1,89 +1,165 @@
-import { useState, useEffect } from 'react';
+import React from 'react';
 import { Provider, useSelector } from 'react-redux';
+import { HashRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { store } from '@/store';
 import DashboardShell from '@/components/layout/DashboardShell';
 import DashboardPage from '@/pages/DashboardPage';
 import LoginPage from '@/pages/LoginPage';
 import LandingPage from '@/pages/LandingPage';
-import { selectIsAuthenticated } from '@/store/authSlice';
+import ScopeSelectionPage from '@/pages/ScopeSelectionPage';
+import FirstLoginPasswordChangePage from '@/pages/FirstLoginPasswordChangePage';
+import MfaChallengePage from '@/pages/MfaChallengePage';
+import FacultyDashboardPage from '@/pages/FacultyDashboardPage';
+import AdminPage from '@/pages/AdminPage';
+import { selectIsAuthenticated, selectCurrentUser } from '@/store/authSlice';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchInterval: 60_000 } },
 });
 
-type AppView = 'landing' | 'login' | 'dashboard';
+// Protected route wrapper
+function ProtectedRoute({ children, allowedRoles }: { children: React.ReactNode; allowedRoles?: string[] }) {
+  const isAuthenticated = useSelector(selectIsAuthenticated);
+  const user = useSelector(selectCurrentUser);
 
-function getInitialView(): AppView {
-  // Always clear stale local storage flag so fresh visits land on the Landing Page
-  try {
-    localStorage.removeItem('accreditiq_has_passed_landing');
-  } catch {}
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
 
-  const hash = window.location.hash.toLowerCase();
-  if (hash === '#/dashboard') return 'dashboard';
-  if (hash === '#/login') return 'login';
-  return 'landing';
+  if (allowedRoles && user?.role) {
+    const norm = user.role.toLowerCase();
+    const isAllowed = allowedRoles.map((r) => r.toLowerCase()).includes(norm);
+    if (!isAllowed) {
+      return (
+        <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center">
+          <div className="w-12 h-12 bg-red-100 text-red-600 rounded-2xl flex items-center justify-center text-xl font-bold mb-3">
+            🚫
+          </div>
+          <h2 className="text-lg font-bold text-slate-900">Access Denied (403)</h2>
+          <p className="text-xs text-slate-500 max-w-sm mt-1 mb-4">
+            Your role ({user.role}) is not authorized to access this workspace.
+          </p>
+          <a
+            href="#/select-scope"
+            className="px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold hover:bg-blue-700 transition-colors"
+          >
+            Return to Scope Selection
+          </a>
+        </div>
+      );
+    }
+  }
+
+  return <>{children}</>;
 }
 
-function AppInner() {
-  const [view, setView] = useState<AppView>(getInitialView);
+// Landing page wrapper that handles navigation
+function LandingPageWrapper() {
+  const navigate = useNavigate();
   const isAuthenticated = useSelector(selectIsAuthenticated);
 
-  // Synchronize view state with browser URL hash
-  useEffect(() => {
-    const onHashChange = () => {
-      const hash = window.location.hash.toLowerCase();
-      if (hash === '#/dashboard') {
-        setView('dashboard');
-      } else if (hash === '#/login') {
-        setView('login');
-      } else {
-        setView('landing');
-      }
-    };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
-
-  // Update view when authentication state changes
-  useEffect(() => {
-    if (isAuthenticated && view === 'login') {
-      setView('dashboard');
-      window.location.hash = '#/dashboard';
-    } else if (!isAuthenticated && view === 'dashboard') {
-      setView('landing');
-      window.location.hash = '#/';
-    }
-  }, [isAuthenticated, view]);
-
-  const handleEnterWorkspace = () => {
-    if (isAuthenticated) {
-      setView('dashboard');
-      window.location.hash = '#/dashboard';
-    } else {
-      setView('login');
-      window.location.hash = '#/login';
-    }
-  };
-
-  const handleBackToLanding = () => {
-    setView('landing');
-    window.location.hash = '#/';
-  };
-
-  if (view === 'landing') {
-    return <LandingPage onEnter={handleEnterWorkspace} />;
-  }
-
-  if (!isAuthenticated || view === 'login') {
-    return <LoginPage onBack={handleBackToLanding} />;
-  }
-
   return (
-    <DashboardShell>
-      <DashboardPage />
-    </DashboardShell>
+    <LandingPage
+      onEnter={() => {
+        if (isAuthenticated) {
+          navigate('/select-scope');
+        } else {
+          navigate('/login');
+        }
+      }}
+    />
+  );
+}
+
+// Login page wrapper
+function LoginPageWrapper() {
+  const navigate = useNavigate();
+  return <LoginPage onBack={() => navigate('/')} />;
+}
+
+export function AppRoutes() {
+  return (
+    <Routes>
+      {/* Public Pages */}
+      <Route path="/" element={<LandingPageWrapper />} />
+      <Route path="/login" element={<LoginPageWrapper />} />
+      <Route path="/first-login" element={<FirstLoginPasswordChangePage />} />
+      <Route path="/mfa" element={<MfaChallengePage />} />
+
+      {/* Scope Selection */}
+      <Route
+        path="/select-scope"
+        element={
+          <ProtectedRoute>
+            <ScopeSelectionPage />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Director Portfolio View */}
+      <Route
+        path="/director/*"
+        element={
+          <ProtectedRoute allowedRoles={['director', 'platform_admin']}>
+            <DashboardShell>
+              <DashboardPage />
+            </DashboardShell>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Department Oversight View */}
+      <Route
+        path="/d/:departmentId/*"
+        element={
+          <ProtectedRoute allowedRoles={['director', 'coordinator', 'principal', 'hod', 'faculty', 'platform_admin']}>
+            <DashboardShell>
+              <DashboardPage />
+            </DashboardShell>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Faculty Workspace */}
+      <Route
+        path="/faculty/*"
+        element={
+          <ProtectedRoute allowedRoles={['faculty', 'hod', 'coordinator', 'principal']}>
+            <DashboardShell>
+              <FacultyDashboardPage />
+            </DashboardShell>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Platform Admin Console */}
+      <Route
+        path="/admin/*"
+        element={
+          <ProtectedRoute allowedRoles={['platform_admin', 'admin']}>
+            <DashboardShell>
+              <AdminPage />
+            </DashboardShell>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Standard Dashboard Route */}
+      <Route
+        path="/dashboard/*"
+        element={
+          <ProtectedRoute>
+            <DashboardShell>
+              <DashboardPage />
+            </DashboardShell>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Catch-all Fallback */}
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }
 
@@ -91,7 +167,9 @@ export default function App() {
   return (
     <Provider store={store}>
       <QueryClientProvider client={queryClient}>
-        <AppInner />
+        <HashRouter>
+          <AppRoutes />
+        </HashRouter>
       </QueryClientProvider>
     </Provider>
   );

@@ -1,9 +1,10 @@
 // ─── Roles ────────────────────────────────────────────────────────────────────
-export type Role = 'Admin' | 'NBA_Coordinator' | 'Coordinator' | 'Director' | 'HOD' | 'Faculty' | 'ModuleCoord' | 'ModuleCoordinator' | 'Principal' | 'Viewer' | 'AC' | 'CO' | 'IR';
+export type Role =
+  | 'director' | 'coordinator' | 'principal' | 'hod' | 'faculty' | 'platform_admin'
+  | 'staff' | 'student' | 'reviewer'
+  | 'Admin' | 'NBA_Coordinator' | 'Coordinator' | 'Director' | 'HOD' | 'Faculty' | 'ModuleCoord' | 'ModuleCoordinator' | 'Principal' | 'Viewer' | 'AC' | 'CO' | 'IR';
 
 // ─── Role Groups (mirrors reference dashboard logic) ──────────────────────────
-// 'Super Admin' roles: Admin, NBA_Coordinator, Coordinator, Director, HOD, Principal
-// 'Faculty Member' roles: Faculty, ModuleCoord, ModuleCoordinator, Viewer, AC, CO, IR
 export type RoleGroup = 'Super Admin' | 'Faculty Member';
 
 // ─── Criterion ────────────────────────────────────────────────────────────────
@@ -76,17 +77,34 @@ export interface AuditEntry {
   description: string;
 }
 
-// ─── User ─────────────────────────────────────────────────────────────────────
+// ─── Scope & User ─────────────────────────────────────────────────────────────
+export interface ActiveScope {
+  collegeId?: string;
+  collegeName?: string;
+  departmentId?: string;
+  departmentName?: string;
+  academicYear?: string;
+}
+
 export interface User {
   id: string;
+  loginId?: string;
   name: string;
   email: string;
-  password: string;
+  password?: string;
   role: Role;
   roleGroup: RoleGroup;
   department?: string;
+  institution?: string;
+  tenantId?: string;
   assignedCriteria: string[];
   avatarInitials: string;
+  capabilities?: string[];
+  scope?: {
+    nodeIds?: string[];
+    criteria?: string[];
+  };
+  activeScope?: ActiveScope;
 }
 
 // ─── Evidence ─────────────────────────────────────────────────────────────────

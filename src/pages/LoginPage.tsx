@@ -81,7 +81,7 @@ export default function LoginPage({ onBack }: { onBack?: () => void } = {}) {
   const dispatch = useDispatch();
   const loginError = useSelector(selectLoginError);
   const [lightLevel, setLightLevel] = useState('10');
-  const [email, setEmail] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showMicModal, setShowMicModal] = useState(false);
 
@@ -90,8 +90,8 @@ export default function LoginPage({ onBack }: { onBack?: () => void } = {}) {
   const handleLogin = async (event: React.FormEvent) => {
     event.preventDefault();
     dispatch(clearLoginError());
-    if (!email.trim() || !password) {
-      dispatch(setLoginError('Please enter both email and password.'));
+    if (!identifier.trim() || !password) {
+      dispatch(setLoginError('Please enter both Login ID / Email and password.'));
       return;
     }
     setIsSubmitting(true);
@@ -101,32 +101,74 @@ export default function LoginPage({ onBack }: { onBack?: () => void } = {}) {
       const res = await fetch(`${API_BASE}/api/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim(), password }),
+        body: JSON.stringify({
+          loginId: identifier.trim(),
+          email: identifier.trim(),
+          password,
+        }),
       });
 
-      if (res.ok) {
-        const data = await res.json();
-        if (data.success && data.accessToken) {
+      const data = await res.json().catch(() => ({}));
+
+      if (res.ok && data.success) {
+        // 1. Forced Password Change Check
+        if (data.mustChangePassword) {
+          localStorage.setItem('accreditiq_temp_token', data.tempToken);
+          window.location.hash = '#/first-login';
+          return;
+        }
+
+        // 2. MFA Setup / Challenge Check
+        if (data.requiresMfa) {
+          localStorage.setItem('accreditiq_mfa_token', data.mfaChallengeToken);
+          window.location.hash = '#/mfa';
+          return;
+        }
+
+        if (data.mustSetupMfa) {
+          localStorage.setItem('accreditiq_temp_token', data.mfaSetupToken);
+          window.location.hash = '#/first-login';
+          return;
+        }
+
+        // 3. Full Token Issuance
+        if (data.accessToken && data.user) {
           localStorage.setItem('accreditiq_token', data.accessToken);
-          const isSuperAdmin = ['Admin', 'NBA_Coordinator', 'Coordinator', 'Director', 'HOD', 'Principal'].includes(data.user.role);
+          const normRole = (data.user.role || '').toLowerCase();
+          const isSuperAdmin = ['admin', 'platform_admin', 'director', 'coordinator', 'principal', 'hod'].includes(normRole);
+
           dispatch(setUser({
             id: data.user.id,
+            loginId: data.user.loginId,
             name: data.user.name,
             email: data.user.email,
             password: '',
-            role: data.user.role === 'Coordinator' ? 'NBA_Coordinator' : data.user.role,
+            role: data.user.role,
             roleGroup: isSuperAdmin ? 'Super Admin' : 'Faculty Member',
             department: data.user.department,
-            assignedCriteria: ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C9'],
+            institution: data.user.institution,
+            tenantId: data.user.tenantId,
+            capabilities: data.user.capabilities || [],
+            assignedCriteria: data.user.scope?.criteria || ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C9'],
             avatarInitials: data.user.name.split(' ').map((n: string) => n[0]).join('').substring(0, 2).toUpperCase(),
           }));
+
+          // Route by persona
+          if (normRole === 'director' || normRole === 'coordinator' || normRole === 'principal' || normRole === 'hod') {
+            window.location.hash = '#/select-scope';
+          } else if (normRole === 'faculty') {
+            window.location.hash = '#/faculty';
+          } else if (normRole === 'platform_admin' || normRole === 'admin') {
+            window.location.hash = '#/admin';
+          } else {
+            window.location.hash = '#/dashboard';
+          }
           return;
-        } else {
-          dispatch(setLoginError(data.error || 'Invalid credentials.'));
         }
+
+        dispatch(setLoginError(data.error || 'Invalid credentials.'));
       } else {
-        const data = await res.json().catch(() => ({}));
-        dispatch(setLoginError(data.error || 'Invalid email or password.'));
+        dispatch(setLoginError(data.error || 'Invalid Login ID, Email, or Password.'));
       }
     } catch {
       dispatch(setLoginError('Unable to connect to authentication server. Please check your connection.'));
@@ -207,14 +249,14 @@ export default function LoginPage({ onBack }: { onBack?: () => void } = {}) {
         <h2>Welcome</h2>
         <form onSubmit={handleLogin}>
           <div className="form-group">
-            <label htmlFor="login-email">Email:</label>
+            <label htmlFor="login-email">Login ID or Email:</label>
             <input
-              type="email"
+              type="text"
               id="login-email"
-              name="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="name@institution.edu.in"
+              name="identifier"
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              placeholder="e.g. director, principal, or email"
               required
             />
           </div>
