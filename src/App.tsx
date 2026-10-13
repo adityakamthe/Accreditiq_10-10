@@ -14,6 +14,9 @@ import FacultyDashboardPage from '@/pages/FacultyDashboardPage';
 import AdminPage from '@/pages/AdminPage';
 import ExecDashboardPage from '@/pages/ExecDashboardPage';
 import MessagesPage from '@/pages/MessagesPage';
+import CallRoomModal from '@/components/connect/CallRoomModal';
+import CallBar from '@/components/connect/CallBar';
+import IncomingCallBanner from '@/components/connect/IncomingCallBanner';
 import { selectIsAuthenticated, selectCurrentUser } from '@/store/authSlice';
 
 const queryClient = new QueryClient({
@@ -207,6 +210,9 @@ export default function App() {
       <QueryClientProvider client={queryClient}>
         <HashRouter>
           <AppRoutes />
+          <CallRoomModal />
+          <CallBar />
+          <IncomingCallBanner />
         </HashRouter>
       </QueryClientProvider>
     </Provider>

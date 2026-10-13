@@ -1504,6 +1504,104 @@ router.post('/calls/:id/token', async (req, res) => {
 });
 
 /**
+ * 17b. POST /calls/:id/end: Conclude active call
+ */
+router.post('/calls/:id/end', async (req, res) => {
+  try {
+    const callId = req.params.id;
+
+    const callRes = await pool.core.query(`SELECT * FROM calls WHERE id = $1`, [callId]);
+    if (callRes.rows.length === 0) return res.status(404).json({ error: 'Call not found' });
+
+    // Mark call ended
+    const updated = await pool.core.query(
+      `UPDATE calls SET ended_at = NOW() WHERE id = $1 RETURNING *`,
+      [callId]
+    );
+
+    // Update participant left_at and duration
+    await pool.core.query(
+      `UPDATE call_participants
+       SET left_at = NOW(),
+           duration_seconds = EXTRACT(EPOCH FROM (NOW() - joined_at))::INTEGER
+       WHERE call_id = $1 AND left_at IS NULL`,
+      [callId]
+    );
+
+    return res.json({ success: true, call: updated.rows[0] });
+  } catch (err) {
+    console.error('End call error:', err);
+    return res.status(500).json({ error: 'Failed to end call' });
+  }
+});
+
+/**
+ * 17c. POST /calls/:id/minutes: Generate or record meeting minutes
+ */
+router.post('/calls/:id/minutes', async (req, res) => {
+  try {
+    const callId = req.params.id;
+    const { summary, decisions, actionItems, criterionRef } = req.body;
+
+    const callRes = await pool.core.query(`SELECT * FROM calls WHERE id = $1`, [callId]);
+    if (callRes.rows.length === 0) return res.status(404).json({ error: 'Call not found' });
+
+    let finalSummary = summary;
+    let finalDecisions = decisions || [];
+    let finalActions = actionItems || [];
+
+    // If summary not provided, use AI Gateway to generate from conversation context
+    if (!finalSummary) {
+      const msgs = await pool.core.query(
+        `SELECT m.body, u.name as sender_name FROM messages m
+         JOIN users u ON u.id = m.sender_id
+         WHERE m.conversation_id = $1 ORDER BY m.seq DESC LIMIT 30`,
+        [callRes.rows[0].conversation_id]
+      );
+      const transcript = msgs.rows.map((m) => `${m.sender_name}: ${m.body}`).join('\n');
+      const completion = await executeTask('chat_summarize', [
+        { role: 'system', content: 'Generate official NBA Meeting Minutes with Summary, Decisions, and Action Items.' },
+        { role: 'user', content: transcript },
+      ]);
+      finalSummary = completion.content;
+    }
+
+    const { rows } = await pool.core.query(
+      `INSERT INTO meeting_minutes (call_id, summary, decisions, action_items, status, criterion_ref, created_at)
+       VALUES ($1, $2, $3, $4, 'approved', $5, NOW())
+       RETURNING *`,
+      [
+        callId,
+        finalSummary,
+        JSON.stringify(finalDecisions),
+        JSON.stringify(finalActions),
+        criterionRef || null,
+      ]
+    );
+
+    return res.status(201).json({ minutes: rows[0] });
+  } catch (err) {
+    console.error('Meeting minutes error:', err);
+    return res.status(500).json({ error: 'Failed to save meeting minutes' });
+  }
+});
+
+router.get('/calls/:id/minutes', async (req, res) => {
+  try {
+    const callId = req.params.id;
+    const { rows } = await pool.core.query(
+      `SELECT * FROM meeting_minutes WHERE call_id = $1 ORDER BY created_at DESC LIMIT 1`,
+      [callId]
+    );
+    if (rows.length === 0) return res.status(404).json({ error: 'No minutes found' });
+    return res.json({ minutes: rows[0] });
+  } catch (err) {
+    console.error('Fetch minutes error:', err);
+    return res.status(500).json({ error: 'Failed to fetch minutes' });
+  }
+});
+
+/**
  * 18. Notification Settings
  */
 router.get('/settings', async (req, res) => {
