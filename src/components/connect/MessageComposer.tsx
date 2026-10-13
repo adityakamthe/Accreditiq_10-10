@@ -49,23 +49,97 @@ export default function MessageComposer({
   const [text, setText] = useState(drafts[conversationId] || '');
   const [priority, setPriority] = useState<'normal' | 'urgent'>('normal');
   const [attachments, setAttachments] = useState<any[]>([]);
+  const [mentions, setMentions] = useState<string[]>([]);
   const [isRecording, setIsRecording] = useState(false);
   const [mediaRecorder, setMediaRecorder] = useState<MediaRecorder | null>(null);
   const [audioChunks, setAudioChunks] = useState<Blob[]>([]);
+  const [mentionFilter, setMentionFilter] = useState<string | null>(null);
+  const [contextFilter, setContextFilter] = useState<string | null>(null);
+  const [availableUsers, setAvailableUsers] = useState<any[]>([]);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const NBA_CRITERIA = [
+    { id: 'C1', title: 'Criterion 1: Vision, Mission & PEOs' },
+    { id: 'C2', title: 'Criterion 2: Program Curriculum & Teaching-Learning' },
+    { id: 'C3', title: 'Criterion 3: Course Outcomes & Program Outcomes' },
+    { id: 'C4', title: 'Criterion 4: Students Performance' },
+    { id: 'C5', title: 'Criterion 5: Faculty Information & Contributions' },
+    { id: 'C6', title: 'Criterion 6: Facilities & Technical Support' },
+    { id: 'C7', title: 'Criterion 7: Continuous Improvement' },
+    { id: 'C8', title: 'Criterion 8: First Year Academics' },
+    { id: 'C9', title: 'Criterion 9: Student Support Systems' },
+  ];
+
+  // Load colleagues for mention autocomplete
+  useEffect(() => {
+    const loadUsers = async () => {
+      try {
+        const token = localStorage.getItem('token') || localStorage.getItem('accessToken');
+        const res = await fetch('/api/admin/users', {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const d = await res.json();
+          setAvailableUsers(d.users || []);
+        }
+      } catch {}
+    };
+    loadUsers();
+  }, []);
 
   // Sync draft when conversationId changes
   useEffect(() => {
     setText(drafts[conversationId] || '');
   }, [conversationId]);
 
-  // Persist draft on change
+  // Persist draft on change and detect @ or #
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const val = e.target.value;
     setText(val);
     dispatch(setDraft({ conversationId, draft: val }));
-    // Notify typing via WS
     connectSocket.sendTyping(conversationId, val.length > 0);
+
+    // Detect @ or # near cursor
+    const cursor = e.target.selectionStart;
+    const textBefore = val.slice(0, cursor);
+    const lastAt = textBefore.lastIndexOf('@');
+    const lastHash = textBefore.lastIndexOf('#');
+
+    if (lastAt !== -1 && cursor - lastAt <= 15 && !textBefore.slice(lastAt).includes(' ')) {
+      setMentionFilter(textBefore.slice(lastAt + 1).toLowerCase());
+      setContextFilter(null);
+    } else if (lastHash !== -1 && cursor - lastHash <= 10 && !textBefore.slice(lastHash).includes(' ')) {
+      setContextFilter(textBefore.slice(lastHash + 1).toLowerCase());
+      setMentionFilter(null);
+    } else {
+      setMentionFilter(null);
+      setContextFilter(null);
+    }
+  };
+
+  const handleSelectMention = (u: any) => {
+    const atIdx = text.lastIndexOf('@');
+    const newText = text.slice(0, atIdx) + `@${u.name} ` + text.slice(textareaRef.current?.selectionStart || text.length);
+    setText(newText);
+    setMentions((prev) => Array.from(new Set([...prev, u.id])));
+    setMentionFilter(null);
+    setTimeout(() => textareaRef.current?.focus(), 50);
+  };
+
+  const handleSelectCriterion = (c: any) => {
+    const hashIdx = text.lastIndexOf('#');
+    const newText = text.slice(0, hashIdx) + `#${c.id} ` + text.slice(textareaRef.current?.selectionStart || text.length);
+    setText(newText);
+    dispatch(
+      setPreAttachedContext({
+        type: 'criterion',
+        id: c.id,
+        title: c.title,
+        deepLink: `/criteria/${c.id}`,
+      })
+    );
+    setContextFilter(null);
+    setTimeout(() => textareaRef.current?.focus(), 50);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -173,7 +247,45 @@ export default function MessageComposer({
   };
 
   return (
-    <div className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5">
+    <div className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 relative">
+      {/* @ Mention Autocomplete Menu */}
+      {mentionFilter !== null && (
+        <div className="absolute bottom-full left-2.5 right-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl p-1.5 mb-2 max-h-40 overflow-y-auto text-xs z-30">
+          <p className="text-[10px] uppercase font-bold text-slate-400 px-2 py-0.5">Mention Colleague</p>
+          {availableUsers
+            .filter((u) => u.name?.toLowerCase().includes(mentionFilter))
+            .slice(0, 6)
+            .map((u) => (
+              <div
+                key={u.id}
+                onClick={() => handleSelectMention(u)}
+                className="px-2 py-1.5 hover:bg-indigo-50 dark:hover:bg-slate-700 rounded-lg cursor-pointer flex items-center justify-between"
+              >
+                <span className="font-semibold text-slate-800 dark:text-slate-200">{u.name}</span>
+                <span className="text-[10px] uppercase text-slate-400">{u.role}</span>
+              </div>
+            ))}
+        </div>
+      )}
+
+      {/* # Context Autocomplete Menu */}
+      {contextFilter !== null && (
+        <div className="absolute bottom-full left-2.5 right-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl p-1.5 mb-2 max-h-40 overflow-y-auto text-xs z-30">
+          <p className="text-[10px] uppercase font-bold text-amber-500 px-2 py-0.5">Attach NBA Criterion</p>
+          {NBA_CRITERIA
+            .filter((c) => c.title.toLowerCase().includes(contextFilter) || c.id.toLowerCase().includes(contextFilter))
+            .map((c) => (
+              <div
+                key={c.id}
+                onClick={() => handleSelectCriterion(c)}
+                className="px-2 py-1.5 hover:bg-amber-50 dark:hover:bg-slate-700 rounded-lg cursor-pointer flex items-center justify-between"
+              >
+                <span className="font-semibold text-slate-800 dark:text-slate-200">{c.title}</span>
+                <span className="text-[10px] font-bold bg-amber-100 dark:bg-amber-900/60 text-amber-800 px-1 rounded">{c.id}</span>
+              </div>
+            ))}
+        </div>
+      )}
       {/* Reply Banner */}
       {replyTo && (
         <div className="flex items-center justify-between bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 text-xs px-2.5 py-1.5 rounded-lg mb-2">
