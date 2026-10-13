@@ -55,8 +55,16 @@ export default function MessageComposer({
   const [audioChunks, setAudioChunks] = useState<Blob[]>([]);
   const [mentionFilter, setMentionFilter] = useState<string | null>(null);
   const [contextFilter, setContextFilter] = useState<string | null>(null);
+  const [slashFilter, setSlashFilter] = useState(false);
   const [availableUsers, setAvailableUsers] = useState<any[]>([]);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const SLASH_COMMANDS = [
+    { cmd: '/task ', title: '/task <name>', desc: 'Assign a structured task action card' },
+    { cmd: '/request ', title: '/request <doc>', desc: 'Request an evidence document upload' },
+    { cmd: '/remind ', title: '/remind <text>', desc: 'Set a compliance deadline reminder' },
+    { cmd: '/status', title: '/status', desc: 'Request an immediate progress status check' },
+  ];
 
   const NBA_CRITERIA = [
     { id: 'C1', title: 'Criterion 1: Vision, Mission & PEOs' },
@@ -99,6 +107,13 @@ export default function MessageComposer({
     dispatch(setDraft({ conversationId, draft: val }));
     connectSocket.sendTyping(conversationId, val.length > 0);
 
+    // Detect slash commands
+    if (val.startsWith('/') && !val.includes(' ')) {
+      setSlashFilter(true);
+    } else {
+      setSlashFilter(false);
+    }
+
     // Detect @ or # near cursor
     const cursor = e.target.selectionStart;
     const textBefore = val.slice(0, cursor);
@@ -115,6 +130,12 @@ export default function MessageComposer({
       setMentionFilter(null);
       setContextFilter(null);
     }
+  };
+
+  const handleSelectSlash = (cmd: string) => {
+    setText(cmd);
+    setSlashFilter(false);
+    setTimeout(() => textareaRef.current?.focus(), 50);
   };
 
   const handleSelectMention = (u: any) => {
@@ -165,15 +186,50 @@ export default function MessageComposer({
         }
       : {};
 
-    const payload = {
-      body: bodyToSend,
-      type: attachments.length > 0 ? 'file' : 'text',
+    let requestCardPayload: any = undefined;
+    let computedBody = bodyToSend;
+
+    if (bodyToSend.startsWith('/task ')) {
+      const taskText = bodyToSend.slice(6).trim();
+      computedBody = `📋 Task Directive: ${taskText}`;
+      requestCardPayload = {
+        cardType: 'task_request',
+        payload: { taskName: taskText, assignedBy: user?.name },
+      };
+    } else if (bodyToSend.startsWith('/remind ')) {
+      const reminderText = bodyToSend.slice(8).trim();
+      computedBody = `⏰ Compliance Reminder: ${reminderText}`;
+      requestCardPayload = {
+        cardType: 'deadline_reminder',
+        payload: { reminder: reminderText },
+      };
+    } else if (bodyToSend.startsWith('/request ')) {
+      const docName = bodyToSend.slice(9).trim();
+      computedBody = `📁 Evidence Request: ${docName}`;
+      requestCardPayload = {
+        cardType: 'evidence_request',
+        payload: { documentName: docName, criterion: preAttachedContext?.id || 'NBA Criterion' },
+      };
+    } else if (bodyToSend.trim() === '/status') {
+      computedBody = `📊 Status Check: Progress update requested`;
+      requestCardPayload = {
+        cardType: 'status_check',
+        payload: { prompt: 'Please confirm status and progress for this Criterion work.' },
+      };
+    }
+
+    const payload: any = {
+      body: computedBody,
+      type: attachments.length > 0 ? 'file' : requestCardPayload ? 'card' : 'text',
       replyToId: replyTo?.id,
       priority,
       attachments,
       context: contextPayload,
       clientMsgId,
     };
+    if (requestCardPayload) {
+      payload.requestCard = requestCardPayload;
+    }
 
     // Send via REST endpoint (or WebSocket fallback)
     try {
@@ -286,6 +342,26 @@ export default function MessageComposer({
             ))}
         </div>
       )}
+
+      {/* / Slash Command Autocomplete Menu */}
+      {slashFilter && (
+        <div className="absolute bottom-full left-2.5 right-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl p-1.5 mb-2 max-h-48 overflow-y-auto text-xs z-30">
+          <p className="text-[10px] uppercase font-bold text-indigo-500 px-2 py-0.5">Quick Action Commands</p>
+          {SLASH_COMMANDS.filter((s) => s.cmd.startsWith(text)).map((s) => (
+            <div
+              key={s.cmd}
+              onClick={() => handleSelectSlash(s.cmd)}
+              className="px-2 py-1.5 hover:bg-indigo-50 dark:hover:bg-slate-700 rounded-lg cursor-pointer flex items-center justify-between"
+            >
+              <div>
+                <span className="font-bold text-indigo-600 dark:text-indigo-400 font-mono">{s.title}</span>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">{s.desc}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* Reply Banner */}
       {replyTo && (
         <div className="flex items-center justify-between bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 text-xs px-2.5 py-1.5 rounded-lg mb-2">

@@ -814,6 +814,148 @@ router.post('/messages/:id/reactions', async (req, res) => {
 });
 
 /**
+ * 8b. POST /messages/:id/pin: Toggle pin
+ */
+router.post('/messages/:id/pin', async (req, res) => {
+  try {
+    const messageId = req.params.id;
+    const userId = req.user.id;
+
+    const msgRes = await pool.core.query(`SELECT id, conversation_id FROM messages WHERE id = $1`, [messageId]);
+    if (msgRes.rows.length === 0) return res.status(404).json({ error: 'Message not found' });
+    const convId = msgRes.rows[0].conversation_id;
+
+    const existing = await pool.core.query(
+      `SELECT id FROM message_pins WHERE conversation_id = $1 AND message_id = $2`,
+      [convId, messageId]
+    );
+
+    if (existing.rows.length > 0) {
+      await pool.core.query(`DELETE FROM message_pins WHERE conversation_id = $1 AND message_id = $2`, [convId, messageId]);
+      return res.json({ pinned: false, messageId });
+    } else {
+      await pool.core.query(
+        `INSERT INTO message_pins (conversation_id, message_id, pinned_by, pinned_at) VALUES ($1, $2, $3, NOW())`,
+        [convId, messageId, userId]
+      );
+      return res.json({ pinned: true, messageId });
+    }
+  } catch (err) {
+    console.error('Pin toggle error:', err);
+    return res.status(500).json({ error: 'Failed to toggle pin' });
+  }
+});
+
+/**
+ * 8c. GET /conversations/:id/pins: Get pinned messages
+ */
+router.get('/conversations/:id/pins', async (req, res) => {
+  try {
+    const convId = req.params.id;
+    const { rows } = await pool.core.query(
+      `SELECT m.*, u.name as sender_name, mp.pinned_at, pu.name as pinned_by_name
+       FROM message_pins mp
+       JOIN messages m ON m.id = mp.message_id
+       LEFT JOIN users u ON u.id = m.sender_id
+       LEFT JOIN users pu ON pu.id = mp.pinned_by
+       WHERE mp.conversation_id = $1
+       ORDER BY mp.pinned_at DESC`,
+      [convId]
+    );
+    return res.json({ pins: rows });
+  } catch (err) {
+    console.error('Fetch pins error:', err);
+    return res.status(500).json({ error: 'Failed to fetch pins' });
+  }
+});
+
+/**
+ * 8d. POST /messages/:id/save: Toggle bookmarking of message
+ */
+router.post('/messages/:id/save', async (req, res) => {
+  try {
+    const messageId = req.params.id;
+    const userId = req.user.id;
+
+    const existing = await pool.core.query(
+      `SELECT id FROM saved_messages WHERE user_id = $1 AND message_id = $2`,
+      [userId, messageId]
+    );
+
+    if (existing.rows.length > 0) {
+      await pool.core.query(`DELETE FROM saved_messages WHERE user_id = $1 AND message_id = $2`, [userId, messageId]);
+      return res.json({ saved: false, messageId });
+    } else {
+      await pool.core.query(
+        `INSERT INTO saved_messages (user_id, message_id, saved_at) VALUES ($1, $2, NOW())`,
+        [userId, messageId]
+      );
+      return res.json({ saved: true, messageId });
+    }
+  } catch (err) {
+    console.error('Save toggle error:', err);
+    return res.status(500).json({ error: 'Failed to toggle saved message' });
+  }
+});
+
+/**
+ * 8e. GET /saved: Fetch saved messages for current user
+ */
+router.get('/saved', async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { rows } = await pool.core.query(
+      `SELECT m.*, u.name as sender_name, sm.saved_at, c.title as conversation_title
+       FROM saved_messages sm
+       JOIN messages m ON m.id = sm.message_id
+       JOIN conversations c ON c.id = m.conversation_id
+       LEFT JOIN users u ON u.id = m.sender_id
+       WHERE sm.user_id = $1
+       ORDER BY sm.saved_at DESC`,
+      [userId]
+    );
+    return res.json({ savedMessages: rows });
+  } catch (err) {
+    console.error('Fetch saved messages error:', err);
+    return res.status(500).json({ error: 'Failed to fetch saved messages' });
+  }
+});
+
+/**
+ * 8f. GET /messages/:id/thread: Fetch root message and all thread replies
+ */
+router.get('/messages/:id/thread', async (req, res) => {
+  try {
+    const rootId = req.params.id;
+    const rootRes = await pool.core.query(
+      `SELECT m.*, u.name as sender_name, u.role as sender_role
+       FROM messages m
+       LEFT JOIN users u ON u.id = m.sender_id
+       WHERE m.id = $1`,
+      [rootId]
+    );
+    if (rootRes.rows.length === 0) return res.status(404).json({ error: 'Message not found' });
+
+    const repliesRes = await pool.core.query(
+      `SELECT m.*, u.name as sender_name, u.role as sender_role
+       FROM messages m
+       LEFT JOIN users u ON u.id = m.sender_id
+       WHERE m.thread_root_id = $1 OR m.reply_to_id = $1
+       ORDER BY m.seq ASC`,
+      [rootId]
+    );
+
+    return res.json({
+      rootMessage: rootRes.rows[0],
+      replies: repliesRes.rows,
+    });
+  } catch (err) {
+    console.error('Fetch thread error:', err);
+    return res.status(500).json({ error: 'Failed to fetch thread' });
+  }
+});
+
+/**
  * 9. POST /conversations/:id/read: Update last_read_seq
  */
 router.post('/conversations/:id/read', async (req, res) => {

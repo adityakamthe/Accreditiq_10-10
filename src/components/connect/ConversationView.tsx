@@ -17,6 +17,7 @@ import MessageComposer from './MessageComposer';
 import RequestCardView from './RequestCardView';
 import PollCardView from './PollCardView';
 import AckTrackerModal from './AckTrackerModal';
+import ThreadDrawer from './ThreadDrawer';
 import {
   ArrowLeft,
   Phone,
@@ -32,6 +33,11 @@ import {
   Volume2,
   Megaphone,
   CheckCircle2,
+  Pin,
+  Bookmark,
+  Edit2,
+  Trash2,
+  MessageSquare,
 } from 'lucide-react';
 
 interface Props {
@@ -51,6 +57,10 @@ export default function ConversationView({ conversationId, onBack, isFullPage }:
   const [loading, setLoading] = useState(true);
   const [replyTo, setReplyTo] = useState<any | null>(null);
   const [selectedAckAnnouncementId, setSelectedAckAnnouncementId] = useState<string | null>(null);
+  const [pins, setPins] = useState<any[]>([]);
+  const [activeThreadRoot, setActiveThreadRoot] = useState<any | null>(null);
+  const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
+  const [editText, setEditText] = useState('');
   const streamBottomRef = useRef<HTMLDivElement>(null);
 
   const handleAcknowledge = async (announcementId: string) => {
@@ -78,6 +88,88 @@ export default function ConversationView({ conversationId, onBack, isFullPage }:
     }
   };
 
+  const handleTogglePin = async (messageId: string) => {
+    try {
+      const token = localStorage.getItem('token') || localStorage.getItem('accessToken');
+      const res = await fetch(`/api/connect/messages/${messageId}/pin`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const pRes = await fetch(`/api/connect/conversations/${conversationId}/pins`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (pRes.ok) {
+          const pData = await pRes.json();
+          setPins(pData.pins || []);
+        }
+      }
+    } catch (err) {
+      console.error('Toggle pin error:', err);
+    }
+  };
+
+  const handleToggleSave = async (messageId: string) => {
+    try {
+      const token = localStorage.getItem('token') || localStorage.getItem('accessToken');
+      await fetch(`/api/connect/messages/${messageId}/save`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+    } catch (err) {
+      console.error('Save message error:', err);
+    }
+  };
+
+  const handleSaveEdit = async (messageId: string) => {
+    if (!editText.trim()) return;
+    try {
+      const token = localStorage.getItem('token') || localStorage.getItem('accessToken');
+      const res = await fetch(`/api/connect/messages/${messageId}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ body: editText.trim() }),
+      });
+      if (res.ok) {
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === messageId ? { ...m, body: editText.trim(), edited_at: new Date() } : m
+          )
+        );
+        setEditingMessageId(null);
+        setEditText('');
+      } else {
+        const err = await res.json();
+        alert(err.error || 'Failed to edit message');
+      }
+    } catch (err) {
+      console.error('Edit error:', err);
+    }
+  };
+
+  const handleDeleteMessage = async (messageId: string) => {
+    if (!confirm('Are you sure you want to delete this message?')) return;
+    try {
+      const token = localStorage.getItem('token') || localStorage.getItem('accessToken');
+      const res = await fetch(`/api/connect/messages/${messageId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === messageId ? { ...m, body: '[message deleted]', deleted_at: new Date() } : m
+          )
+        );
+      }
+    } catch (err) {
+      console.error('Delete error:', err);
+    }
+  };
+
   // Load conversation details & initial messages
   useEffect(() => {
     let isMounted = true;
@@ -86,11 +178,14 @@ export default function ConversationView({ conversationId, onBack, isFullPage }:
     const loadData = async () => {
       try {
         const token = localStorage.getItem('token') || localStorage.getItem('accessToken');
-        const [convRes, msgsRes] = await Promise.all([
+        const [convRes, msgsRes, pinsRes] = await Promise.all([
           fetch(`/api/connect/conversations/${conversationId}`, {
             headers: { Authorization: `Bearer ${token}` },
           }),
           fetch(`/api/connect/conversations/${conversationId}/messages?limit=50`, {
+            headers: { Authorization: `Bearer ${token}` },
+          }),
+          fetch(`/api/connect/conversations/${conversationId}/pins`, {
             headers: { Authorization: `Bearer ${token}` },
           }),
         ]);
@@ -109,6 +204,10 @@ export default function ConversationView({ conversationId, onBack, isFullPage }:
               connectSocket.sendRead(conversationId, lastSeq);
             }
           }
+        }
+        if (pinsRes.ok && isMounted) {
+          const pinsData = await pinsRes.json();
+          setPins(pinsData.pins || []);
         }
       } catch (err) {
         console.error('Failed to load conversation:', err);
@@ -298,6 +397,28 @@ export default function ConversationView({ conversationId, onBack, isFullPage }:
         </div>
       )}
 
+      {/* ── Pinned Messages Banner ── */}
+      {pins.length > 0 && (
+        <div className="bg-indigo-50/90 dark:bg-slate-800/80 border-b border-indigo-100 dark:border-slate-700/80 px-3.5 py-1.5 flex items-center justify-between text-xs text-indigo-950 dark:text-indigo-200 shrink-0">
+          <div className="flex items-center gap-1.5 truncate">
+            <Pin size={13} className="text-indigo-600 shrink-0 rotate-45" />
+            <span className="font-bold text-[11px]">Pinned:</span>
+            <span className="truncate text-slate-700 dark:text-slate-300">
+              {pins[0].body}
+            </span>
+            <span className="text-[10px] text-slate-400 shrink-0">
+              ({pins.length} pinned)
+            </span>
+          </div>
+          <button
+            onClick={() => handleTogglePin(pins[0].id)}
+            className="text-[10px] text-slate-400 hover:text-red-500 font-semibold shrink-0 ml-2"
+          >
+            Unpin
+          </button>
+        </div>
+      )}
+
       {/* ── Message Stream ── */}
       <div className="flex-1 overflow-y-auto p-3.5 space-y-3.5 scrollbar-thin">
         {loading ? (
@@ -348,8 +469,35 @@ export default function ConversationView({ conversationId, onBack, isFullPage }:
                     </div>
                   )}
 
-                  {/* Body Text */}
-                  <p className="whitespace-pre-wrap leading-relaxed break-words">{msg.body}</p>
+                  {/* Body Text / Inline Edit */}
+                  {editingMessageId === msg.id ? (
+                    <div className="space-y-1.5 my-1">
+                      <input
+                        type="text"
+                        value={editText}
+                        onChange={(e) => setEditText(e.target.value)}
+                        className="w-full p-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-900 dark:text-slate-100"
+                      />
+                      <div className="flex items-center gap-1.5 justify-end">
+                        <button
+                          onClick={() => setEditingMessageId(null)}
+                          className="px-2 py-0.5 text-[10px] rounded hover:bg-slate-200 text-slate-600 dark:text-slate-300"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          onClick={() => handleSaveEdit(msg.id)}
+                          className="px-2 py-0.5 text-[10px] bg-indigo-600 text-white rounded font-bold"
+                        >
+                          Save
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className={`whitespace-pre-wrap leading-relaxed break-words ${msg.deleted_at ? 'italic opacity-60' : ''}`}>
+                      {msg.body}
+                    </p>
+                  )}
 
                   {/* Structured Request Card */}
                   {msg.request_card && (
@@ -459,7 +607,7 @@ export default function ConversationView({ conversationId, onBack, isFullPage }:
                 )}
 
                 {/* Quick Action buttons on hover */}
-                <div className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 mt-0.5 px-1">
+                <div className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 mt-0.5 px-1 flex-wrap">
                   <button
                     onClick={() => handleReaction(msg.id, '👍')}
                     className="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-xs"
@@ -473,7 +621,50 @@ export default function ConversationView({ conversationId, onBack, isFullPage }:
                     ❤️
                   </button>
                   <button
+                    onClick={() => setActiveThreadRoot(msg)}
+                    title="Reply in Thread"
+                    className="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 text-xs flex items-center gap-0.5"
+                  >
+                    <MessageSquare size={12} />
+                  </button>
+                  <button
+                    onClick={() => handleTogglePin(msg.id)}
+                    title="Pin Message"
+                    className="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 text-xs flex items-center gap-0.5"
+                  >
+                    <Pin size={12} />
+                  </button>
+                  <button
+                    onClick={() => handleToggleSave(msg.id)}
+                    title="Bookmark Message"
+                    className="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 text-xs flex items-center gap-0.5"
+                  >
+                    <Bookmark size={12} />
+                  </button>
+                  {isMe && !msg.deleted_at && (
+                    <>
+                      <button
+                        onClick={() => {
+                          setEditingMessageId(msg.id);
+                          setEditText(msg.body);
+                        }}
+                        title="Edit Message"
+                        className="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 text-xs flex items-center gap-0.5"
+                      >
+                        <Edit2 size={12} />
+                      </button>
+                      <button
+                        onClick={() => handleDeleteMessage(msg.id)}
+                        title="Delete Message"
+                        className="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-rose-500 text-xs flex items-center gap-0.5"
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    </>
+                  )}
+                  <button
                     onClick={() => setReplyTo(msg)}
+                    title="Quote Reply"
                     className="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 text-xs flex items-center gap-0.5"
                   >
                     <Reply size={12} />
@@ -499,6 +690,16 @@ export default function ConversationView({ conversationId, onBack, isFullPage }:
           announcementId={selectedAckAnnouncementId}
           isOpen={!!selectedAckAnnouncementId}
           onClose={() => setSelectedAckAnnouncementId(null)}
+        />
+      )}
+
+      {/* ── Inline Reply Thread Drawer ── */}
+      {activeThreadRoot && (
+        <ThreadDrawer
+          rootMessage={activeThreadRoot}
+          conversationId={conversationId}
+          isOpen={!!activeThreadRoot}
+          onClose={() => setActiveThreadRoot(null)}
         />
       )}
     </div>
