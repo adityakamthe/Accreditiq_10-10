@@ -4,6 +4,8 @@ import { selectCurrentUser, selectIsAdmin, logout, setActiveScope, selectActiveS
 import { toggleSidebar, setDepartment, setAcademicYear, selectDepartment, selectAcademicYear } from '@/store/uiSlice';
 import { selectUserNotifications, selectUnreadCount, markAllRead, markRead } from '@/store/notificationsSlice';
 import { SparklesIcon } from '@/components/ui/Icon';
+import { Settings } from 'lucide-react';
+import ConnectSettingsModal from '@/components/connect/ConnectSettingsModal';
 import { API_BASE } from '@/config/api';
 
 const TYPE_ICON: Record<string, string> = {
@@ -83,6 +85,7 @@ export default function TopBar() {
   const unreadCount   = useSelector(user ? selectUnreadCount(user.id) : () => 0);
 
   const [bellOpen, setBellOpen] = useState(false);
+  const [showConnectSettings, setShowConnectSettings] = useState(false);
   const bellRef = useRef<HTMLDivElement>(null);
 
   // Close panel on outside click
@@ -239,14 +242,23 @@ export default function TopBar() {
             {/* Panel header */}
             <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 bg-slate-50">
               <span className="text-sm font-semibold text-slate-900">Notifications</span>
-              {unreadCount > 0 && user && (
+              <div className="flex items-center gap-2">
+                {unreadCount > 0 && user && (
+                  <button
+                    onClick={() => dispatch(markAllRead(user.id))}
+                    className="text-[11px] font-medium text-blue-600 hover:text-blue-800"
+                  >
+                    Mark all read
+                  </button>
+                )}
                 <button
-                  onClick={() => dispatch(markAllRead(user.id))}
-                  className="text-[11px] font-medium text-blue-600 hover:text-blue-800"
+                  onClick={() => setShowConnectSettings(true)}
+                  title="Notification & Quiet Hours Preferences"
+                  className="p-1 rounded text-slate-400 hover:text-slate-600 hover:bg-slate-200 transition-colors"
                 >
-                  Mark all read
+                  <Settings size={14} />
                 </button>
-              )}
+              </div>
             </div>
 
             {/* Notification list */}
@@ -307,6 +319,13 @@ export default function TopBar() {
             </svg>
           </button>
         </div>
+      )}
+
+      {showConnectSettings && (
+        <ConnectSettingsModal
+          isOpen={showConnectSettings}
+          onClose={() => setShowConnectSettings(false)}
+        />
       )}
     </header>
   );

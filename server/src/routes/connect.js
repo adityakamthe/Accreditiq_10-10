@@ -44,6 +44,7 @@ const {
   loadUserProfile,
 } = require('../services/connectPermissions');
 const { AccessToken } = require('livekit-server-sdk');
+const pushService = require('../services/pushService');
 
 // Apply auth to all connect routes
 router.use(authenticateJWT);
@@ -635,6 +636,26 @@ router.post('/conversations/:id/messages', async (req, res) => {
       }
 
       await client.query('COMMIT');
+
+      // Asynchronously trigger Web Push to conversation members
+      setImmediate(async () => {
+        try {
+          const membersRes = await pool.core.query(
+            `SELECT user_id FROM conversation_members WHERE conversation_id = $1 AND user_id != $2 AND left_at IS NULL`,
+            [convId, senderId]
+          );
+          for (const m of membersRes.rows) {
+            pushService.sendPushNotification(m.user_id, {
+              title: req.user.name || 'AccreditIQ Connect',
+              body: body.length > 100 ? `${body.substring(0, 97)}...` : body,
+              priority,
+              data: { conversationId: convId },
+            }).catch(() => {});
+          }
+        } catch (err) {
+          console.error('Async push dispatch error:', err);
+        }
+      });
 
       // Server returns complete populated message
       return res.status(201).json({
@@ -1392,6 +1413,54 @@ router.put('/settings', async (req, res) => {
   } catch (err) {
     console.error('Update settings error:', err);
     return res.status(500).json({ error: 'Failed to update settings' });
+  }
+});
+
+/**
+ * 19. Web Push Endpoints
+ */
+router.get('/push/vapid-public-key', (req, res) => {
+  return res.json({ publicKey: pushService.getVapidPublicKey() });
+});
+
+router.post('/push/subscribe', async (req, res) => {
+  try {
+    const { subscription, device } = req.body;
+    if (!subscription || !subscription.endpoint || !subscription.keys) {
+      return res.status(400).json({ error: 'Valid subscription required' });
+    }
+    const saved = await pushService.subscribeUser(req.user.id, subscription, device);
+    return res.json({ success: true, subscription: saved });
+  } catch (err) {
+    console.error('Subscribe push error:', err);
+    return res.status(500).json({ error: 'Failed to save subscription' });
+  }
+});
+
+router.post('/push/unsubscribe', async (req, res) => {
+  try {
+    const { endpoint } = req.body;
+    if (!endpoint) return res.status(400).json({ error: 'endpoint required' });
+    await pushService.unsubscribeUser(req.user.id, endpoint);
+    return res.json({ success: true });
+  } catch (err) {
+    console.error('Unsubscribe push error:', err);
+    return res.status(500).json({ error: 'Failed to remove subscription' });
+  }
+});
+
+router.post('/push/test', async (req, res) => {
+  try {
+    const result = await pushService.sendPushNotification(req.user.id, {
+      title: 'AccreditIQ Connect Notification Test',
+      body: 'Web push is correctly configured and active for your account!',
+      priority: 'urgent',
+      data: { test: true },
+    });
+    return res.json({ success: true, result });
+  } catch (err) {
+    console.error('Push test error:', err);
+    return res.status(500).json({ error: 'Push test failed' });
   }
 });
 
