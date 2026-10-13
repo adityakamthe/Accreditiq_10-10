@@ -90,7 +90,12 @@ app.use((err, req, res, _next) => {
   res.status(500).json({ success: false, error: 'Internal server error' });
 });
 
-app.listen(PORT, () => {
+const http = require('http');
+const server = http.createServer(app);
+const { initWebSocketServer } = require('./realtime/wsServer');
+initWebSocketServer(server);
+
+server.listen(PORT, () => {
   console.log(`\n🚀 AccreditIQ API running at http://localhost:${PORT}`);
   console.log(`   Mistral AI:  ${process.env.MISTRAL_API_KEY ? '✅ Configured' : '❌ Missing MISTRAL_API_KEY'}`);
   console.log(`   Supabase:    ${process.env.SUPABASE_URL    ? '✅ Configured' : '❌ Missing SUPABASE_URL'}`);
