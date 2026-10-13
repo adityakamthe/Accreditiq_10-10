@@ -14,6 +14,7 @@ const fs = require('fs');
 const path = require('path');
 const { hashPassword } = require('../services/authCrypto');
 require('dotenv').config();
+require('dotenv').config({ path: path.resolve(__dirname, '../../../.env') });
 
 const coreUrl = process.env.DATABASE_URL_CORE_DIRECT || process.env.DATABASE_URL_CORE;
 const packPath = path.resolve(__dirname, '../packs/nba_gapc_v4_tier2_ug.json');
@@ -93,7 +94,10 @@ async function seed() {
         ON CONFLICT (email) DO UPDATE SET
           name = EXCLUDED.name,
           role = EXCLUDED.role,
-          department_id = EXCLUDED.department_id;
+          department_id = EXCLUDED.department_id,
+          password_hash = EXCLUDED.password_hash,
+          failed_login_attempts = 0,
+          locked_until = NULL;
       `, [tenantId, u.deptId, u.name, u.email, defaultPasswordHash, u.role]);
       console.log(`✅ User ${u.role}: ${u.name} (${u.email})`);
     }

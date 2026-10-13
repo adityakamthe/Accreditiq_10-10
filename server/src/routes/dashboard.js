@@ -5,7 +5,7 @@ const svc = require('../services/dashboardService');
 // GET /dashboard/summary
 router.get('/summary', async (req, res) => {
   try {
-    const cycleId = req.query.cycleId || 'mock';
+    const cycleId = req.query.cycleId || null;
     const data = await svc.getDashboardSummary(cycleId);
     res.json({ success: true, data });
   } catch (err) {
@@ -16,7 +16,7 @@ router.get('/summary', async (req, res) => {
 // GET /dashboard/gaps
 router.get('/gaps', async (req, res) => {
   try {
-    const cycleId = req.query.cycleId || 'mock';
+    const cycleId = req.query.cycleId || null;
     const data = await svc.getGaps(cycleId);
     res.json({ success: true, data });
   } catch (err) {
@@ -28,7 +28,7 @@ router.get('/gaps', async (req, res) => {
 router.get('/tasks', async (req, res) => {
   try {
     const { cycleId, userId } = req.query;
-    const data = await svc.getTasks(cycleId || 'mock', userId);
+    const data = await svc.getTasks(cycleId || null, userId);
     res.json({ success: true, data });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -50,7 +50,7 @@ router.get('/activity', async (req, res) => {
 // GET /dashboard/ai-readiness
 router.get('/ai-readiness', async (req, res) => {
   try {
-    const cycleId = req.query.cycleId || 'mock';
+    const cycleId = req.query.cycleId || null;
     const data = await svc.getAIReadiness(cycleId);
     res.json({ success: true, data });
   } catch (err) {

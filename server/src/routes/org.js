@@ -46,7 +46,7 @@ router.get('/tree', async (req, res) => {
     const collegeParams = [req.user.tenant_id];
 
     if (role !== 'director' && role !== 'platform_admin' && nodeIds.length > 0) {
-      collegeQuery += ` AND id = ANY($2)`;
+      collegeQuery += ` AND (id = ANY($2) OR id IN (SELECT parent_id FROM org_nodes WHERE id = ANY($2)))`;
       collegeParams.push(nodeIds);
     }
 
@@ -86,7 +86,7 @@ router.get('/tree', async (req, res) => {
             COUNT(*) FILTER (WHERE priority = 'High') as high_priority_count
           FROM tasks t
           WHERE sar_cycle_id IN (
-            SELECT id FROM sar_cycles sc 
+            SELECT sc.id FROM sar_cycles sc 
             JOIN departments dept ON dept.id = sc.department_id 
             WHERE dept.code = $1
           )
@@ -94,19 +94,20 @@ router.get('/tree', async (req, res) => {
 
         const respStats = await pool.core.query(`
           SELECT 
-            COALESCE(AVG(completion_pct), 65) as avg_completion,
-            COALESCE(SUM(scored_marks), 580) as total_score
+            COALESCE(AVG(completion_pct), 0) as avg_completion,
+            COALESCE(SUM(scored_marks), 0) as total_score
           FROM criterion_responses cr
           WHERE sar_cycle_id IN (
-            SELECT id FROM sar_cycles sc 
+            SELECT sc.id FROM sar_cycles sc 
             JOIN departments dept ON dept.id = sc.department_id 
             WHERE dept.code = $1
           )
         `, [d.code]);
 
         const overdueCount = parseInt(taskStats.rows[0]?.overdue_count || 0, 10);
-        const openRisks = parseInt(taskStats.rows[0]?.high_priority_count || 1, 10);
-        const readinessScore = Math.round(parseFloat(respStats.rows[0]?.avg_completion || 68));
+        const openRisks = parseInt(taskStats.rows[0]?.high_priority_count || 0, 10);
+        const rawAvg = respStats.rows[0]?.avg_completion;
+        const readinessScore = rawAvg !== null && rawAvg !== undefined ? Math.round(parseFloat(rawAvg)) : 0;
 
         totalReadiness += readinessScore;
         totalOverdue += overdueCount;
@@ -123,7 +124,7 @@ router.get('/tree', async (req, res) => {
         });
       }
 
-      const colAvgReadiness = depts.length > 0 ? Math.round(totalReadiness / depts.length) : 72;
+      const colAvgReadiness = depts.length > 0 ? Math.round(totalReadiness / depts.length) : 0;
 
       enrichedColleges.push({
         id: col.id,

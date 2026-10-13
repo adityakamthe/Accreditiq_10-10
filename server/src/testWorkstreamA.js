@@ -48,11 +48,13 @@ async function runTests() {
   // ── 1. CAPABILITY MATRIX TESTS ─────────────────────────────────────────────
   console.log('📋 Test Group 1: Persona Capability Matrix');
 
-  test('Director has group oversight & messaging, but no criterion editing or user management', () => {
+  test('Director has group oversight & exec.*, but no criterion editing, simulator running or user management', () => {
     assert.strictEqual(hasCapability('director', 'oversight:view:group'), true);
     assert.strictEqual(hasCapability('director', 'message:send:group'), true);
     assert.strictEqual(hasCapability('director', 'ai:assistant:group'), true);
-    assert.strictEqual(hasCapability('director', 'audit:run'), true);
+    assert.strictEqual(hasCapability('director', 'exec:dashboard:view'), true);
+    assert.strictEqual(hasCapability('director', 'exec:compare:colleges'), true);
+    assert.strictEqual(hasCapability('director', 'audit:run'), false);
     assert.strictEqual(hasCapability('director', 'criterion:edit'), false);
     assert.strictEqual(hasCapability('director', 'users:manage'), false);
     assert.strictEqual(hasCapability('director', 'part_d:sign:principal'), false);
@@ -69,13 +71,19 @@ async function runTests() {
     assert.strictEqual(hasCapability('coordinator', 'users:manage'), false);
   });
 
-  test('Principal has everything Coordinator has PLUS principal approval tier and Part D sign', () => {
+  test('Principal has oversight, decisions & exec.* but no authoring unless principal_can_author is true', () => {
     assert.strictEqual(hasCapability('principal', 'oversight:view:college'), true);
-    assert.strictEqual(hasCapability('principal', 'criterion:edit'), true);
-    assert.strictEqual(hasCapability('principal', 'task:create:college'), true);
+    assert.strictEqual(hasCapability('principal', 'exec:dashboard:view'), true);
+    assert.strictEqual(hasCapability('principal', 'exec:decision_queue:act'), true);
     assert.strictEqual(hasCapability('principal', 'approval:tier:principal'), true);
     assert.strictEqual(hasCapability('principal', 'part_d:sign:principal'), true);
+    // Non-authoring by default
+    assert.strictEqual(hasCapability('principal', 'criterion:edit'), false);
+    assert.strictEqual(hasCapability('principal', 'task:create:college'), false);
     assert.strictEqual(hasCapability('principal', 'users:manage'), false);
+    // When tenant setting principal_can_author is enabled
+    assert.strictEqual(hasCapability('principal', 'criterion:edit', { principalCanAuthor: true }), true);
+    assert.strictEqual(hasCapability('principal', 'task:create:college', { principalCanAuthor: true }), true);
   });
 
   test('HOD is locked to department scope with HOD-tier approval & task creation', () => {

@@ -16,7 +16,9 @@
 'use strict';
 
 const crypto = require('crypto');
+const path = require('path');
 require('dotenv').config();
+require('dotenv').config({ path: path.resolve(__dirname, '../../../.env') });
 
 const JWT_PRIVATE_KEY_B64 = process.env.JWT_PRIVATE_KEY;
 const JWT_PUBLIC_KEY_B64 = process.env.JWT_PUBLIC_KEY;

@@ -143,6 +143,14 @@ export default function FirstLoginPasswordChangePage() {
           >
             {loading ? 'Updating Password...' : 'Save Password & Continue'}
           </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('/login')}
+            className="w-full py-2 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer text-center"
+          >
+            ← Back to Login
+          </button>
         </form>
       </div>
     </div>

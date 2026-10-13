@@ -8,7 +8,7 @@ const pool = require('../db/pool');
 async function getDashboardSummary(cycleId) {
   try {
     let resolvedCycleId = cycleId;
-    if (!resolvedCycleId || resolvedCycleId === 'mock' || !/^[0-9a-fA-F-]{36}$/.test(resolvedCycleId)) {
+    if (!resolvedCycleId || !/^[0-9a-fA-F-]{36}$/.test(resolvedCycleId)) {
       const cycRes = await pool.core.query('SELECT id FROM sar_cycles ORDER BY academic_year DESC LIMIT 1');
       if (cycRes.rows.length > 0) {
         resolvedCycleId = cycRes.rows[0].id;

@@ -1,10 +1,11 @@
 # AccreditIQ — Persona & Role-Based Access Architecture
+
 ## Master Implementation Plan (Workstreams A to J)
 
-> **Document Version:** 1.0  
-> **Status:** Approved for Sequential Execution  
-> **Target Framework:** NBA GAPC V4.0 (Universal Multi-Tenant Institutional Model)  
-> **Foundational Standard:** "Verify first. Read the repo before changing anything. One workstream at a time, in order (A to J). After each: run tests, commit as PERSONA-<letter>: summary, report what changed and what is blocked."
+> **Document Version:** 1.0
+> **Status:** Approved for Sequential Execution
+> **Target Framework:** NBA GAPC V4.0 (Universal Multi-Tenant Institutional Model)
+> **Foundational Standard:** "Verify first. Read the repo before changing anything. One workstream at a time, in order (A to J). After each: run tests, commit as PERSONA-`<letter>`: summary, report what changed and what is blocked."
 
 ---
 
@@ -85,9 +86,11 @@ This implementation plan translates the Founder's handwritten specification into
 ---
 
 ### Workstream A: Organisation Model, Roles, Tenancy and RLS
+
 **Commit Tag:** `PERSONA-A: org nodes closure tree, roles enum, memberships and rls policies`
 
 #### A.1 Database Schema Extensions (`server/src/db/migrateDomains.js` & migrations)
+
 - **Organisation Tree:**
   - `org_nodes(id UUID, tenant_id UUID, parent_id UUID, type VARCHAR, name VARCHAR, code VARCHAR, branding JSONB)` where type is `group | college | department | program`.
   - `org_closure(ancestor_id UUID, descendant_id UUID, depth INTEGER)` closure table for fast sub-tree queries.
@@ -105,6 +108,7 @@ This implementation plan translates the Founder's handwritten specification into
   - `admin_actions(id, admin_user_id, action_type, target_user_id, metadata, created_at)` in `aiq_ops`.
 
 #### A.2 PostgreSQL Row-Level Security (RLS)
+
 - Enable `ALTER TABLE ... ENABLE ROW LEVEL SECURITY;` across all tables in `aiq_core`, `aiq_evidence`, `aiq_academic`.
 - Define session config variables:
   - `app.tenant_id`: calling tenant UUID.
@@ -115,21 +119,25 @@ This implementation plan translates the Founder's handwritten specification into
 - Enforce RLS policies ensuring HODs only see their departments, Faculty only see their department/assigned criteria, Coordinators/Principals see their college nodes, and Directors see their entire group.
 
 #### A.3 Server Middleware (`server/src/middleware/authContext.js`)
+
 - `withTenantContext`: opens transaction, executes `SET LOCAL app.tenant_id = ...; SET LOCAL app.user_id = ...; SET LOCAL app.role = ...; SET LOCAL app.node_ids = ...;`
 - `authorize(capability)`: checks caller's capabilities against the matrix in section 2.4.
 
 ---
 
 ### Workstream B: Authentication and Account Provisioning
+
 **Commit Tag:** `PERSONA-B: admin account provisioning, one-time credential slips, argon2/pbkdf2 and totp mfa`
 
 #### B.1 Admin Account Creation API (`/api/admin/users`)
+
 - Platform Admin creates user: `login_id` (auto-suggested: `first.last` or employee code, editable), email, name, role, org scope (college/departments), assigned criteria.
 - One-time temporary password generator (cryptographically secure 12-char alphanumeric + symbols).
 - Generates credential slip data: one-time display in UI with copy/print format.
 - Temporary password stored as hash in `invitations` table with default 72-hour expiry.
 
 #### B.2 Authentication Engine Upgrades (`server/src/services/authCrypto.js` & `server/src/routes/auth.js`)
+
 - Support login via either `login_id` or `email` + `password`.
 - Password hashing upgraded to PBKDF2-SHA512 at 210,000+ iterations with transparent rehash on login.
 - Timing-safe hash comparison (`crypto.timingSafeEqual`).
@@ -141,9 +149,11 @@ This implementation plan translates the Founder's handwritten specification into
 ---
 
 ### Workstream C: React Router & Persona Scope-Selection Flow
+
 **Commit Tag:** `PERSONA-C: react router integration, persona scope selection and persistent topbar switcher`
 
 #### C.1 Routing Architecture (`src/App.tsx` & React Router)
+
 - Replace `activePanel` state-machine with URL routes:
   - `/login`: authentication entry.
   - `/first-login`: forced password change & MFA onboarding.
@@ -155,6 +165,7 @@ This implementation plan translates the Founder's handwritten specification into
   - `/admin/*`: platform admin console.
 
 #### C.2 Scope-Selection Screens
+
 - **Director (`/select-scope` Step 1 & 2):**
   - Step 1: Select College card (college name, readiness ring, active risks, overdue tasks).
   - Step 2: Select Department card (or "All Departments" portfolio).
@@ -166,6 +177,7 @@ This implementation plan translates the Founder's handwritten specification into
   - Faculty $\rightarrow$ `/faculty`; Admin $\rightarrow$ `/admin`.
 
 #### C.3 Persistent TopBar Scope Switcher
+
 - Breadcrumb switcher: `[Group] > [College Dropdown] > [Department Dropdown]`.
 - Persists user's last selected scope in `localStorage` and user preferences.
 - Shows read-only text for HOD and Faculty.
@@ -174,9 +186,11 @@ This implementation plan translates the Founder's handwritten specification into
 ---
 
 ### Workstream D: Persona Dashboards
+
 **Commit Tag:** `PERSONA-D: unified oversight dashboard, faculty workspace and academic-shielded admin console`
 
 #### D.1 Unified Oversight Dashboard (Department View)
+
 - Reusable across Director, Coordinator, Principal, and HOD:
   - **Progress:** Real readiness ring and C1–C9 criteria cards from live API data.
   - **What Has Happened:** Chronological activity timeline with criterion and actor filters.
@@ -187,6 +201,7 @@ This implementation plan translates the Founder's handwritten specification into
 - **Approval Queues:** HOD tier, Coordinator tier, and Principal tier approval/return drawers.
 
 #### D.2 Faculty Personal Dashboard (`/faculty`)
+
 - Filtered to assigned criteria only.
 - My Tasks queue with priority and due dates.
 - Evidence Still Needed checklist per criterion.
@@ -195,6 +210,7 @@ This implementation plan translates the Founder's handwritten specification into
 - Direct links to assigned criterion workspaces.
 
 #### D.3 Platform Admin Console (`/admin`)
+
 - User management table with filters (role, college, department, status).
 - User creation & credential issuance drawer with printable slip.
 - Bulk CSV import with dry-run validation error report.
@@ -205,9 +221,11 @@ This implementation plan translates the Founder's handwritten specification into
 ---
 
 ### Workstream E: Context-Linked Messaging & Notifications
+
 **Commit Tag:** `PERSONA-E: context-linked messaging threads and database-backed notification center`
 
 #### E.1 Data Model & Endpoints
+
 - Tables: `message_threads`, `messages`, `message_recipients`, `notifications`.
 - Endpoints:
   - `POST /api/messages`: start thread or send message.
@@ -221,15 +239,18 @@ This implementation plan translates the Founder's handwritten specification into
 ---
 
 ### Workstream F: Permission-Scoped AI Assistant & Voice Control
+
 **Commit Tag:** `PERSONA-F: permission-scoped ai assistant, tool calling with confirmations and whisper ptt`
 
 #### F.1 Tool Calling Architecture (`server/src/services/aiTools.js`)
+
 - Every tool call executes with the calling user's JWT token, inheriting RLS and capability constraints:
   - **Read Tools:** `get_progress(scope)`, `list_overdue(scope)`, `who_is_assigned(criterion)`, `faculty_work_summary(user)`, `upcoming_events(scope)`, `open_criterion(id)`, `readiness_drivers(scope)`.
   - **Write Tools (Confirmation Required):** `send_message(user, text)`, `create_task(...)`, `send_reminder(user, task)`.
 - UI renders an explicit **Confirmation Card** showing recipient, payload, and consequences before any write tool is executed.
 
 #### F.2 Voice & Gateway Upgrades
+
 - Voice model: Push-To-Talk (PTT) by default with browser speech recognition & synthesis; Groq G1 Whisper STT.
 - Remove hardcoded Vapi keys from codebase; transition Vapi to optional adapter.
 - Log every assistant execution in `ai_runs` and `activity_log` with original utterance.
@@ -237,9 +258,11 @@ This implementation plan translates the Founder's handwritten specification into
 ---
 
 ### Workstream G: Universality, Tenant Bootstrap & Dynamic Branding
+
 **Commit Tag:** `PERSONA-G: tenant bootstrap script, dynamic branding and universal framework engine`
 
 #### G.1 Tenant Bootstrap
+
 - CLI script: `npm run bootstrap:tenant`:
   - Prompts for Group Name, First College Name, Platform Admin Email.
   - Creates tenant, root org nodes, and initial platform_admin account.
@@ -247,6 +270,7 @@ This implementation plan translates the Founder's handwritten specification into
 - First-run web wizard if no tenant exists.
 
 #### G.2 Dynamic Branding & Universality
+
 - Tenant/College branding loaded from `org_nodes.branding` (institution name, logo URL, colors).
 - Eradicate hardcoded institute strings ("BSCOER", specific faculty names) from UI, prompts, and PDF exports.
 - Remove unverified landing page statistics.
@@ -254,9 +278,11 @@ This implementation plan translates the Founder's handwritten specification into
 ---
 
 ### Workstream H: Frontend Structure & State Modernization
+
 **Commit Tag:** `PERSONA-H: tanstack query migration, dynamic capability navigation and a11y compliance`
 
 #### H.1 Dynamic Navigation Engine
+
 - Single unified sidebar generator driven by `GET /api/auth/me` capabilities.
 - Redux Toolkit retained for auth and local UI state; server state migrated to TanStack Query.
 - Loading skeletons, empty states, and permission-denied pages (`403 Forbidden`) across all routes.
@@ -265,9 +291,11 @@ This implementation plan translates the Founder's handwritten specification into
 ---
 
 ### Workstream I: Security Hardening & Privilege Defense
+
 **Commit Tag:** `PERSONA-I: security hardening, csrf/csp defenses and hash-chained audit logging`
 
 #### I.1 Privilege Escalation Prevention
+
 - Strict validation: users cannot grant roles higher than their own capability.
 - Admin completely blocked from reading academic records or decrypting student PII.
 - httpOnly, Secure, SameSite cookies for refresh tokens.
@@ -277,15 +305,18 @@ This implementation plan translates the Founder's handwritten specification into
 ---
 
 ### Workstream J: Comprehensive Test Matrix & Acceptance Walkthrough
+
 **Commit Tag:** `PERSONA-J: automated persona test matrix, rls isolation tests and acceptance walkthrough`
 
 #### J.1 Automated Verification Suites
+
 - **Persona x Capability Matrix:** Test all endpoints against the 6 roles; verify 200 vs 403 status.
 - **Scope Isolation:** Verify HOD A cannot access Dept B data; Faculty cannot write unassigned criteria; Admin cannot read narratives.
 - **Auth Integrity:** Lockout, refresh token rotation, family revocation upon reuse, expired temporary password refusal.
 - **RLS Cross-Tenant Tests:** Confirm zero data leakage across distinct tenant IDs.
 
 #### J.2 Manual Acceptance Walkthrough
+
 - End-to-end walkthrough across Admin $\rightarrow$ Director $\rightarrow$ Coordinator $\rightarrow$ Principal $\rightarrow$ HOD $\rightarrow$ Faculty $\rightarrow$ Second Tenant.
 - Capture acceptance evidence and store in `docs/persona-acceptance/`.
 
@@ -293,15 +324,15 @@ This implementation plan translates the Founder's handwritten specification into
 
 ## 4. Execution Plan Summary
 
-| Workstream | Key Deliverables | Verification Command | Commit Tag |
-| :--- | :--- | :--- | :--- |
-| **A** | Org tree, RLS policies, memberships, middleware | `node server/src/testA.js` | `PERSONA-A: ...` |
-| **B** | Credential slips, PBKDF2/Argon2, TOTP MFA, lockout | `node server/src/testB.js` | `PERSONA-B: ...` |
-| **C** | React Router, scope selection screens, TopBar switcher | `npm run test` | `PERSONA-C: ...` |
-| **D** | Oversight Dashboard, Faculty Workspace, Admin Console | `npm run test` | `PERSONA-D: ...` |
-| **E** | Context messaging, notification center, receipts | `node server/src/testE.js` | `PERSONA-E: ...` |
-| **F** | AI tool calling, write confirmations, Whisper voice | `node server/src/testF.js` | `PERSONA-F: ...` |
-| **G** | Tenant bootstrap, dynamic branding, universal pack | `npm run bootstrap:tenant` | `PERSONA-G: ...` |
-| **H** | TanStack Query migration, capability nav, a11y | `npm run build` | `PERSONA-H: ...` |
-| **I** | Security hardening, CSP, hash-chained activity log | `node server/src/testI.js` | `PERSONA-I: ...` |
-| **J** | Persona test matrix, isolation tests, acceptance walk | `npm test` | `PERSONA-J: ...` |
+| Workstream  | Key Deliverables                                       | Verification Command         | Commit Tag         |
+| :---------- | :----------------------------------------------------- | :--------------------------- | :----------------- |
+| **A** | Org tree, RLS policies, memberships, middleware        | `node server/src/testA.js` | `PERSONA-A: ...` |
+| **B** | Credential slips, PBKDF2/Argon2, TOTP MFA, lockout     | `node server/src/testB.js` | `PERSONA-B: ...` |
+| **C** | React Router, scope selection screens, TopBar switcher | `npm run test`             | `PERSONA-C: ...` |
+| **D** | Oversight Dashboard, Faculty Workspace, Admin Console  | `npm run test`             | `PERSONA-D: ...` |
+| **E** | Context messaging, notification center, receipts       | `node server/src/testE.js` | `PERSONA-E: ...` |
+| **F** | AI tool calling, write confirmations, Whisper voice    | `node server/src/testF.js` | `PERSONA-F: ...` |
+| **G** | Tenant bootstrap, dynamic branding, universal pack     | `npm run bootstrap:tenant` | `PERSONA-G: ...` |
+| **H** | TanStack Query migration, capability nav, a11y         | `npm run build`            | `PERSONA-H: ...` |
+| **I** | Security hardening, CSP, hash-chained activity log     | `node server/src/testI.js` | `PERSONA-I: ...` |
+| **J** | Persona test matrix, isolation tests, acceptance walk  | `npm test`                 | `PERSONA-J: ...` |

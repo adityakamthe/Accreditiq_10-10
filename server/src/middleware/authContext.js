@@ -106,7 +106,8 @@ async function authenticateJWT(req, res, next) {
     // Fetch live user status and tenant details
     const { rows } = await pool.core.query(
       `SELECT u.id, u.tenant_id, u.login_id, u.name, u.email, u.role, u.status, u.mfa_enabled,
-              t.name as tenant_name, t.code as tenant_code
+              t.name as tenant_name, t.code as tenant_code,
+              COALESCE(t.principal_can_author, false) as principal_can_author
        FROM users u
        LEFT JOIN tenants t ON t.id = u.tenant_id
        WHERE u.id = $1`,
@@ -123,7 +124,8 @@ async function authenticateJWT(req, res, next) {
     }
 
     user.role = normalizeRole(user.role);
-    user.capabilities = getRoleCapabilities(user.role);
+    user.principalCanAuthor = !!user.principal_can_author;
+    user.capabilities = getRoleCapabilities(user.role, { principalCanAuthor: user.principalCanAuthor });
 
     req.user = user;
     next();
@@ -175,7 +177,8 @@ function authorize(requiredCapability) {
       return res.status(401).json({ success: false, error: 'Authentication required' });
     }
 
-    if (!hasCapability(req.user.role, requiredCapability)) {
+    const context = { principalCanAuthor: !!req.user.principalCanAuthor };
+    if (!hasCapability(req.user.role, requiredCapability, context)) {
       return res.status(403).json({
         success: false,
         error: `Permission denied. Role '${req.user.role}' lacks required capability '${requiredCapability}'.`,

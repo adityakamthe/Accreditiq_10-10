@@ -166,7 +166,8 @@ router.post('/login', async (req, res) => {
     }
 
     // 7. MFA Check
-    const requiresMfa = user.mfa_enabled || ROLES_MANDATORY_MFA.includes(normRole);
+    const isMandatoryRole = ROLES_MANDATORY_MFA.includes(normRole);
+    const requiresMfa = user.mfa_enabled || (process.env.NODE_ENV === 'production' && isMandatoryRole);
 
     if (requiresMfa) {
       if (!user.mfa_enabled) {

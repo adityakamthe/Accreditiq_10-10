@@ -16,7 +16,7 @@ function getRating(percentage) {
 router.get('/run', async (req, res) => {
   try {
     let activeCycleId = req.query.cycleId;
-    if (!activeCycleId || activeCycleId === 'mock') {
+    if (!activeCycleId || !/^[0-9a-fA-F-]{36}$/.test(activeCycleId)) {
       const activeRes = await pool.core.query('SELECT id FROM sar_cycles ORDER BY created_at ASC LIMIT 1;');
       if (activeRes.rows.length) {
         activeCycleId = activeRes.rows[0].id;
