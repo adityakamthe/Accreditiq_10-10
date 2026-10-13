@@ -17,6 +17,7 @@ import MessagesPage from '@/pages/MessagesPage';
 import CallRoomModal from '@/components/connect/CallRoomModal';
 import CallBar from '@/components/connect/CallBar';
 import IncomingCallBanner from '@/components/connect/IncomingCallBanner';
+import AIChatBot from '@/components/layout/AIChatBot';
 import { selectIsAuthenticated, selectCurrentUser } from '@/store/authSlice';
 
 const queryClient = new QueryClient({
@@ -204,12 +205,19 @@ export function AppRoutes() {
   );
 }
 
+function GlobalFloatingAssistants() {
+  const isAuthenticated = useSelector(selectIsAuthenticated);
+  if (!isAuthenticated) return null;
+  return <AIChatBot />;
+}
+
 export default function App() {
   return (
     <Provider store={store}>
       <QueryClientProvider client={queryClient}>
         <HashRouter>
           <AppRoutes />
+          <GlobalFloatingAssistants />
           <CallRoomModal />
           <CallBar />
           <IncomingCallBanner />

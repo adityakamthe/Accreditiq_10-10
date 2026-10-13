@@ -4,7 +4,6 @@ import { setSidebarCollapsed, selectSidebarCollapsed } from '@/store/uiSlice';
 import TopBar from './TopBar';
 import Sidebar from './Sidebar';
 import DeadlineBanner from '@/components/dashboard/DeadlineBanner';
-import AIChatBot from './AIChatBot';
 import type { ReactNode } from 'react';
 
 export default function DashboardShell({ children }: { children: ReactNode }) {
@@ -60,8 +59,6 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
           {children}
         </main>
       </div>
-
-      <AIChatBot />
     </div>
   );
 }

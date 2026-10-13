@@ -7,6 +7,7 @@ import QuickSwitcher from '@/components/connect/QuickSwitcher';
 import { connectSocket } from '@/services/connectSocket';
 import Vapi from '@vapi-ai/web';
 import { API_BASE } from '@/config/api';
+import { MessageSquare, Bot, Mic, Sparkles } from 'lucide-react';
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -697,113 +698,227 @@ export default function AIChatBot() {
           </div>
         )}
 
-        {/* Split FABs */}
-        <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-          {/* AccreditIQ Connect Messenger Launcher */}
-          <button
-            onClick={() => {
-              if (open) setOpen(false);
-              if (popupOpen) setPopupOpen(false);
-              dispatch(togglePanel());
-            }}
-            title="AccreditIQ Connect Messenger (Ctrl+Shift+M)"
-            aria-label="AccreditIQ Connect"
-            style={{
-              width: 54, height: 54, borderRadius: '50%',
-              background: 'linear-gradient(145deg, #4F46E5 0%, #3730A3 100%)',
-              border: '2px solid rgba(255,255,255,0.9)', cursor: 'pointer',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              boxShadow: '0 4px 14px rgba(79,70,229,0.4)', color: 'white',
-              position: 'relative',
-            }}
-          >
-            <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-            </svg>
-            {connectUnread.total > 0 && (
-              <span
-                style={{
-                  position: 'absolute', top: -3, right: -3,
-                  minWidth: 18, height: 18, padding: '0 4px',
-                  borderRadius: 10,
-                  background: (connectUnread.urgent > 0 || connectUnread.mentions > 0) ? '#E11D48' : '#2563EB',
-                  color: '#fff', fontSize: 10, fontWeight: 700,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  border: '2px solid #fff',
-                }}
-              >
-                {connectUnread.total > 99 ? '99+' : connectUnread.total}
-              </span>
-            )}
-          </button>
-          {/* Text Chat Button */}
-          <button
-            onClick={() => {
-              if (open) { setOpen(false); return; }
-              setPopupOpen(false);
-              setOpen(true);
-            }}
-            aria-label="Text Chat"
-            style={{
-              width: 54, height: 54, borderRadius: '50%',
-              background: 'linear-gradient(145deg, #10B981 0%, #059669 100%)',
-              border: '2px solid rgba(255,255,255,0.9)', cursor: 'pointer',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              boxShadow: '0 4px 14px rgba(16,185,129,0.4)', color: 'white'
-            }}
-          >
-            <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
-          </button>
-
-          {/* Voice Assistant Button */}
-          <button
-            onClick={() => {
-              if (popupOpen) { setPopupOpen(false); return; }
-              setOpen(false);
-              triggerWake();
-            }}
-            aria-label="AccreditIQ AI Voice"
-          style={{
-            width: 68,
-            height: 68,
-            borderRadius: '50%',
-            background: 'linear-gradient(145deg, #4F46E5 0%, #7C3AED 50%, #6366F1 100%)',
-            border: '3px solid rgba(255,255,255,0.9)',
-            cursor: 'pointer',
-            padding: 4,
-            position: 'relative',
-            outline: 'none',
-            boxShadow: wakeListening
-              ? '0 0 0 4px rgba(99,102,241,0.4), 0 0 24px rgba(99,102,241,0.7), 0 8px 32px rgba(79,70,229,0.5)'
-              : '0 0 0 3px rgba(99,102,241,0.35), 0 8px 28px rgba(79,70,229,0.45)',
-            transition: 'all 0.3s ease',
-          }}
-        >
-          {/* Inner image container */}
-          <div style={{
-            width:'100%', height:'100%', borderRadius:'50%',
-            overflow:'hidden',
-            background:'linear-gradient(145deg,#6366F1,#4F46E5)',
-            display:'flex', alignItems:'center', justifyContent:'center',
-          }}>
-            <img src="/chatbot-icon.png" alt="AccreditIQ"
-              style={{ width:'90%', height:'90%', objectFit:'cover', borderRadius:'50%', display:'block' }} />
+        {/* Enhanced Tri-Action Floating Dock */}
+        <div style={{ display: 'flex', gap: 14, alignItems: 'flex-end' }}>
+          {/* 1. AccreditIQ Connect Messages Floating Button */}
+          <div className="relative group flex flex-col items-center">
+            {/* Hover Tooltip / Label */}
+            <div className="absolute -top-9 px-2.5 py-1 rounded-lg bg-slate-900/90 backdrop-blur-sm text-white text-[11px] font-semibold tracking-wide whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none shadow-md border border-slate-700/50 z-50">
+              Messages & Directives (Ctrl+Shift+M)
+            </div>
+            <button
+              onClick={() => {
+                if (open) setOpen(false);
+                if (popupOpen) setPopupOpen(false);
+                dispatch(togglePanel());
+              }}
+              title="AccreditIQ Connect Messenger (Ctrl+Shift+M)"
+              aria-label="AccreditIQ Connect Messenger"
+              style={{
+                width: 54,
+                height: 54,
+                borderRadius: '50%',
+                background: connectPanelOpen
+                  ? 'linear-gradient(135deg, #4338CA 0%, #312E81 100%)'
+                  : 'linear-gradient(135deg, #4F46E5 0%, #6366F1 100%)',
+                border: connectPanelOpen ? '2.5px solid #818CF8' : '2px solid rgba(255,255,255,0.9)',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: connectPanelOpen
+                  ? '0 0 0 4px rgba(99,102,241,0.35), 0 8px 24px rgba(79,70,229,0.5)'
+                  : '0 6px 20px rgba(79,70,229,0.35)',
+                color: 'white',
+                position: 'relative',
+                transform: connectPanelOpen ? 'scale(1.05)' : 'scale(1)',
+                transition: 'all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1)',
+              }}
+            >
+              <MessageSquare size={22} className="text-white" />
+              {connectUnread.total > 0 && (
+                <span
+                  style={{
+                    position: 'absolute',
+                    top: -3,
+                    right: -3,
+                    minWidth: 18,
+                    height: 18,
+                    padding: '0 4px',
+                    borderRadius: 10,
+                    background: (connectUnread.urgent > 0 || connectUnread.mentions > 0) ? '#E11D48' : '#2563EB',
+                    color: '#fff',
+                    fontSize: 10,
+                    fontWeight: 700,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    border: '2px solid #fff',
+                    boxShadow: '0 2px 6px rgba(0,0,0,0.2)',
+                  }}
+                >
+                  {connectUnread.total > 99 ? '99+' : connectUnread.total}
+                </span>
+              )}
+            </button>
+            <span className="text-[10px] font-bold text-slate-700 dark:text-slate-200 mt-1 drop-shadow-xs">Messages</span>
           </div>
 
+          {/* 2. AccreditIQ AI Chat Floating Button */}
+          <div className="relative group flex flex-col items-center">
+            {/* Hover Tooltip / Label */}
+            <div className="absolute -top-9 px-2.5 py-1 rounded-lg bg-slate-900/90 backdrop-blur-sm text-white text-[11px] font-semibold tracking-wide whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none shadow-md border border-slate-700/50 z-50">
+              AI Chatbot (Criteria Q&A)
+            </div>
+            <button
+              onClick={() => {
+                if (open) {
+                  setOpen(false);
+                  return;
+                }
+                if (connectPanelOpen) dispatch(setPanelOpen(false));
+                setPopupOpen(false);
+                setOpen(true);
+              }}
+              title="AccreditIQ AI Chat"
+              aria-label="AccreditIQ AI Chat"
+              style={{
+                width: 54,
+                height: 54,
+                borderRadius: '50%',
+                background: open
+                  ? 'linear-gradient(135deg, #047857 0%, #065F46 100%)'
+                  : 'linear-gradient(135deg, #10B981 0%, #059669 100%)',
+                border: open ? '2.5px solid #6EE7B7' : '2px solid rgba(255,255,255,0.9)',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: open
+                  ? '0 0 0 4px rgba(16,185,129,0.35), 0 8px 24px rgba(16,185,129,0.5)'
+                  : '0 6px 20px rgba(16,185,129,0.35)',
+                color: 'white',
+                position: 'relative',
+                transform: open ? 'scale(1.05)' : 'scale(1)',
+                transition: 'all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1)',
+              }}
+            >
+              <Bot size={24} className="text-white" />
+              {open && (
+                <span
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    right: 0,
+                    width: 12,
+                    height: 12,
+                    borderRadius: '50%',
+                    background: '#34D399',
+                    border: '2px solid #fff',
+                  }}
+                />
+              )}
+            </button>
+            <span className="text-[10px] font-bold text-slate-700 dark:text-slate-200 mt-1 drop-shadow-xs">AI Chat</span>
+          </div>
 
+          {/* 3. AccreditIQ AI Voice Bot Floating Button */}
+          <div className="relative group flex flex-col items-center">
+            {/* Hover Tooltip / Label */}
+            <div className="absolute -top-9 px-2.5 py-1 rounded-lg bg-slate-900/90 backdrop-blur-sm text-white text-[11px] font-semibold tracking-wide whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none shadow-md border border-slate-700/50 z-50">
+              AI Voice Bot (Speak to AccreditIQ)
+            </div>
+            <button
+              onClick={() => {
+                if (popupOpen) {
+                  setPopupOpen(false);
+                  return;
+                }
+                if (connectPanelOpen) dispatch(setPanelOpen(false));
+                setOpen(false);
+                triggerWake();
+              }}
+              title="AccreditIQ AI Voice Bot"
+              aria-label="AccreditIQ AI Voice Bot"
+              style={{
+                width: 62,
+                height: 62,
+                borderRadius: '50%',
+                background: (popupOpen || wakeListening)
+                  ? 'linear-gradient(135deg, #7C3AED 0%, #4F46E5 100%)'
+                  : 'linear-gradient(135deg, #6366F1 0%, #4F46E5 50%, #7C3AED 100%)',
+                border: (popupOpen || wakeListening) ? '3px solid #C4B5FD' : '2.5px solid rgba(255,255,255,0.95)',
+                cursor: 'pointer',
+                position: 'relative',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                outline: 'none',
+                boxShadow: (wakeListening || popupOpen)
+                  ? '0 0 0 5px rgba(124,58,237,0.4), 0 0 28px rgba(124,58,237,0.7), 0 8px 32px rgba(79,70,229,0.5)'
+                  : '0 0 0 3px rgba(99,102,241,0.35), 0 8px 26px rgba(79,70,229,0.45)',
+                transform: (popupOpen || wakeListening) ? 'scale(1.08)' : 'scale(1)',
+                transition: 'all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1)',
+              }}
+            >
+              {/* Inner image container */}
+              <div
+                style={{
+                  width: '84%',
+                  height: '84%',
+                  borderRadius: '50%',
+                  overflow: 'hidden',
+                  background: 'linear-gradient(145deg, #6366F1, #4F46E5)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  position: 'relative',
+                }}
+              >
+                <img
+                  src="/chatbot-icon.png"
+                  alt="AccreditIQ Voice"
+                  style={{ width: '92%', height: '92%', objectFit: 'cover', borderRadius: '50%' }}
+                />
+                <div
+                  style={{
+                    position: 'absolute',
+                    bottom: 2,
+                    right: 2,
+                    width: 18,
+                    height: 18,
+                    borderRadius: '50%',
+                    background: (wakeListening || popupOpen) ? '#EF4444' : '#10B981',
+                    border: '2px solid #fff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Mic size={10} className="text-white" />
+                </div>
+              </div>
 
-          {/* Active/open indicator */}
-          {(open || popupOpen) && (
-            <span style={{
-              position:'absolute', top:0, right:0,
-              width:14, height:14, borderRadius:'50%',
-              background:'#34D399', border:'2.5px solid white',
-              boxShadow:'0 0 10px rgba(52,211,153,0.8)',
-            }} />
-          )}
-
-
-        </button>
+              {/* Active/listening pulse */}
+              {(popupOpen || wakeListening) && (
+                <span
+                  style={{
+                    position: 'absolute',
+                    top: -2,
+                    right: -2,
+                    width: 16,
+                    height: 16,
+                    borderRadius: '50%',
+                    background: '#34D399',
+                    border: '2.5px solid white',
+                    boxShadow: '0 0 12px rgba(52,211,153,0.9)',
+                    animation: 'pulse 1.5s infinite',
+                  }}
+                />
+              )}
+            </button>
+            <span className="text-[10px] font-bold text-slate-700 dark:text-slate-200 mt-1 drop-shadow-xs">Voice Bot</span>
+          </div>
         </div>
       </div>
     </>
