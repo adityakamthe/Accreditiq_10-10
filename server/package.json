@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "nodemon src/index.js",
     "start": "node src/index.js",
-    "test": "node src/calculators/nbaCalculators.test.js && node src/services/authCrypto.test.js",
+    "test": "node src/calculators/nbaCalculators.test.js && node src/services/authCrypto.test.js && node src/testWorkstreamA.js",
     "db:migrate": "node src/db/migrate.js",
     "db:seed": "node src/db/seed.js",
     "seed:demo": "node -e \"if(process.env.NODE_ENV==='production'){console.error('Refused in production');process.exit(1)}\" && node src/db/seedDomains.js && node src/db/seedAcademic.js"

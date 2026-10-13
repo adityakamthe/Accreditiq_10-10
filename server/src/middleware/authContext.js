@@ -1,0 +1,194 @@
+/**
+ * AccreditIQ — Authentication & Tenant Context Middleware
+ * 
+ * Provides:
+ * 1. authenticateJWT: Validates Ed25519 Bearer token and attaches user profile.
+ * 2. resolveUserScope: Resolves visible org nodes (via memberships & org_closure) and assigned criteria.
+ * 3. withTenantContext: Sets PostgreSQL session variables (SET LOCAL app.*) per request to enforce RLS.
+ * 4. authorize(capability): Rejects requests if caller lacks the required capability.
+ */
+
+'use strict';
+
+const pool = require('../db/pool');
+const { verifyAccessJWT } = require('../services/authCrypto');
+const { hasCapability, normalizeRole, getRoleCapabilities } = require('../services/capabilities');
+
+/**
+ * Resolves visible node IDs and criteria assignments for a user based on memberships and closure tree
+ */
+async function resolveUserScope(userId, rawRole, client = pool.core) {
+  const role = normalizeRole(rawRole);
+
+  // 1. Director: see all nodes under their tenant
+  if (role === 'director' || role === 'platform_admin') {
+    const nodes = await client.query(
+      `SELECT onode.id FROM org_nodes onode
+       JOIN users u ON u.tenant_id = onode.tenant_id
+       WHERE u.id = $1`,
+      [userId]
+    );
+    return {
+      nodeIds: nodes.rows.map((r) => r.id),
+      criteria: ['C1','C2','C3','C4','C5','C6','C7','C8','C9'],
+    };
+  }
+
+  // 2. Coordinator & Principal: see all nodes under their college(s)
+  if (role === 'coordinator' || role === 'principal') {
+    const nodes = await client.query(
+      `SELECT DISTINCT oc.descendant_id as id
+       FROM memberships m
+       JOIN org_closure oc ON oc.ancestor_id = m.org_node_id
+       WHERE m.user_id = $1`,
+      [userId]
+    );
+    return {
+      nodeIds: nodes.rows.map((r) => r.id),
+      criteria: ['C1','C2','C3','C4','C5','C6','C7','C8','C9'],
+    };
+  }
+
+  // 3. HOD: see only their own department(s)
+  if (role === 'hod') {
+    const nodes = await client.query(
+      `SELECT DISTINCT oc.descendant_id as id
+       FROM memberships m
+       JOIN org_closure oc ON oc.ancestor_id = m.org_node_id
+       WHERE m.user_id = $1`,
+      [userId]
+    );
+    return {
+      nodeIds: nodes.rows.map((r) => r.id),
+      criteria: ['C1','C2','C3','C4','C5','C6','C7','C8','C9'],
+    };
+  }
+
+  // 4. Faculty: see own department, but only assigned criteria writable
+  const deptNodes = await client.query(
+    `SELECT DISTINCT m.org_node_id as id
+     FROM memberships m
+     WHERE m.user_id = $1`,
+    [userId]
+  );
+
+  const crits = await client.query(
+    `SELECT criterion_id FROM criterion_assignments WHERE user_id = $1`,
+    [userId]
+  );
+
+  return {
+    nodeIds: deptNodes.rows.map((r) => r.id),
+    criteria: crits.rows.map((r) => r.criterion_id),
+  };
+}
+
+/**
+ * Middleware: Verifies Ed25519 JWT
+ */
+async function authenticateJWT(req, res, next) {
+  try {
+    const authHeader = req.headers.authorization;
+    let token = null;
+
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      token = authHeader.split(' ')[1];
+    } else if (req.cookies && req.cookies.accessToken) {
+      token = req.cookies.accessToken;
+    }
+
+    if (!token) {
+      return res.status(401).json({ success: false, error: 'Authentication required. No token provided.' });
+    }
+
+    const decoded = verifyAccessJWT(token);
+
+    // Fetch live user status and tenant details
+    const { rows } = await pool.core.query(
+      `SELECT u.id, u.tenant_id, u.login_id, u.name, u.email, u.role, u.status, u.mfa_enabled,
+              t.name as tenant_name, t.code as tenant_code
+       FROM users u
+       LEFT JOIN tenants t ON t.id = u.tenant_id
+       WHERE u.id = $1`,
+      [decoded.userId]
+    );
+
+    if (rows.length === 0) {
+      return res.status(401).json({ success: false, error: 'User account not found.' });
+    }
+
+    const user = rows[0];
+    if (user.status !== 'active') {
+      return res.status(403).json({ success: false, error: `Account is ${user.status}. Access denied.` });
+    }
+
+    user.role = normalizeRole(user.role);
+    user.capabilities = getRoleCapabilities(user.role);
+
+    req.user = user;
+    next();
+  } catch (err) {
+    return res.status(401).json({ success: false, error: 'Invalid or expired authentication token.' });
+  }
+}
+
+/**
+ * Middleware: Injects PostgreSQL RLS session variables for db transactions
+ */
+function withTenantContext(handler) {
+  return async (req, res, next) => {
+    const client = await pool.core.connect();
+    try {
+      if (req.user) {
+        const { nodeIds, criteria } = await resolveUserScope(req.user.id, req.user.role, client);
+        req.userScope = { nodeIds, criteria };
+
+        await client.query('BEGIN');
+        await client.query(`
+          SET LOCAL ROLE accreditiq_app;
+          SET LOCAL app.tenant_id = '${req.user.tenant_id || ''}';
+          SET LOCAL app.user_id = '${req.user.id || ''}';
+          SET LOCAL app.role = '${req.user.role || ''}';
+          SET LOCAL app.node_ids = '${(nodeIds || []).join(',')}';
+          SET LOCAL app.criteria = '${(criteria || []).join(',')}';
+        `);
+      }
+
+      req.db = client;
+      await handler(req, res);
+      if (req.user) await client.query('COMMIT');
+    } catch (err) {
+      if (req.user) await client.query('ROLLBACK').catch(() => {});
+      next(err);
+    } finally {
+      client.release();
+    }
+  };
+}
+
+/**
+ * Middleware: Enforces Capability-Based Authorization
+ */
+function authorize(requiredCapability) {
+  return (req, res, next) => {
+    if (!req.user) {
+      return res.status(401).json({ success: false, error: 'Authentication required' });
+    }
+
+    if (!hasCapability(req.user.role, requiredCapability)) {
+      return res.status(403).json({
+        success: false,
+        error: `Permission denied. Role '${req.user.role}' lacks required capability '${requiredCapability}'.`,
+      });
+    }
+
+    next();
+  };
+}
+
+module.exports = {
+  authenticateJWT,
+  withTenantContext,
+  authorize,
+  resolveUserScope,
+};
