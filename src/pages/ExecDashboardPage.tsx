@@ -50,6 +50,7 @@ import ExplainMetricModal from '@/components/exec/ExplainMetricModal';
 import KnowledgeHubModal from '@/components/exec/KnowledgeHubModal';
 import ExecutiveBriefingModal from '@/components/exec/ExecutiveBriefingModal';
 import DirectorPortfolioHeatmap from '@/components/exec/DirectorPortfolioHeatmap';
+import CommunicationHealthWidget from '@/components/exec/CommunicationHealthWidget';
 
 export default function ExecDashboardPage() {
   const { nodeId: paramNodeId } = useParams<{ nodeId?: string }>();
@@ -233,6 +234,9 @@ export default function ExecDashboardPage() {
             <WorkloadBalance workload={workloadData?.workload} isLoading={workloadLoading} />
           </div>
         </div>
+
+        {/* Section: Communication Health & Directive Velocity */}
+        <CommunicationHealthWidget />
 
         {/* Section: Evidence Health, Approvals & Next 30 Days */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6" id="section-approvals">

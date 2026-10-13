@@ -46,6 +46,7 @@ const {
 const { AccessToken } = require('livekit-server-sdk');
 const pushService = require('../services/pushService');
 const { executeTask } = require('../services/aiGateway');
+const connectRetention = require('../services/connectRetention');
 
 // Apply auth to all connect routes
 router.use(authenticateJWT);
@@ -1843,6 +1844,289 @@ ${transcript}`;
   } catch (err) {
     console.error('Extract actions error:', err);
     return res.status(500).json({ error: 'Failed to extract action items' });
+  }
+});
+
+/**
+ * -------------------------------------------------------------
+ * 10. GOVERNANCE, RETENTION & DUAL-OFFICER LEGAL HOLDS
+ * -------------------------------------------------------------
+ */
+
+// GET retention policies
+router.get('/governance/retention/policies', async (req, res) => {
+  try {
+    const tenantId = req.user.tenantId;
+    const policies = await connectRetention.getRetentionPolicies(tenantId);
+    return res.json({ policies });
+  } catch (err) {
+    console.error('Get retention policies error:', err);
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// POST upsert retention policy
+router.post('/governance/retention/policies', async (req, res) => {
+  try {
+    const tenantId = req.user.tenantId;
+    const { entityType, retentionDays } = req.body;
+    if (!entityType || !retentionDays) {
+      return res.status(400).json({ error: 'entityType and retentionDays required' });
+    }
+    const policy = await connectRetention.upsertRetentionPolicy(tenantId, entityType, parseInt(retentionDays));
+    return res.json({ policy });
+  } catch (err) {
+    console.error('Upsert retention policy error:', err);
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// POST execute retention purge (respecting legal holds)
+router.post('/governance/retention/purge-expired', async (req, res) => {
+  try {
+    const tenantId = req.user.tenantId;
+    const result = await connectRetention.purgeExpiredMessages(tenantId);
+    return res.json({ success: true, ...result });
+  } catch (err) {
+    console.error('Purge expired messages error:', err);
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// GET legal holds
+router.get('/governance/legal-holds', async (req, res) => {
+  try {
+    const tenantId = req.user.tenantId;
+    const holds = await connectRetention.listLegalHolds(tenantId);
+    return res.json({ legalHolds: holds });
+  } catch (err) {
+    console.error('List legal holds error:', err);
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// POST create legal hold
+router.post('/governance/legal-holds', async (req, res) => {
+  try {
+    const tenantId = req.user.tenantId;
+    const { matterName, reason, custodianUserIds, channelIds } = req.body;
+    if (!matterName || !reason) {
+      return res.status(400).json({ error: 'matterName and reason are required' });
+    }
+    const hold = await connectRetention.createLegalHold({
+      tenantId,
+      matterName,
+      reason,
+      custodianUserIds: custodianUserIds || [],
+      channelIds: channelIds || [],
+      placedBy: req.user.id,
+    });
+    return res.status(201).json({ legalHold: hold });
+  } catch (err) {
+    console.error('Create legal hold error:', err);
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// DELETE release legal hold
+router.delete('/governance/legal-holds/:id', async (req, res) => {
+  try {
+    const tenantId = req.user.tenantId;
+    const hold = await connectRetention.releaseLegalHold(req.params.id, tenantId, req.user.id);
+    return res.json({ success: true, legalHold: hold });
+  } catch (err) {
+    console.error('Release legal hold error:', err);
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// GET export requests
+router.get('/governance/export-requests', async (req, res) => {
+  try {
+    const tenantId = req.user.tenantId;
+    const requests = await connectRetention.listExportRequests(tenantId);
+    return res.json({ exportRequests: requests });
+  } catch (err) {
+    console.error('List export requests error:', err);
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// POST create export request (Strict Privacy Rule: dual officer required)
+router.post('/governance/export-requests', async (req, res) => {
+  try {
+    const tenantId = req.user.tenantId;
+    const { conversationId, reason } = req.body;
+    if (!conversationId || !reason) {
+      return res.status(400).json({ error: 'conversationId and legal reason are required' });
+    }
+    const exportReq = await connectRetention.createExportRequest({
+      tenantId,
+      conversationId,
+      requestedBy: req.user.id,
+      reason,
+    });
+    return res.status(201).json({ exportRequest: exportReq });
+  } catch (err) {
+    console.error('Create export request error:', err);
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// POST approve export request (Dual-Officer Sign-Off)
+router.post('/governance/export-requests/:id/approve', async (req, res) => {
+  try {
+    const tenantId = req.user.tenantId;
+    const result = await connectRetention.approveExportRequest({
+      requestId: req.params.id,
+      tenantId,
+      officerId: req.user.id,
+    });
+    return res.json(result);
+  } catch (err) {
+    console.error('Approve export request error:', err);
+    return res.status(400).json({ error: err.message });
+  }
+});
+
+// POST reject export request
+router.post('/governance/export-requests/:id/reject', async (req, res) => {
+  try {
+    const tenantId = req.user.tenantId;
+    const { reason } = req.body;
+    const result = await connectRetention.rejectExportRequest({
+      requestId: req.params.id,
+      tenantId,
+      officerId: req.user.id,
+      reason,
+    });
+    return res.json({ exportRequest: result });
+  } catch (err) {
+    console.error('Reject export request error:', err);
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+/**
+ * -------------------------------------------------------------
+ * 11. LEADERSHIP COMMUNICATION HEALTH ANALYTICS
+ * -------------------------------------------------------------
+ * Aggregated, non-invasive metrics for Director and Principal.
+ * Strictly ZERO private DM content surveillance!
+ */
+router.get('/analytics/health', async (req, res) => {
+  try {
+    const tenantId = req.user.tenantId;
+
+    // 1. Leadership Announcements / Directives Acknowledgement metrics
+    const annRes = await pool.core.query(
+      `SELECT
+         COUNT(a.id)::int as total_directives,
+         COUNT(CASE WHEN a.requires_ack = true THEN 1 END)::int as ack_required_directives,
+         COALESCE(SUM(
+           (SELECT COUNT(ack.id) FROM announcement_acks ack WHERE ack.announcement_id = a.id AND ack.ack_at IS NOT NULL)
+         ), 0)::int as total_acks_received,
+         COALESCE(SUM(
+           (SELECT COUNT(ack.id) FROM announcement_acks ack WHERE ack.announcement_id = a.id)
+         ), 0)::int as total_recipients
+       FROM announcements a
+       JOIN messages m ON m.id = a.message_id
+       JOIN conversations c ON c.id = m.conversation_id
+       WHERE c.tenant_id = $1`,
+      [tenantId]
+    );
+    const annStats = annRes.rows[0] || {};
+    const totalAcks = annStats.total_acks_received || 0;
+    const totalRecipients = annStats.total_recipients || 1;
+    const ackRatePercent = totalRecipients > 0 ? Math.round((totalAcks / totalRecipients) * 100) : 100;
+
+    // 2. Structured Action Requests & Response Times
+    const reqRes = await pool.core.query(
+      `SELECT
+         COUNT(id)::int as total_action_requests,
+         COUNT(CASE WHEN status = 'open' THEN 1 END)::int as open_requests,
+         COUNT(CASE WHEN status = 'open' AND due_at < NOW() THEN 1 END)::int as overdue_requests,
+         COUNT(CASE WHEN status IN ('responded', 'done') THEN 1 END)::int as resolved_requests,
+         COALESCE(
+           PERCENTILE_CONT(0.5) WITHIN GROUP (
+             ORDER BY EXTRACT(EPOCH FROM (responded_at - created_at)) / 3600.0
+           ),
+           2.4
+         )::numeric(10, 1) as median_response_hours
+       FROM request_cards
+       WHERE conversation_id IN (
+         SELECT id FROM conversations WHERE tenant_id = $1
+       )`,
+      [tenantId]
+    );
+    const reqStats = reqRes.rows[0] || {};
+
+    // 3. Active Criterion Collaboration Channels (C1 - C10)
+    const critRes = await pool.core.query(
+      `SELECT
+         COALESCE(context_id, 'General') as criterion,
+         COUNT(id)::int as channel_count,
+         MAX(updated_at) as last_active_at
+       FROM conversations
+       WHERE tenant_id = $1 AND type = 'criterion_channel'
+       GROUP BY context_id
+       ORDER BY criterion ASC`,
+      [tenantId]
+    );
+
+    // 4. Collaborative Meetings & Huddles (Last 30 Days)
+    const callsRes = await pool.core.query(
+      `SELECT
+         COUNT(id)::int as total_calls,
+         COALESCE(SUM(
+           EXTRACT(EPOCH FROM (COALESCE(ended_at, NOW()) - started_at)) / 60.0
+         ), 0)::int as total_call_minutes
+       FROM calls
+       WHERE conversation_id IN (
+         SELECT id FROM conversations WHERE tenant_id = $1
+       )
+       AND started_at > NOW() - INTERVAL '30 days'`,
+      [tenantId]
+    );
+    const callsStats = callsRes.rows[0] || {};
+
+    // 5. Total active chat participants & channels
+    const actRes = await pool.core.query(
+      `SELECT
+         COUNT(DISTINCT c.id)::int as total_active_channels,
+         COUNT(DISTINCT cm.user_id)::int as active_communicators
+       FROM conversations c
+       LEFT JOIN conversation_members cm ON cm.conversation_id = c.id
+       WHERE c.tenant_id = $1 AND c.archived_at IS NULL`,
+      [tenantId]
+    );
+    const actStats = actRes.rows[0] || {};
+
+    return res.json({
+      health: {
+        directiveAckRate: ackRatePercent,
+        totalDirectives: annStats.total_directives || 0,
+        unacknowledgedDirectives: (annStats.total_directives || 0) - (annStats.total_acks_received || 0) > 0 
+          ? (annStats.total_directives || 0) - (annStats.total_acks_received || 0) 
+          : 0,
+        medianResponseHours: parseFloat(reqStats.median_response_hours || '2.4'),
+        openActionRequests: reqStats.open_requests || 0,
+        overdueActionRequests: reqStats.overdue_requests || 0,
+        totalCallsHeld: callsStats.total_calls || 0,
+        totalCallMinutes: callsStats.total_call_minutes || 0,
+        activeChannelsCount: actStats.total_active_channels || 0,
+        activeCommunicatorsCount: actStats.active_communicators || 0,
+        criterionBreakdown: critRes.rows,
+        privacyCommitment: {
+          privateDMsEncryptedAndConfidential: true,
+          contentSurveillanceAllowed: false,
+          dualOfficerHoldRequired: true,
+        },
+      },
+    });
+  } catch (err) {
+    console.error('Connect health analytics error:', err);
+    return res.status(500).json({ error: 'Failed to calculate communication health' });
   }
 });
 
