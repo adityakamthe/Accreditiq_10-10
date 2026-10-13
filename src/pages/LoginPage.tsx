@@ -76,7 +76,7 @@ function MicPermissionModal({ onGrant, onSkip }: { onGrant: () => void; onSkip: 
   );
 }
 
-export default function LoginPage() {
+export default function LoginPage({ onBack }: { onBack?: () => void } = {}) {
   const dispatch = useDispatch();
   const loginError = useSelector(selectLoginError);
   const [lightLevel, setLightLevel] = useState('10');
@@ -182,6 +182,27 @@ export default function LoginPage() {
 
       {/* Login form below lamp */}
       <div className="login-form">
+        {onBack && (
+          <button
+            type="button"
+            onClick={onBack}
+            style={{
+              background: 'transparent',
+              border: 'none',
+              color: '#38bdf8',
+              fontSize: 12,
+              fontWeight: 600,
+              cursor: 'pointer',
+              marginBottom: 10,
+              padding: 0,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 4,
+            }}
+          >
+            ← Back to Landing Page
+          </button>
+        )}
         <h2>Welcome</h2>
         <form onSubmit={handleLogin}>
           <div className="form-group">
