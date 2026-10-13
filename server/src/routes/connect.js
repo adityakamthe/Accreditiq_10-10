@@ -381,8 +381,7 @@ router.get('/conversations/:id/messages', async (req, res) => {
       return res.status(403).json({ error: 'Forbidden' });
     }
 
-    let filterClause = '';
-    const params = [convId];
+    const params = [convId, req.user.id];
 
     if (before) {
       params.push(before);
@@ -457,7 +456,22 @@ router.get('/conversations/:id/messages', async (req, res) => {
           FROM polls p
           WHERE p.message_id = m.id
           LIMIT 1
-        ) as poll
+        ) as poll,
+        (
+          SELECT json_build_object(
+            'id', a.id,
+            'scope', a.scope,
+            'requires_ack', a.requires_ack,
+            'ack_deadline', a.ack_deadline,
+            'curr_hash', a.curr_hash,
+            'acknowledged', EXISTS (
+              SELECT 1 FROM announcement_acks aa WHERE aa.announcement_id = a.id AND aa.user_id = $2 AND aa.ack_at IS NOT NULL
+            )
+          )
+          FROM announcements a
+          WHERE a.message_id = m.id
+          LIMIT 1
+        ) as announcement
       FROM messages m
       LEFT JOIN users u ON u.id = m.sender_id
       WHERE m.conversation_id = $1
@@ -1005,6 +1019,106 @@ router.post('/announcements/:id/ack', async (req, res) => {
   } catch (err) {
     console.error('Acknowledge error:', err);
     return res.status(500).json({ error: 'Failed to acknowledge announcement' });
+  }
+});
+
+/**
+ * 12a. GET /announcements/preview-scope: Count recipients in target scope
+ */
+router.get('/announcements/preview-scope', async (req, res) => {
+  try {
+    const { type, id } = req.query;
+    const tenantId = req.user.tenant_id;
+
+    let countQuery = `SELECT COUNT(*) FROM users WHERE tenant_id = $1 AND status = 'active'`;
+    const params = [tenantId];
+
+    if (type === 'college' && id) {
+      countQuery = `
+        SELECT COUNT(DISTINCT u.id) FROM users u
+        JOIN memberships m ON m.user_id = u.id
+        JOIN org_closure oc ON oc.descendant_id = m.org_node_id
+        WHERE oc.ancestor_id = $2 AND u.tenant_id = $1 AND u.status = 'active'
+      `;
+      params.push(id);
+    } else if (type === 'department' && id) {
+      countQuery = `
+        SELECT COUNT(DISTINCT u.id) FROM users u
+        JOIN memberships m ON m.user_id = u.id
+        WHERE m.org_node_id = $2 AND u.tenant_id = $1 AND u.status = 'active'
+      `;
+      params.push(id);
+    }
+
+    const { rows } = await pool.core.query(countQuery, params);
+    return res.json({ recipientCount: Number(rows[0]?.count || 0) });
+  } catch (err) {
+    console.error('Scope preview error:', err);
+    return res.status(500).json({ error: 'Failed to preview scope' });
+  }
+});
+
+/**
+ * 12b. POST /announcements/:id/remind: Remind non-responders
+ */
+router.post('/announcements/:id/remind', async (req, res) => {
+  try {
+    const annId = req.params.id;
+    const annRes = await pool.core.query(`SELECT * FROM announcements WHERE id = $1`, [annId]);
+    if (annRes.rows.length === 0) return res.status(404).json({ error: 'Announcement not found' });
+    const ann = annRes.rows[0];
+
+    // Find users who have not acknowledged
+    const nonResponders = await pool.core.query(
+      `SELECT DISTINCT u.id, u.name, u.email
+       FROM users u
+       WHERE u.tenant_id = (SELECT tenant_id FROM conversations WHERE id = $1)
+         AND u.status = 'active'
+         AND NOT EXISTS (
+           SELECT 1 FROM announcement_acks aa WHERE aa.announcement_id = $2 AND aa.user_id = u.id AND aa.ack_at IS NOT NULL
+         )`,
+      [ann.conversation_id, annId]
+    );
+
+    return res.json({
+      success: true,
+      remindedCount: nonResponders.rows.length,
+      recipients: nonResponders.rows.map((r) => r.name),
+    });
+  } catch (err) {
+    console.error('Remind error:', err);
+    return res.status(500).json({ error: 'Failed to remind non-responders' });
+  }
+});
+
+/**
+ * 12c. POST /polls/:id/vote: Vote on poll
+ */
+router.post('/polls/:id/vote', async (req, res) => {
+  try {
+    const pollId = req.params.id;
+    const userId = req.user.id;
+    const { optionIndex } = req.body;
+
+    if (optionIndex === undefined) return res.status(400).json({ error: 'optionIndex required' });
+
+    await pool.core.query(
+      `INSERT INTO poll_votes (poll_id, user_id, option_index, voted_at)
+       VALUES ($1, $2, $3, NOW())
+       ON CONFLICT (poll_id, user_id)
+       DO UPDATE SET option_index = EXCLUDED.option_index, voted_at = NOW()`,
+      [pollId, userId, optionIndex]
+    );
+
+    const votes = await pool.core.query(
+      `SELECT option_index, COUNT(*) as count FROM poll_votes WHERE poll_id = $1 GROUP BY option_index`,
+      [pollId]
+    );
+
+    return res.json({ success: true, pollId, results: votes.rows });
+  } catch (err) {
+    console.error('Vote error:', err);
+    return res.status(500).json({ error: 'Failed to record vote' });
   }
 });
 

@@ -15,6 +15,8 @@ import { setActiveConversationId, setActiveCall } from '@/store/connectSlice';
 import { connectSocket } from '@/services/connectSocket';
 import MessageComposer from './MessageComposer';
 import RequestCardView from './RequestCardView';
+import PollCardView from './PollCardView';
+import AckTrackerModal from './AckTrackerModal';
 import {
   ArrowLeft,
   Phone,
@@ -28,6 +30,8 @@ import {
   Smile,
   Reply,
   Volume2,
+  Megaphone,
+  CheckCircle2,
 } from 'lucide-react';
 
 interface Props {
@@ -46,7 +50,33 @@ export default function ConversationView({ conversationId, onBack, isFullPage }:
   const [messages, setMessages] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [replyTo, setReplyTo] = useState<any | null>(null);
+  const [selectedAckAnnouncementId, setSelectedAckAnnouncementId] = useState<string | null>(null);
   const streamBottomRef = useRef<HTMLDivElement>(null);
+
+  const handleAcknowledge = async (announcementId: string) => {
+    try {
+      const token = localStorage.getItem('token') || localStorage.getItem('accessToken');
+      const res = await fetch(`/api/connect/announcements/${announcementId}/ack`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        setMessages((prev) =>
+          prev.map((m) => {
+            if (m.announcement?.id === announcementId) {
+              return {
+                ...m,
+                announcement: { ...m.announcement, acknowledged: true },
+              };
+            }
+            return m;
+          })
+        );
+      }
+    } catch (err) {
+      console.error('Failed to acknowledge announcement:', err);
+    }
+  };
 
   // Load conversation details & initial messages
   useEffect(() => {
@@ -326,6 +356,61 @@ export default function ConversationView({ conversationId, onBack, isFullPage }:
                     <RequestCardView card={msg.request_card} />
                   )}
 
+                  {/* Interactive Poll Card */}
+                  {msg.poll && (
+                    <PollCardView poll={msg.poll} />
+                  )}
+
+                  {/* Official Announcement Card */}
+                  {msg.announcement && (
+                    <div className="bg-slate-900/10 dark:bg-white/10 border border-slate-300 dark:border-white/20 rounded-xl p-3 my-2 text-xs">
+                      <div className="flex items-center justify-between mb-1.5 font-bold">
+                        <div className="flex items-center gap-1.5">
+                          <Megaphone size={14} className="text-amber-500 dark:text-amber-300" />
+                          <span>{msg.context?.title || 'Official Notice Directive'}</span>
+                        </div>
+                        {msg.announcement.ack_deadline && (
+                          <span className="text-[10px] opacity-75">
+                            Due: {new Date(msg.announcement.ack_deadline).toLocaleDateString()}
+                          </span>
+                        )}
+                      </div>
+
+                      {msg.announcement.curr_hash && (
+                        <div className="text-[9px] opacity-60 font-mono mb-2">
+                          SHA-256: {msg.announcement.curr_hash.substring(0, 16)}... (Tamper Sealed)
+                        </div>
+                      )}
+
+                      <div className="flex items-center gap-2 mt-2 pt-2 border-t border-slate-200 dark:border-white/10">
+                        {msg.announcement.requires_ack && (
+                          msg.announcement.acknowledged ? (
+                            <span className="flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-1 rounded-lg">
+                              <CheckCircle2 size={13} />
+                              Acknowledged
+                            </span>
+                          ) : (
+                            <button
+                              onClick={() => handleAcknowledge(msg.announcement.id)}
+                              className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-xs shadow-xs"
+                            >
+                              Acknowledge Receipt
+                            </button>
+                          )
+                        )}
+
+                        {(msg.sender_id === currentUser?.id || ['director', 'principal', 'hod', 'iqac_coordinator'].includes(currentUser?.role?.toLowerCase() || '')) && (
+                          <button
+                            onClick={() => setSelectedAckAnnouncementId(msg.announcement.id)}
+                            className="px-2 py-1 bg-slate-200 dark:bg-white/20 hover:bg-slate-300 dark:hover:bg-white/30 text-slate-800 dark:text-white rounded-lg font-medium text-xs ml-auto"
+                          >
+                            Track Responses
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
                   {/* Audio Voice Note Player */}
                   {msg.attachments?.some((a: any) => a.type?.includes('audio')) && (
                     <div className="flex items-center gap-2 mt-2 bg-black/10 p-2 rounded-lg">
@@ -407,6 +492,15 @@ export default function ConversationView({ conversationId, onBack, isFullPage }:
         replyTo={replyTo}
         onCancelReply={() => setReplyTo(null)}
       />
+
+      {/* ── Acknowledgement Tracker Modal ── */}
+      {selectedAckAnnouncementId && (
+        <AckTrackerModal
+          announcementId={selectedAckAnnouncementId}
+          isOpen={!!selectedAckAnnouncementId}
+          onClose={() => setSelectedAckAnnouncementId(null)}
+        />
+      )}
     </div>
   );
 }

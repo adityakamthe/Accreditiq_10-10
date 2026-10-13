@@ -25,6 +25,7 @@ import {
   Layers,
   CheckCircle2,
 } from 'lucide-react';
+import AnnouncementComposerModal from './AnnouncementComposerModal';
 
 interface Props {
   onSelectConversation?: (id: string) => void;
@@ -35,12 +36,14 @@ export default function ConversationList({ onSelectConversation }: Props) {
   const activeTab = useSelector((state: RootState) => state.connect.activeTab);
   const activeConversationId = useSelector((state: RootState) => state.connect.activeConversationId);
   const user = useSelector((state: RootState) => state.auth.currentUser);
+  const isLeader = ['director', 'principal', 'hod', 'iqac_coordinator'].includes(user?.role?.toLowerCase() || '');
 
   const [conversations, setConversations] = useState<any[]>([]);
   const [mentions, setMentions] = useState<any[]>([]);
   const [requests, setRequests] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [showBroadcastModal, setShowBroadcastModal] = useState(false);
 
   // Fetch conversations
   useEffect(() => {
@@ -197,6 +200,23 @@ export default function ConversationList({ onSelectConversation }: Props) {
         </button>
       </div>
 
+      {/* ── Broadcast Banner for Leadership in Announcements Tab ── */}
+      {activeTab === 'announcements' && isLeader && (
+        <div className="p-2.5 bg-indigo-50/70 dark:bg-indigo-950/40 border-b border-indigo-100 dark:border-indigo-900/40 flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-1.5 text-xs text-indigo-900 dark:text-indigo-200">
+            <Megaphone size={14} className="text-indigo-600 dark:text-indigo-400" />
+            <span className="font-semibold">Official Notices</span>
+          </div>
+          <button
+            onClick={() => setShowBroadcastModal(true)}
+            className="flex items-center gap-1 px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors"
+          >
+            <Plus size={12} />
+            <span>Broadcast</span>
+          </button>
+        </div>
+      )}
+
       {/* ── List Content ── */}
       <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60 scrollbar-thin">
         {loading ? (
@@ -327,6 +347,21 @@ export default function ConversationList({ onSelectConversation }: Props) {
           })
         )}
       </div>
+
+      {showBroadcastModal && (
+        <AnnouncementComposerModal
+          isOpen={showBroadcastModal}
+          onClose={() => setShowBroadcastModal(false)}
+          onBroadcastSuccess={() => {
+            const token = localStorage.getItem('token') || localStorage.getItem('accessToken');
+            fetch('/api/connect/conversations', {
+              headers: { Authorization: `Bearer ${token}` },
+            })
+              .then((res) => res.json())
+              .then((data) => setConversations(data.conversations || []));
+          }}
+        />
+      )}
     </div>
   );
 }
