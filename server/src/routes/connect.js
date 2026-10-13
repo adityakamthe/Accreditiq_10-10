@@ -45,6 +45,7 @@ const {
 } = require('../services/connectPermissions');
 const { AccessToken } = require('livekit-server-sdk');
 const pushService = require('../services/pushService');
+const { executeTask } = require('../services/aiGateway');
 
 // Apply auth to all connect routes
 router.use(authenticateJWT);
@@ -1603,6 +1604,147 @@ router.post('/push/test', async (req, res) => {
   } catch (err) {
     console.error('Push test error:', err);
     return res.status(500).json({ error: 'Push test failed' });
+  }
+});
+
+/**
+ * 20. AI Features (via 6-Pool Gateway)
+ */
+router.post('/ai/catchup', async (req, res) => {
+  try {
+    const { conversationId } = req.body;
+    if (!conversationId) return res.status(400).json({ error: 'conversationId required' });
+    const userId = req.user.id;
+
+    const memRes = await pool.core.query(
+      `SELECT last_read_seq FROM conversation_members WHERE conversation_id = $1 AND user_id = $2`,
+      [conversationId, userId]
+    );
+    const lastReadSeq = Number(memRes.rows[0]?.last_read_seq || 0);
+
+    const msgsRes = await pool.core.query(
+      `SELECT m.body, u.name as sender_name, m.created_at
+       FROM messages m
+       LEFT JOIN users u ON u.id = m.sender_id
+       WHERE m.conversation_id = $1 AND m.seq > $2 AND m.deleted_at IS NULL
+       ORDER BY m.seq ASC
+       LIMIT 40`,
+      [conversationId, lastReadSeq]
+    );
+
+    const unreadMsgs = msgsRes.rows;
+    if (unreadMsgs.length === 0) {
+      return res.json({
+        unreadCount: 0,
+        summary: 'You are all caught up! No unread messages in this conversation.',
+      });
+    }
+
+    const transcript = unreadMsgs.map((m) => `${m.sender_name}: ${m.body}`).join('\n');
+    const prompt = `You are an AI assistant for NBA Accreditation at an engineering college. Summarize these unread messages concisely for the user into key points, decisions, and any action items:\n\n${transcript}`;
+
+    const completion = await executeTask('chat_catchup', [
+      { role: 'system', content: 'You are an institutional NBA Accreditation assistant. Provide clear, factual, bulleted summaries.' },
+      { role: 'user', content: prompt },
+    ]);
+
+    return res.json({
+      unreadCount: unreadMsgs.length,
+      summary: completion.content,
+      ai_run_id: completion.runRecord?.ai_run_id,
+    });
+  } catch (err) {
+    console.error('AI Catchup error:', err);
+    return res.status(500).json({ error: 'Failed to generate catchup summary' });
+  }
+});
+
+router.post('/ai/summarize', async (req, res) => {
+  try {
+    const { conversationId } = req.body;
+    if (!conversationId) return res.status(400).json({ error: 'conversationId required' });
+
+    const msgsRes = await pool.core.query(
+      `SELECT m.body, u.name as sender_name, m.created_at
+       FROM messages m
+       LEFT JOIN users u ON u.id = m.sender_id
+       WHERE m.conversation_id = $1 AND m.deleted_at IS NULL
+       ORDER BY m.seq DESC
+       LIMIT 50`,
+      [conversationId]
+    );
+
+    const msgs = msgsRes.rows.reverse();
+    if (msgs.length === 0) {
+      return res.json({ summary: 'No messages to summarize yet.' });
+    }
+
+    const transcript = msgs.map((m) => `${m.sender_name}: ${m.body}`).join('\n');
+    const prompt = `Summarize this NBA accreditation discussion. Highlight:
+1. Core Topics Discussed
+2. Key Decisions Reached
+3. Open Questions or Follow-ups
+
+Discussion:
+${transcript}`;
+
+    const completion = await executeTask('chat_summarize', [
+      { role: 'system', content: 'You are an executive accreditation assistant. Produce structured, concise summaries.' },
+      { role: 'user', content: prompt },
+    ]);
+
+    return res.json({
+      summary: completion.content,
+      messageCount: msgs.length,
+      ai_run_id: completion.runRecord?.ai_run_id,
+    });
+  } catch (err) {
+    console.error('AI Summarize error:', err);
+    return res.status(500).json({ error: 'Failed to summarize conversation' });
+  }
+});
+
+router.post('/ai/extract-actions', async (req, res) => {
+  try {
+    const { conversationId } = req.body;
+    if (!conversationId) return res.status(400).json({ error: 'conversationId required' });
+
+    const msgsRes = await pool.core.query(
+      `SELECT m.body, u.name as sender_name, m.created_at
+       FROM messages m
+       LEFT JOIN users u ON u.id = m.sender_id
+       WHERE m.conversation_id = $1 AND m.deleted_at IS NULL
+       ORDER BY m.seq DESC
+       LIMIT 40`,
+      [conversationId]
+    );
+
+    const msgs = msgsRes.rows.reverse();
+    const transcript = msgs.map((m) => `${m.sender_name}: ${m.body}`).join('\n');
+
+    const prompt = `Extract all proposed or requested tasks, deadlines, and assigned faculty members from this discussion.
+Respond ONLY with a valid JSON array of objects with keys: "task" (string), "assignee" (string or null), "deadline" (string or null), "criterion" (string e.g. "C1", "C2", etc., or "General").
+
+Discussion:
+${transcript}`;
+
+    const completion = await executeTask('chat_extract_actions', [
+      { role: 'system', content: 'You are an NBA action items extractor. You output ONLY valid JSON arrays.' },
+      { role: 'user', content: prompt },
+    ]);
+
+    let actions = [];
+    try {
+      const cleaned = completion.content.replace(/```json/g, '').replace(/```/g, '').trim();
+      actions = JSON.parse(cleaned);
+    } catch {
+      actions = [{ task: completion.content, assignee: null, deadline: null, criterion: 'General' }];
+    }
+
+    return res.json({ actionItems: actions });
+  } catch (err) {
+    console.error('Extract actions error:', err);
+    return res.status(500).json({ error: 'Failed to extract action items' });
   }
 });
 

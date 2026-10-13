@@ -42,6 +42,12 @@ const TASK_ROUTING = {
   exec_assistant:    { provider: 'groq', pool: 'G2', model: 'openai/gpt-oss-120b' },
   nli_claim_verify:  { provider: 'groq', pool: 'G3', model: 'openai/gpt-oss-20b' },
   bloom_classify:    { provider: 'groq', pool: 'G3', model: 'openai/gpt-oss-20b' },
+
+  // AccreditIQ Connect tasks
+  chat_catchup:         { provider: 'groq', pool: 'G2', model: 'llama-3.3-70b-versatile', fallback: 'mistral' },
+  chat_summarize:       { provider: 'groq', pool: 'G2', model: 'llama-3.3-70b-versatile', fallback: 'mistral' },
+  chat_extract_actions: { provider: 'groq', pool: 'G3', model: 'llama-3.1-8b-instant', fallback: 'mistral' },
+  chat_bot_reply:       { provider: 'groq', pool: 'G2', model: 'llama-3.3-70b-versatile', fallback: 'mistral' },
 };
 
 /**

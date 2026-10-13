@@ -18,6 +18,7 @@ import RequestCardView from './RequestCardView';
 import PollCardView from './PollCardView';
 import AckTrackerModal from './AckTrackerModal';
 import ThreadDrawer from './ThreadDrawer';
+import ActionItemsReviewModal from './ActionItemsReviewModal';
 import {
   ArrowLeft,
   Phone,
@@ -38,6 +39,8 @@ import {
   Edit2,
   Trash2,
   MessageSquare,
+  Sparkles,
+  X,
 } from 'lucide-react';
 
 interface Props {
@@ -61,7 +64,77 @@ export default function ConversationView({ conversationId, onBack, isFullPage }:
   const [activeThreadRoot, setActiveThreadRoot] = useState<any | null>(null);
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
   const [editText, setEditText] = useState('');
+  const [showAiMenu, setShowAiMenu] = useState(false);
+  const [aiSummary, setAiSummary] = useState<string | null>(null);
+  const [aiSummaryTitle, setAiSummaryTitle] = useState<string>('');
+  const [extractedActions, setExtractedActions] = useState<any[] | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
   const streamBottomRef = useRef<HTMLDivElement>(null);
+
+  const handleAiCatchup = async () => {
+    setShowAiMenu(false);
+    setAiLoading(true);
+    try {
+      const token = localStorage.getItem('token') || localStorage.getItem('accessToken');
+      const res = await fetch('/api/connect/ai/catchup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ conversationId }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setAiSummaryTitle('AI Catch-Up Summary');
+        setAiSummary(data.summary);
+      }
+    } catch (err) {
+      console.error('Catchup error:', err);
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const handleAiSummarize = async () => {
+    setShowAiMenu(false);
+    setAiLoading(true);
+    try {
+      const token = localStorage.getItem('token') || localStorage.getItem('accessToken');
+      const res = await fetch('/api/connect/ai/summarize', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ conversationId }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setAiSummaryTitle('Executive Discussion Summary');
+        setAiSummary(data.summary);
+      }
+    } catch (err) {
+      console.error('Summarize error:', err);
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const handleAiExtractActions = async () => {
+    setShowAiMenu(false);
+    setAiLoading(true);
+    try {
+      const token = localStorage.getItem('token') || localStorage.getItem('accessToken');
+      const res = await fetch('/api/connect/ai/extract-actions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ conversationId }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setExtractedActions(data.actionItems || []);
+      }
+    } catch (err) {
+      console.error('Extract actions error:', err);
+    } finally {
+      setAiLoading(false);
+    }
+  };
 
   const handleAcknowledge = async (announcementId: string) => {
     try {
@@ -352,8 +425,46 @@ export default function ConversationView({ conversationId, onBack, isFullPage }:
           </div>
         </div>
 
-        {/* Action Buttons: Audio Call & Video Call */}
-        <div className="flex items-center gap-1">
+        {/* Action Buttons: AI Assistant, Audio Call & Video Call */}
+        <div className="flex items-center gap-1 relative">
+          <button
+            onClick={() => setShowAiMenu((prev) => !prev)}
+            title="AI Assistant (Catch-Up, Summary, Extract Actions)"
+            className={`p-2 rounded-lg transition-colors ${
+              showAiMenu
+                ? 'bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300'
+                : 'text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40'
+            }`}
+          >
+            <Sparkles size={16} />
+          </button>
+
+          {showAiMenu && (
+            <div className="absolute right-0 top-full mt-1 w-52 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl p-1.5 z-30 text-xs">
+              <button
+                onClick={handleAiCatchup}
+                className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-between"
+              >
+                <span>⚡ Catch Me Up</span>
+                <span className="text-[10px] text-slate-400">Pool G2</span>
+              </button>
+              <button
+                onClick={handleAiSummarize}
+                className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-between"
+              >
+                <span>📝 Summarize Discussion</span>
+                <span className="text-[10px] text-slate-400">Pool G2</span>
+              </button>
+              <button
+                onClick={handleAiExtractActions}
+                className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-between"
+              >
+                <span>📋 Extract Action Items</span>
+                <span className="text-[10px] text-slate-400">Pool G3</span>
+              </button>
+            </div>
+          )}
+
           <button
             onClick={() => handleStartCall('call')}
             title="Start Audio Call"
@@ -394,6 +505,27 @@ export default function ConversationView({ conversationId, onBack, isFullPage }:
             <span>Open</span>
             <ExternalLink size={12} />
           </button>
+        </div>
+      )}
+
+      {/* ── AI Summary Banner ── */}
+      {aiSummary && (
+        <div className="bg-gradient-to-r from-amber-50 to-orange-50 dark:from-slate-800 dark:to-slate-800/80 border-b border-amber-200 dark:border-slate-700 p-3 text-xs shrink-0 animate-in fade-in duration-150">
+          <div className="flex items-center justify-between font-bold text-amber-900 dark:text-amber-200 mb-1.5">
+            <div className="flex items-center gap-1.5">
+              <Sparkles size={14} className="text-amber-500" />
+              <span>{aiSummaryTitle}</span>
+            </div>
+            <button
+              onClick={() => setAiSummary(null)}
+              className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+            >
+              <X size={14} />
+            </button>
+          </div>
+          <div className="text-slate-800 dark:text-slate-200 whitespace-pre-wrap leading-relaxed">
+            {aiSummary}
+          </div>
         </div>
       )}
 
@@ -700,6 +832,16 @@ export default function ConversationView({ conversationId, onBack, isFullPage }:
           conversationId={conversationId}
           isOpen={!!activeThreadRoot}
           onClose={() => setActiveThreadRoot(null)}
+        />
+      )}
+
+      {/* ── AI Action Items Review Modal ── */}
+      {extractedActions && (
+        <ActionItemsReviewModal
+          conversationId={conversationId}
+          items={extractedActions}
+          isOpen={!!extractedActions}
+          onClose={() => setExtractedActions(null)}
         />
       )}
     </div>
