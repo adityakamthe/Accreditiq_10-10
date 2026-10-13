@@ -107,7 +107,7 @@ export default function LoginPage({ onBack }: { onBack?: () => void } = {}) {
         const data = await res.json();
         if (data.success && data.accessToken) {
           localStorage.setItem('accreditiq_token', data.accessToken);
-          const isSuperAdmin = ['Admin', 'NBA_Coordinator', 'Coordinator', 'HOD', 'Principal'].includes(data.user.role);
+          const isSuperAdmin = ['Admin', 'NBA_Coordinator', 'Coordinator', 'Director', 'HOD', 'Principal'].includes(data.user.role);
           dispatch(setUser({
             id: data.user.id,
             name: data.user.name,

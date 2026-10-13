@@ -79,6 +79,7 @@ async function seed() {
     const defaultPasswordHash = hashPassword('AccreditIQ@2026');
 
     const users = [
+      { name: 'NBA Director', email: 'director@bscoe.edu.in', role: 'Director', deptId: null },
       { name: 'Dr. G.A. Hinge', email: 'principal@bscoe.edu.in', role: 'Principal', deptId: null },
       { name: 'Prof. Hasarmuni', email: 'coordinator@bscoe.edu.in', role: 'Coordinator', deptId: null },
       { name: 'Prof. Kanade', email: 'hod.ee@bscoe.edu.in', role: 'HOD', deptId: deptMap.EE },

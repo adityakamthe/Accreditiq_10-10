@@ -1,8 +1,8 @@
 // ─── Roles ────────────────────────────────────────────────────────────────────
-export type Role = 'Admin' | 'NBA_Coordinator' | 'Coordinator' | 'HOD' | 'Faculty' | 'ModuleCoord' | 'ModuleCoordinator' | 'Principal' | 'Viewer' | 'AC' | 'CO' | 'IR';
+export type Role = 'Admin' | 'NBA_Coordinator' | 'Coordinator' | 'Director' | 'HOD' | 'Faculty' | 'ModuleCoord' | 'ModuleCoordinator' | 'Principal' | 'Viewer' | 'AC' | 'CO' | 'IR';
 
 // ─── Role Groups (mirrors reference dashboard logic) ──────────────────────────
-// 'Super Admin' roles: Admin, NBA_Coordinator, Coordinator, HOD, Principal
+// 'Super Admin' roles: Admin, NBA_Coordinator, Coordinator, Director, HOD, Principal
 // 'Faculty Member' roles: Faculty, ModuleCoord, ModuleCoordinator, Viewer, AC, CO, IR
 export type RoleGroup = 'Super Admin' | 'Faculty Member';
 
