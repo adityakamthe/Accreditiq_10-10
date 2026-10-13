@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { API_BASE } from '@/config/api';
 
 interface ClaimVerificationModalProps {
   isOpen: boolean;
@@ -36,7 +37,7 @@ export default function ClaimVerificationModal({
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch('http://localhost:3001/api/claims/verify', {
+      const res = await fetch(`${API_BASE}/api/claims/verify`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ claimText, evidenceText }),

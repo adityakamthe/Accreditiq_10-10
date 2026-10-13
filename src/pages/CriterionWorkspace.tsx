@@ -6,6 +6,7 @@ import { DocumentIcon, WarningIcon, CheckCircleIcon, SparklesIcon } from '@/comp
 import AIQueryBox from '@/components/ui/AIQueryBox';
 import CalculationTraceModal from '@/components/calculator/CalculationTraceModal';
 import type { Criterion } from '@/types';
+import { API_BASE } from '@/config/api';
 
 function getCalculatorType(subId: string, formula?: string): string {
   if (!formula) return 'sfr';
@@ -33,7 +34,7 @@ function ApprovalChainBar({ criterionId }: { criterionId: string }) {
   const [showCommentBox, setShowCommentBox] = useState(false);
 
   const fetchStatus = () => {
-    fetch(`http://localhost:3001/api/approvals/status/${criterionId}`)
+    fetch(`${API_BASE}/api/approvals/status/${criterionId}`)
       .then((r) => r.json())
       .then((res) => {
         if (res.success) setApprovalData(res.data);
@@ -51,7 +52,7 @@ function ApprovalChainBar({ criterionId }: { criterionId: string }) {
     const tier = approvalData.currentPendingTier || 'Faculty';
 
     try {
-      const res = await fetch('http://localhost:3001/api/approvals/action', {
+      const res = await fetch(`${API_BASE}/api/approvals/action`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

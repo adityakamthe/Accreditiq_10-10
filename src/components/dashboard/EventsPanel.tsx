@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useSelector } from 'react-redux';
 import { selectDepartment } from '@/store/uiSlice';
 import { CalendarIcon, DocumentIcon, SparklesIcon } from '@/components/ui/Icon';
+import { API_BASE } from '@/config/api';
 
 interface Proof {
   id: string;
@@ -54,7 +55,7 @@ export default function EventsPanel() {
   const fetchEvents = async () => {
     try {
       setLoading(true);
-      const res = await fetch(`http://localhost:3001/api/events?dept=${deptCode}`);
+      const res = await fetch(`${API_BASE}/api/events?dept=${deptCode}`);
       const data = await res.json();
       if (data.success) {
         setEvents(data.data || []);
@@ -74,7 +75,7 @@ export default function EventsPanel() {
     setErrorMsg(null);
     setSuccessMsg(null);
     try {
-      const res = await fetch(`http://localhost:3001/api/events/${eventId}/status`, {
+      const res = await fetch(`${API_BASE}/api/events/${eventId}/status`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: newStatus }),
@@ -97,7 +98,7 @@ export default function EventsPanel() {
     setUploadLoading(true);
     setErrorMsg(null);
     try {
-      const res = await fetch(`http://localhost:3001/api/events/${uploadingForEvent.id}/proofs`, {
+      const res = await fetch(`${API_BASE}/api/events/${uploadingForEvent.id}/proofs`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -126,7 +127,7 @@ export default function EventsPanel() {
     if (!newEventTitle) return;
 
     try {
-      const res = await fetch('http://localhost:3001/api/events', {
+      const res = await fetch(`${API_BASE}/api/events`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

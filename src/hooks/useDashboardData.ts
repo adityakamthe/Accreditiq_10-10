@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import type { Criterion, ReadinessScore, Task, AuditEntry, AIInsight, DashboardKPIs, AISummary, Gap } from '@/types';
-
-const API_BASE = 'http://localhost:3001';
+import { API_BASE } from '@/config/api';
 
 async function fetchFromApi<T>(endpoint: string, fallback: T): Promise<T> {
   try {

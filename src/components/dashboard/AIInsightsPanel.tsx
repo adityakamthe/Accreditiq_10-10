@@ -4,10 +4,9 @@ import { SparklesIcon, WarningIcon, ChartBarIcon, InfoIcon, CheckCircleIcon } fr
 import SubmissionReadinessChecklist from './SubmissionReadinessChecklist';
 import type { AIInsight } from '@/types';
 
-const CHATBOT_URL = 'http://localhost:3001';
-// Real Mistral + Supabase credentials from accreditIQ-main/.env
-// MISTRAL_API_KEY: DSxy0LbakLsXDPPuEf6cS8JZJXk2eQ8F
-// SUPABASE_URL: https://gogcmcfcjzlwexzjiisn.supabase.co
+import { API_BASE } from '@/config/api';
+
+const CHATBOT_URL = API_BASE;
 
 const TYPE_CFG = {
   readiness: { label: 'Readiness',  Icon: ChartBarIcon, color: 'var(--accent)',   bg: 'var(--accent-lt)' },

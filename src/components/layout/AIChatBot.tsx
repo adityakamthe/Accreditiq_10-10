@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import Vapi from '@vapi-ai/web';
+import { API_BASE } from '@/config/api';
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -9,7 +10,7 @@ interface ChatMessage {
 }
 interface AttachedFile { name: string; type: string; size: number; content: string }
 
-const CHATBOT_URL      = 'http://localhost:3001';
+const CHATBOT_URL      = API_BASE;
 const VAPI_PUBLIC_KEY  = '7e47046c-0277-493e-bdb2-246f9203fbbf';
 const VAPI_ASSISTANT_ID = '92afbe2a-2a68-4540-902a-47955e298229';
 
@@ -103,7 +104,7 @@ function WakePopup({
     // Otherwise answer via AI
     setReply('Let me check that for you…');
     try {
-      const res = await fetch('http://localhost:3001/api/chat', {
+      const res = await fetch(`${API_BASE}/api/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: text, history: [] }),

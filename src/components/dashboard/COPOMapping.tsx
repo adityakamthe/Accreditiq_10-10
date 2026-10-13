@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { API_BASE } from '@/config/api';
 
 const POs = ['PO1', 'PO2', 'PO3', 'PO4', 'PO5', 'PO6', 'PO7', 'PO8', 'PO9', 'PO10', 'PO11', 'PO12'];
 
@@ -60,7 +61,7 @@ export default function COPOMapping() {
 
   // 1. Fetch programs and courses on mount
   useEffect(() => {
-    fetch('http://localhost:3001/api/academic/programs')
+    fetch(`${API_BASE}/api/academic/programs`)
       .then((r) => r.json())
       .then((res) => {
         if (res.success && res.data.length > 0) {
@@ -82,8 +83,8 @@ export default function COPOMapping() {
     setStatusMessage(null);
 
     Promise.all([
-      fetch(`http://localhost:3001/api/academic/courses/${selectedCourseId}`).then((r) => r.json()),
-      fetch(`http://localhost:3001/api/academic/courses/${selectedCourseId}/attainment`).then((r) => r.json()),
+      fetch(`${API_BASE}/api/academic/courses/${selectedCourseId}`).then((r) => r.json()),
+      fetch(`${API_BASE}/api/academic/courses/${selectedCourseId}/attainment`).then((r) => r.json()),
     ])
       .then(([courseRes, attRes]) => {
         if (courseRes.success) {
@@ -136,7 +137,7 @@ export default function COPOMapping() {
     setStatusMessage('Generating Bloom-grounded correlations using AI Gateway...');
 
     try {
-      const res = await fetch(`http://localhost:3001/api/academic/courses/${selectedCourseId}/generate-ai`, {
+      const res = await fetch(`${API_BASE}/api/academic/courses/${selectedCourseId}/generate-ai`, {
         method: 'POST',
       });
       const data = await res.json();
@@ -188,7 +189,7 @@ export default function COPOMapping() {
     });
 
     try {
-      const res = await fetch(`http://localhost:3001/api/academic/courses/${selectedCourseId}/matrix`, {
+      const res = await fetch(`${API_BASE}/api/academic/courses/${selectedCourseId}/matrix`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ updates, lock }),

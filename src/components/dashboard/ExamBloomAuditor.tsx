@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { SparklesIcon, CheckCircleIcon, WarningIcon } from '@/components/ui/Icon';
+import { API_BASE } from '@/config/api';
 
 interface QuestionBloom {
   qNumber: string;
@@ -29,7 +30,7 @@ export default function ExamBloomAuditor() {
 
   const runAudit = () => {
     setLoading(true);
-    fetch('http://localhost:3001/api/academic/audit-exam', {
+    fetch(`${API_BASE}/api/academic/audit-exam`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ courseCode, examTitle }),

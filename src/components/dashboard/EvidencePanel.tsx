@@ -3,6 +3,7 @@ import EvidenceHealthBar from './EvidenceHealthBar';
 import AIQueryBox from '@/components/ui/AIQueryBox';
 import { UploadIcon, DocumentIcon, LockIcon, SparklesIcon, CheckCircleIcon } from '@/components/ui/Icon';
 import RoleGate from '@/components/ui/RoleGate';
+import { API_BASE } from '@/config/api';
 
 interface EvidenceRecord {
   id: string;
@@ -28,8 +29,8 @@ export default function EvidencePanel() {
   const fetchFiles = () => {
     setLoading(true);
     const url = selectedCriterion === 'ALL'
-      ? 'http://localhost:3001/api/vault/files'
-      : `http://localhost:3001/api/vault/files?criterionId=${selectedCriterion}`;
+      ? `${API_BASE}/api/vault/files`
+      : `${API_BASE}/api/vault/files?criterionId=${selectedCriterion}`;
 
     fetch(url)
       .then((r) => r.json())
@@ -57,7 +58,7 @@ export default function EvidencePanel() {
     formData.append('criterionId', uploadCriterion);
 
     try {
-      const res = await fetch('http://localhost:3001/api/vault/upload', {
+      const res = await fetch(`${API_BASE}/api/vault/upload`, {
         method: 'POST',
         body: formData,
       });

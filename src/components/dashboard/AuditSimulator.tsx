@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { SparklesIcon, CheckCircleIcon, WarningIcon, DocumentIcon } from '@/components/ui/Icon';
+import { API_BASE } from '@/config/api';
 
 interface EvaluatorPersona {
   role: string;
@@ -52,7 +53,7 @@ export default function AuditSimulator() {
 
   const runSimulation = () => {
     setLoading(true);
-    fetch('http://localhost:3001/api/simulation/run')
+    fetch(`${API_BASE}/api/simulation/run`)
       .then((r) => r.json())
       .then((res) => {
         if (res.success) {

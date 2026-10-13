@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { API_BASE } from '@/config/api';
 
 interface IndexedDoc {
   id: string;
@@ -43,7 +44,7 @@ export default function DocumentSearchPage() {
 
   // Fetch live files from Backblaze B2 via server
   useEffect(() => {
-    fetch('http://localhost:3001/api/vault/files')
+    fetch(`${API_BASE}/api/vault/files`)
       .then(r => r.json())
       .then(data => {
         if (data.success && data.files && data.files.length > 0) {
@@ -80,7 +81,7 @@ export default function DocumentSearchPage() {
     formData.append('criterionId', selectedCriterion);
 
     try {
-      const res = await fetch('http://localhost:3001/api/vault/upload', {
+      const res = await fetch(`${API_BASE}/api/vault/upload`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('accreditiq_token') || ''}`,

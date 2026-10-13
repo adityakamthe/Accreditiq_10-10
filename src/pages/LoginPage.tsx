@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { setUser, setLoginError, clearLoginError, selectLoginError } from '@/store/authSlice';
+import { API_BASE } from '@/config/api';
 import './LoginPage.css';
 
 // ── Mic permission modal shown before login ───────────────────
@@ -97,7 +98,7 @@ export default function LoginPage({ onBack }: { onBack?: () => void } = {}) {
 
     try {
       // Real backend authentication
-      const res = await fetch('http://localhost:3001/api/auth/login', {
+      const res = await fetch(`${API_BASE}/api/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: email.trim(), password }),

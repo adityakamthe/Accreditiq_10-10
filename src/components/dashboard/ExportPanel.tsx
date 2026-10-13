@@ -1,5 +1,6 @@
 import { DownloadIcon, DocumentIcon, AuditIcon, SparklesIcon } from '@/components/ui/Icon';
 import AIQueryBox from '@/components/ui/AIQueryBox';
+import { API_BASE } from '@/config/api';
 
 const EXPORTS = [
   { id: 'sar_full',   label: 'Full SAR Report',        desc: 'Complete Self-Assessment Report — all criteria, evidence, marks', format: 'PDF',  icon: DocumentIcon, primary: true },
@@ -46,7 +47,7 @@ export default function ExportPanel() {
               <button onClick={async () => {
                 if (exp.id === 'sar_full') {
                   try {
-                    const res = await fetch('http://localhost:3001/api/export-pdf', {
+                    const res = await fetch(`${API_BASE}/api/export-pdf`, {
                       method: 'POST',
                       headers: { 'Content-Type': 'application/json' },
                       body: JSON.stringify({ generated: {}, scores: {}, userData: {}, criteria: [] }),

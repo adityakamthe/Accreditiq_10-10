@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useCriteria } from '@/hooks/useDashboardData';
+import { API_BASE } from '@/config/api';
 
 function barColor(pct: number, status: string) {
   if (status === 'Complete') return '#2563EB';
@@ -30,7 +31,7 @@ export default function ReportsPage() {
   const handleExportPdf = async () => {
     setExporting(true);
     try {
-      const res = await fetch('http://localhost:3001/api/export-pdf', {
+      const res = await fetch(`${API_BASE}/api/export-pdf`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

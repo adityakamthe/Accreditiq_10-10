@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { API_BASE } from '@/config/api';
 
 interface CalculationResult {
   value: number;
@@ -67,7 +68,7 @@ export default function CalculationTraceModal({
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`http://localhost:3001/api/calculator/${type}`, {
+      const res = await fetch(`${API_BASE}/api/calculator/${type}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),

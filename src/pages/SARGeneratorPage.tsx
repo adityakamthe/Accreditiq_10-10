@@ -1,8 +1,9 @@
 import { useState, useRef } from 'react';
 import { CRITERIA_DATA, TOTAL_MARKS } from '@/data/sarCriteriaData';
 import type { Criterion, SubCriterion } from '@/data/sarCriteriaData';
+import { API_BASE } from '@/config/api';
 
-const CHATBOT_URL = 'http://localhost:3001';
+const CHATBOT_URL = API_BASE;
 
 // ── Simple markdown renderer ──────────────────────────────────
 function md(text: string) {
@@ -300,7 +301,7 @@ Output in Markdown.`;
                     subCriteria: c.subCriteria.map(sc => ({ id: sc.id, name: sc.name, marks: sc.marks })),
                   })),
                 };
-                const res = await fetch('http://localhost:3001/api/export-pdf', {
+                const res = await fetch(`${API_BASE}/api/export-pdf`, {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify(body),
