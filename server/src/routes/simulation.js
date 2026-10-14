@@ -47,7 +47,7 @@ router.get('/run', async (req, res) => {
 
       // Assign Evaluator Assignment per NBA Protocol
       let assignedEvaluator = 'Program Evaluator 1';
-      if (['C1', 'C8', 'C9'].includes(c.id)) {
+      if (['C1', 'C8', 'C9', 'C10'].includes(c.id)) {
         assignedEvaluator = 'Visiting Team Chairperson';
       } else if (['C5', 'C6', 'C7'].includes(c.id)) {
         assignedEvaluator = 'Program Evaluator 2';
@@ -126,6 +126,15 @@ router.get('/run', async (req, res) => {
           ],
           vulnerability: 'Counseling registers in Semester 4 show incomplete student follow-up signatures.',
           recommendation: 'Audit all mentor files and maintain verified student grievance closure reports.'
+        },
+        C10: {
+          questions: [
+            'Inspect audited financial balance sheets and income-expenditure statements for the last 3 financial years.',
+            'Verify budget allocation versus actual operational and developmental utilization for the department.',
+            'Show digital library utilization logs, IEEE/Springer e-journal subscription renewals, and campus internet bandwidth agreements.'
+          ],
+          vulnerability: 'Budget utilization variance between allocated and spent in non-salary recurring heads exceeds 18%.',
+          recommendation: 'Produce certified auditor reconciliation statements and Governing Body meeting approval minutes.'
         }
       }[c.id] || {
         questions: ['Verify documentary evidence.'],
