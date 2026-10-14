@@ -2,8 +2,8 @@
 ## Master Technical Specification & Project Knowledge Base
 **Framework:** National Board of Accreditation (NBA) GAPC V4.0 (Graduate Attributes & Professional Competencies) · Tier-II Undergraduate Engineering Programs  
 **Benchmark Program:** Bachelor of Engineering (B.E. Electrical Engineering & Electronics and Telecommunication Engineering — E&TC)  
-**Partner Institution:** TSSM's Bhivarabai Sawant College of Engineering and Research (BSCOER), Narhe, Pune (Affiliated to Savitribai Phule Pune University — SPPU, NAAC A+)  
-**Version:** 2.0.0 Enterprise Master Edition (October 2026)  
+**Partner Institutions:** TSSM's Bhivarabai Sawant College of Engineering and Research (BSCOER), Narhe, Pune · JSPM Imperial College of Engineering (ICOER), Wagholi · JSPM Rajarshi Shahu College of Engineering (RSCOE), Tathawade (Affiliated to Savitribai Phule Pune University — SPPU, NAAC A+)  
+**Version:** 2.4.0 Enterprise Master Edition (October 2026)  
 **Total Accreditation Score:** 1,000 Marks  
 
 ---
@@ -11,31 +11,35 @@
 ## Table of Contents
 1. [Executive Summary & Architectural Philosophy](#1-executive-summary--architectural-philosophy)
 2. [Problem Statement & Higher Education Accreditation Landscape](#2-problem-statement--higher-education-accreditation-landscape)
-3. [NBA Accreditation & GAPC V4.0 Framework (1,000 Marks)](#3-nba-accreditation--gapc-v40-framework-1000-marks)
-4. [Exhaustive 1,000-Mark Criteria Breakdown (Part A, C1–C9, Part D)](#4-exhaustive-1000-mark-criteria-breakdown-part-a-c1c9-part-d)
-5. [End-to-End Enterprise System Architecture](#5-end-to-end-enterprise-system-architecture)
-6. [5-Domain Distributed Database Architecture (Neon Serverless PostgreSQL)](#6-5-domain-distributed-database-architecture-neon-serverless-postgresql)
-7. [Cryptographic Security, Authentication & DPDP Act Compliance](#7-cryptographic-security-authentication--dpdp-act-compliance)
-8. [Multi-Pool Enterprise AI Gateway (6 Key Pools & Task Routing)](#8-multi-pool-enterprise-ai-gateway-6-key-pools--task-routing)
-9. [The 11 Deterministic NBA GAPC V4.0 Mathematical Calculators](#9-the-11-deterministic-nba-gapc-v40-mathematical-calculators)
-10. [Calculation Trace Engine & Mathematical Transparency Modal](#10-calculation-trace-engine--mathematical-transparency-modal)
-11. [Natural Language Inference (NLI) Claim Verification Engine](#11-natural-language-inference-nli-claim-verification-engine)
-12. [Bloom's Taxonomy Cognitive Balance Exam Paper Auditor](#12-blooms-taxonomy-cognitive-balance-exam-paper-auditor)
-13. [Event Evidence Gate EVD-07 (Pre-Audit Evidence Capture)](#13-event-evidence-gate-evd-07-pre-audit-evidence-capture)
-14. [5-Tier Institutional Approval Workflow & State Machine](#14-5-tier-institutional-approval-workflow--state-machine)
-15. [Visiting Committee Audit Simulator & Readiness Engine](#15-visiting-committee-audit-simulator--readiness-engine)
-16. [Evidence Vault, Object Storage & Hybrid RRF Vector Search](#16-evidence-vault-object-storage--hybrid-rrf-vector-search)
-17. [Automated CO-PO Mapping Studio & Attainment Engine](#17-automated-co-po-mapping-studio--attainment-engine)
-18. [Voice Assistant & Multimodal Engine ("Hey AccreditIQ")](#18-voice-assistant--multimodal-engine-hey-accreditiq)
-19. [Flagship SAR Report Generator & Puppeteer PDF Export](#19-flagship-sar-report-generator--puppeteer-pdf-export)
-20. [Complete Feature Inventory & Frontend Modules](#20-complete-feature-inventory--frontend-modules)
-21. [Exhaustive REST, SSE & Multipart API Specification](#21-exhaustive-rest-sse--multipart-api-specification)
-22. [Frontend Architecture, Navigation Flow & State Management](#22-frontend-architecture-navigation-flow--state-management)
-23. [Frontend Design System, Typography & Theming Tokens](#23-frontend-design-system-typography--theming-tokens)
-24. [Complete TypeScript Type System Reference](#24-complete-typescript-type-system-reference)
-25. [Public Assets, Demonstration Fixtures & Mock Datasets](#25-public-assets-demonstration-fixtures--mock-datasets)
-26. [Installation, Environment Variables & Production Deployment](#26-installation-environment-variables--production-deployment)
-27. [Complete Project Directory & File Tree Reference](#27-complete-project-directory--file-tree-reference)
+3. [Institutional Context, Benchmark Programs & Academic Leadership](#3-institutional-context-benchmark-programs--academic-leadership)
+4. [NBA Accreditation & GAPC V4.0 Framework (1,000 Marks)](#4-nba-accreditation--gapc-v40-framework-1000-marks)
+5. [Exhaustive 1,000-Mark Criteria Breakdown (Part A, C1–C9, Part D)](#5-exhaustive-1000-mark-criteria-breakdown-part-a-c1c9-part-d)
+6. [End-to-End Enterprise System Architecture](#6-end-to-end-enterprise-system-architecture)
+7. [5-Domain Distributed Database Architecture (Neon Serverless PostgreSQL)](#7-5-domain-distributed-database-architecture-neon-serverless-postgresql)
+8. [Cryptographic Security, Ed25519 Auth, TOTP MFA & DPDP Act Compliance](#8-cryptographic-security-ed25519-auth-totp-mfa--dpdp-act-compliance)
+9. [Multi-Institution Org Hierarchy, Node Scoping & Scope Selection](#9-multi-institution-org-hierarchy-node-scoping--scope-selection)
+10. [Executive Leadership Dashboard & Portfolio Intelligence (Director & Principal)](#10-executive-leadership-dashboard--portfolio-intelligence-director--principal)
+11. [AccreditIQ Connect (Real-Time WebSockets, Collaboration & LiveKit Calling)](#11-accreditiq-connect-real-time-websockets-collaboration--livekit-calling)
+12. [Multi-Pool Enterprise AI Gateway (6 Key Pools & Task Routing)](#12-multi-pool-enterprise-ai-gateway-6-key-pools--task-routing)
+13. [The 11 Deterministic NBA GAPC V4.0 Mathematical Calculators](#13-the-11-deterministic-nba-gapc-v40-mathematical-calculators)
+14. [Calculation Trace Engine & Mathematical Transparency Modal](#14-calculation-trace-engine--mathematical-transparency-modal)
+15. [Natural Language Inference (NLI) Claim Verification Engine](#15-natural-language-inference-nli-claim-verification-engine)
+16. [Bloom's Taxonomy Cognitive Balance Exam Paper Auditor](#16-blooms-taxonomy-cognitive-balance-exam-paper-auditor)
+17. [Event Evidence Gate EVD-07 (Pre-Audit Evidence Capture)](#17-event-evidence-gate-evd-07-pre-audit-evidence-capture)
+18. [5-Tier Institutional Approval Workflow & State Machine](#18-5-tier-institutional-approval-workflow--state-machine)
+19. [Visiting Committee Audit Simulator & Readiness Engine](#19-visiting-committee-audit-simulator--readiness-engine)
+20. [Evidence Vault, Object Storage & Hybrid RRF Vector Search](#20-evidence-vault-object-storage--hybrid-rrf-vector-search)
+21. [Automated CO-PO Mapping Studio & Attainment Engine](#21-automated-co-po-mapping-studio--attainment-engine)
+22. [Voice Assistant & Multimodal Engine ("Hey AccreditIQ")](#22-voice-assistant--multimodal-engine-hey-accreditiq)
+23. [Flagship SAR Report Generator & Puppeteer PDF Export](#23-flagship-sar-report-generator--puppeteer-pdf-export)
+24. [Complete Feature Inventory & Frontend Component Catalog](#24-complete-feature-inventory--frontend-component-catalog)
+25. [Exhaustive REST, WebSocket, SSE & Multipart API Specification](#25-exhaustive-rest-websocket-sse--multipart-api-specification)
+26. [Frontend Architecture, Navigation Flow & State Management](#26-frontend-architecture-navigation-flow--state-management)
+27. [Frontend Design System, Typography & Theming Tokens](#27-frontend-design-system-typography--theming-tokens)
+28. [Complete TypeScript Type System Reference](#28-complete-typescript-type-system-reference)
+29. [Public Assets, Demonstration Fixtures & Seed Credentials](#29-public-assets-demonstration-fixtures--seed-credentials)
+30. [Installation, Environment Variables & Production Deployment](#30-installation-environment-variables--production-deployment)
+31. [Complete Project Directory & File Tree Reference](#31-complete-project-directory--file-tree-reference)
 
 ---
 
@@ -44,21 +48,17 @@
 **AccreditIQ** is an enterprise-grade AI-native accreditation intelligence platform purpose-built for engineering colleges preparing for **National Board of Accreditation (NBA)** audits under the revised **GAPC V4.0 (January 2025/2026)** standard.
 
 ### 1.1 The Core Mission
-> *"Transform NBA Self-Assessment Report (SAR) preparation from a 6-month manual ordeal into a streamlined 6-week automated workflow, eliminating evidence fragmentation, enforcing zero hallucination through deterministic mathematics and NLI claim verification, and empowering academic leaders with a 24/7 AI evaluator copilot."*
+> *"Transform NBA Self-Assessment Report (SAR) preparation from a 6-month manual ordeal into a streamlined 6-week automated workflow, eliminating evidence fragmentation, enforcing zero hallucination through deterministic mathematics and NLI claim verification, empowering multi-college executive leadership with real-time portfolio oversight, and connecting faculty and administrators through a unified real-time collaborative fabric."*
 
-### 1.2 Core Architectural Principles
-1. **"Math is Code, Language is Model"**:
+### 1.2 The Four Foundational Pillars
+1. **"Math is Code, Language is Model" (Zero Hallucination Mathematics)**:
    - Numerical scores (SFR, FQI, Cadre Ratio, API, Placement Index, CO-PO Attainment) are computed strictly by deterministic, unit-tested JavaScript algorithms. LLMs are never permitted to guess, extrapolate, or hallucinate mathematical scores.
-2. **Zero-Hallucination Natural Language Inference (NLI)**:
-   - Institutional claims inside SAR narratives are extracted and cross-checked against premise evidence documents stored in the object vault using Groq G3 high-speed NLI models (`ENTAILMENT`, `CONTRADICTION`, `NEUTRAL`).
-3. **5-Domain Microservice Database Segregation**:
-   - Rather than a monolithic database, the system partitions state across 5 specialized Neon serverless PostgreSQL instances: Core, Evidence, Academic, AI Runs, and Operations.
-4. **Strict Evidence Gate Enforcement**:
-   - Institutional events and criteria cannot be marked complete without cryptographically verifiable, multi-point physical proof attachments (Attendance sheets, Geotagged lab photos, Activity reports).
-5. **Multi-Key AI Gateway with Automatic Provider Failover**:
-   - Abstract task execution routes requests across 6 dedicated API key pools across Mistral AI and Groq Cloud, ensuring high uptime and zero user disruption during rate limits.
-6. **DPDP Act (India 2023) Compliant Envelope Encryption**:
-   - All student-identifiable examination marks and enrollment records are encrypted at rest using AES-256-GCM authenticated envelope encryption.
+2. **Zero-Trust Identity, DPDP Act Compliance & Envelope Encryption**:
+   - Asymmetric Ed25519 JWT tokens, rotating refresh token families, mandatory TOTP MFA for executive roles, and AES-256-GCM envelope encryption protecting student-identifiable marks and PII at rest.
+3. **Executive Leadership & Multi-Tier Portfolio Intelligence**:
+   - Hierarchical organizational modeling (`org_nodes`: Group $\rightarrow$ Colleges $\rightarrow$ Departments $\rightarrow$ Cycles) with server-enforced node scoping. Directors monitor group-wide institutional readiness; Principals govern college-wide metrics; Coordinators manage departmental SARs.
+4. **AccreditIQ Connect (Real-Time Collaborative Fabric)**:
+   - High-throughput WebSocket engine (`/ws/connect`), LiveKit audio/video calling and screen-sharing, broadcast announcements with read/acknowledgment tracking, contextual request cards, and compliance retention policies.
 
 ---
 
@@ -76,10 +76,41 @@ In India, NBA accreditation under the Washington Accord is mandatory for:
 2. **Hundreds of Faculty Labor Hours**: Faculty spend 200–400 hours manually copying exam marks into spreadsheets to compute Course Outcome attainment, leaving little time for classroom pedagogy and research.
 3. **Complex Multi-Year Mathematical Formulations**: Calculations like 3-year Student-Faculty Ratio (SFR), Faculty Qualification Index (FQI), Cadre Ratio (1:2:6), Enrolment Ratio, and Placement Indices have rigid calculation nuances that result in frequent arithmetic discrepancies.
 4. **GAPC V4.0 Paradigm Shift**: The V4.0 guidelines significantly elevated continuous improvement tracking, mandate Bloom's Revised Taxonomy cognitive balance audits on question papers ($\ge 60\%$ HOTS), and prioritize UN Sustainable Development Goals (SDGs).
+5. **Organizational Silos**: Accreditation coordinators struggle to communicate with criteria owners, track action items, or obtain leadership sign-offs, resorting to fragmented WhatsApp chats and unrecorded phone calls.
 
 ---
 
-## 3. NBA Accreditation & GAPC V4.0 Framework (1,000 Marks)
+## 3. Institutional Context, Benchmark Programs & Academic Leadership
+
+AccreditIQ is calibrated with real-world data from the **JSPM & TSSM Educational Group** in Pune, Maharashtra:
+
+### 3.1 Partner Institutions
+- **Primary Benchmark College**: TSSM's Bhivarabai Sawant College of Engineering and Research (BSCOER), Narhe, Pune (Affiliated to SPPU, NAAC A+ accredited, AICTE approved, DTE Code: 6315).
+- **Secondary College**: JSPM's Imperial College of Engineering and Research (ICOER), Wagholi, Pune.
+- **Tertiary College**: JSPM's Rajarshi Shahu College of Engineering (RSCOE), Tathawade, Pune.
+
+### 3.2 Accredited Benchmark Departments
+- **Department of Electrical Engineering (EE)**:
+  - Undergraduate B.E. Program (60 Sanctioned Seats)
+  - 18 Regular Faculty Members, 4 Ph.D. holders, 14 M.Tech/M.E. holders
+  - Average Student-Faculty Ratio: 14.8:1
+  - Previous NBA Accreditation Cycle: 712 / 1000 Marks (3-Year Tier)
+- **Department of Electronics & Telecommunication Engineering (E&TC)**:
+  - Undergraduate B.E. Program (60 Sanctioned Seats)
+  - 20 Regular Faculty Members, 5 Ph.D. holders, 15 M.Tech/M.E. holders
+  - Average Student-Faculty Ratio: 14.2:1
+
+### 3.3 Institutional Leadership & Key Personas
+- **Executive Director**: Executive oversight across all JSPM/TSSM group campuses.
+- **Principal (Dr. G.A. Hinge)**: Head of Institution at BSCOER, final statutory authority for SAR submission.
+- **Institutional NBA Coordinator (Prof. Hasarmuni)**: Coordinates all criteria owners, schedules audits, monitors readiness.
+- **HOD Electrical Engineering (Prof. Kanade)**: Departmental custodian for Criteria C1 through C8.
+- **HOD E&TC Engineering (Prof. Shinde)**: Departmental custodian for E&TC SAR preparation.
+- **Criterion Owners / Faculty**: Assigned to specific criteria (e.g., Prof. Jadhav for C3 Assessment, Prof. Kulkarni for C5 Faculty).
+
+---
+
+## 4. NBA Accreditation & GAPC V4.0 Framework (1,000 Marks)
 
 AccreditIQ is calibrated to the official **Tier-II Undergraduate Engineering Programs** format:
 - **Part A**: Institutional Information (Mandatory Prerequisites)
@@ -106,12 +137,10 @@ AccreditIQ is calibrated to the official **Tier-II Undergraduate Engineering Pro
 
 ---
 
-## 4. Exhaustive 1,000-Mark Criteria Breakdown (Part A, C1–C9, Part D)
-
-Every sub-criterion, mark distribution, required documentation, official table numbering, and evaluation formula is formally modeled in AccreditIQ:
+## 5. Exhaustive 1,000-Mark Criteria Breakdown (Part A, C1–C9, Part D)
 
 ### PART A: Institutional Information (Prerequisites)
-- **A1. Institutional Information**: Name, address, year of establishment (2010), AICTE approval letters, affiliating university (Savitribai Phule Pune University — SPPU).
+- **A1. Institutional Information**: Name, address, year of establishment (2010), AICTE approval letters, affiliating university (SPPU).
 - **A2. Program Information**: B.E. Electrical Engineering & Electronics & Telecommunication Engineering (E&TC), sanctioned intake (60 seats each), duration (4 years / 8 semesters).
 - **A3. Accreditation History**: Prior SAR submissions, previous validity scores (712/1000 in 2019).
 - **A4. Key Administrative Leadership**: Principal (Dr. G.A. Hinge), HOD Electrical (Kanade Sir), HOD E&TC (Shinde Sir), NBA Coordinator (Hasarmuni Sir).
@@ -238,7 +267,7 @@ Mandatory digital legal declaration stating:
 
 ---
 
-## 5. End-to-End Enterprise System Architecture
+## 6. End-to-End Enterprise System Architecture
 
 AccreditIQ uses a modern, cloud-native, multi-tier decoupled architecture designed for high throughput, sub-second query latency, and zero data leakage:
 
@@ -246,900 +275,823 @@ AccreditIQ uses a modern, cloud-native, multi-tier decoupled architecture design
 ┌─────────────────────────────────────────────────────────────────────────────────┐
 │                        FRONTEND CLIENT TIER (React 18)                          │
 │   Vite · TypeScript · Vanilla CSS Tokens · Redux Toolkit · React Query · Vapi   │
+│   LiveKit Audio/Video SDK · WebSocket Realtime Client · TanStack Virtual        │
 └────────────────────────────────────────┬────────────────────────────────────────┘
-                                         │ HTTPS / REST / SSE / WebRTC
+                                         │ HTTPS / REST / WebSockets / WebRTC
                                          ▼
 ┌─────────────────────────────────────────────────────────────────────────────────┐
-│                       EXPRESS.JS ENTERPRISE API GATEWAY                         │
-│   Ed25519 Auth · AES-256-GCM Envelope Crypto · Puppeteer PDF · Multer · B2      │
-├────────────────────┬───────────────────┬───────────────────┬────────────────────┤
-│ 11 NBA Calculators │ NLI Claim Verifier│ Exam Bloom Auditor│ EVD-07 EvidenceGate│
-└─────────┬──────────┴─────────┬─────────┴─────────┬─────────┴──────────┬─────────┘
-          │                    │                   │                    │
-          ▼                    ▼                   ▼                    ▼
-┌──────────────────┐ ┌───────────────────┐ ┌───────────────────┐ ┌───────────────────┐
-│ MULTI-POOL AI    │ │ 5 NEON POSTGRES   │ │ BACKBLAZE B2      │ │ VAPI AUDIO WEBRTC │
-│ GATEWAY (6 POOLS)│ │ MICRO-DATABASES   │ │ OBJECT VAULT      │ │ VOICE ASSISTANT   │
-│ Mistral M1, M2,M3│ │ aiq_core, evidence│ │ Encrypted PDFs,   │ │ Real-time spoken  │
-│ Groq G1, G2, G3  │ │ academic, ai, ops │ │ SHA-256 Hashes    │ │ peer audit defense│
-└──────────────────┘ └───────────────────┘ └───────────────────┘ └───────────────────┘
+│                         NODE.JS EXPRESS 4 API GATEWAY                           │
+│     PORT 3001 · Ed25519 JWT Auth · Node Scoping · WS Server (/ws/connect)       │
+│     Zod Validation · CORS · Multer Uploads · In-Memory Snapshot Cache (30s)     │
+└────────┬───────────────────────────────┬───────────────────────────────┬────────┘
+         │                               │                               │
+         ▼                               ▼                               ▼
+┌──────────────────┐           ┌──────────────────┐           ┌──────────────────┐
+│   MIGRATED 5-DB  │           │   6-POOL MULTI   │           │   OBJECT VAULT   │
+│   NEON POSTGRES  │           │    AI GATEWAY    │           │   STORAGE & RAG  │
+├──────────────────┤           ├──────────────────┤           ├──────────────────┤
+│ 1. aiq_core      │           │ Mistral Key Pool │           │ Backblaze B2 /   │
+│ 2. aiq_evidence  │           │  - Key M1 (Bulk) │           │ AWS S3 Mumbai    │
+│ 3. aiq_academic  │           │  - Key M2 (SAR)  │           │ pgvector 1024-dim│
+│ 4. aiq_ai        │           │  - Key M3 (Res)  │           │ Hybrid RRF Rank  │
+│ 5. aiq_ops       │           │ Groq Key Pool    │           │ Full-Text Search │
+│                  │           │  - Key G1 (Voice)│           │                  │
+│                  │           │  - Key G2 (Exec) │           │                  │
+│                  │           │  - Key G3 (NLI)  │           │                  │
+└──────────────────┘           └──────────────────┘           └──────────────────┘
 ```
 
 ---
 
-## 6. 5-Domain Distributed Database Architecture (Neon Serverless PostgreSQL)
+## 7. 5-Domain Distributed Database Architecture (Neon Serverless PostgreSQL)
 
-AccreditIQ abandons monolithic database coupling in favor of **5 segregated domain databases** hosted on Neon Serverless PostgreSQL (`server/src/db/migrateDomains.js`):
+AccreditIQ breaks database state into five distinct physical databases on Neon Serverless PostgreSQL to ensure strict separation of concerns, isolation of sensitive student records, and independent auto-scaling:
+
+### 7.1 Database 1: `aiq_core` (Tenancy, Identity, Scopes & Realtime Connect)
+- **`tenants`**: Multi-tenant institutional organizations (e.g., TSSM Group).
+- **`org_nodes`**: Hierarchical institutional tree nodes (`type`: `group`, `college`, `department`) with branding, codes, parent links.
+- **`departments`**: Academic engineering departments (e.g., Electrical, E&TC).
+- **`users`**: User records with `login_id`, `email`, `password_hash` (PBKDF2-SHA512), `role`, `tenant_id`, `department_id`, `mfa_enabled`, `mfa_secret`, `must_change_password`, `failed_login_attempts`, `locked_until`.
+- **`sar_cycles`**: Active accreditation cycle tracking academic year and submission deadlines.
+- **`criteria`**: Static catalog of C1–C9 criteria definitions and maximum marks.
+- **`criterion_responses`**: Departmental SAR narratives, scored marks, word counts, and completion percentages.
+- **`sar_approvals`**: 5-tier audit approval records with reviewer comments.
+- **`tasks`**: Departmental task assignments with priority and due dates.
+- **`readiness_snapshots`**: Daily/event snapshots of aggregate readiness score, estimated mark bounds, per-criterion marks, and KPIs.
+- **`change_events`**: Normalized audit change feed capturing entity deltas and actor IDs.
+- **`user_view_state`**: User active scope and last-seen timestamps.
+- **`dept_targets`**: Leadership-defined performance milestones and target dates.
+- **`alert_rules` & `alerts`**: Configurable compliance and readiness risk alert triggers.
+- **`conversations`**: Connect communication channels (`dm`, `dept_channel`, `criterion_channel`, `announcement`).
+- **`conversation_members`**: Channel membership, unread sequence pointers, notification preferences (`all`, `mentions`, `mute`).
+- **`messages`**: Real-time messages with monotonic sequence numbers (`seq`), idempotency keys (`client_msg_id`), mentions, attachments, and full-text search tsvector.
+- **`message_reactions`, `message_pins`, `saved_messages`**: Interactive message enhancements.
+- **`announcements` & `announcement_acknowledgements`**: Broadcast leadership messages with explicit read and acknowledgment tracking.
+- **`request_cards`**: Structured status checks, evidence requests, task requests, and approval cards.
+- **`polls` & `poll_votes`**: Real-time team polling.
+- **`calls` & `call_participants`**: LiveKit audio/video session records, room names, and meeting minutes.
+- **`notification_preferences` & `push_subscriptions`**: Web Push and email notification settings.
+- **`retention_policies`**: Compliance data retention and legal hold management.
+
+### 7.2 Database 2: `aiq_evidence` (Document Vault & Vector Search)
+- **`evidence_files`**: Uploaded evidence file records, MIME types, file size, SHA-256 hashes, Backblaze B2 URLs.
+- **`evidence_links`**: Many-to-many associations linking files to specific criteria, sub-criteria, page numbers, and bounding-box region anchors.
+- **`knowledge_chunks`**: Document text chunks with 1024-dimensional dense vector embeddings (`vector(1024)`) and PostgreSQL `tsvector` generated columns for hybrid Reciprocal Rank Fusion (RRF) search.
+
+### 7.3 Database 3: `aiq_academic` (Curriculum, Attainment & Encrypted Assessments)
+- **`programs`**: Degree programs (e.g., B.E. Electrical Engineering).
+- **`courses`**: Semester-wise course catalog with SPPU syllabus PDF links.
+- **`course_outcomes`**: 6 Course Outcomes per course mapped to Bloom's Revised Taxonomy levels.
+- **`articulation_matrix`**: The $6 \times 12$ CO-PO and CO-PSO mapping correlation matrix (Levels 0–3) with natural language justifications.
+- **`student_assessments`**: Student examination scores with `encrypted_student_pii` encrypted at rest using AES-256-GCM.
+
+### 7.4 Database 4: `aiq_ai` (Trust Registry, Model Telemetry & NLI Claims)
+- **`ai_runs`**: Cryptographic trust records tracking every model invocation, prompt hash, provider, key pool, model name, token usage, and latency.
+- **`claim_verifications`**: Natural Language Inference (NLI) verification verdicts (`ENTAILMENT`, `CONTRADICTION`, `NEUTRAL`) and confidence scores.
+- **`prompt_versions`**: Versioned system prompt registry ensuring reproducibility.
+
+### 7.5 Database 5: `aiq_ops` (Activity Log, Outbox Relay & Rate Limiting)
+- **`outbox`**: Transactional outbox relay queue for asynchronous event publishing.
+- **`activity_log`**: SHA-256 hash-chained immutable audit log where each event incorporates the previous event's hash (`curr_hash = SHA256(prev_hash + actor_id + action + timestamp)`).
+- **`rate_limits`**: Token-bucket rate limiter tracking client token allocations.
+- **`login_events`**: Audit tracking of all authentication attempts, client IP addresses, user agents, and lockout events.
+
+---
+
+## 8. Cryptographic Security, Ed25519 Auth, TOTP MFA & DPDP Act Compliance
+
+### 8.1 Asymmetric Ed25519 Token Architecture
+- **Access Tokens**: Short-lived (15 minutes), signed using asymmetric Ed25519 private keys. Payload includes `userId`, `tenantId`, `role`, `capabilities`, and resolved `scope`.
+- **Refresh Tokens**: Cryptographically random 64-character tokens stored as SHA-256 hashes in `aiq_core`. Employs family rotation: if an old refresh token is reused, all tokens in the family are instantly revoked.
+- **WebSocket Ticket Handshake**: 60-second single-use tickets (`/api/connect/ticket`) allow browser clients to authenticate WebSocket upgrades without transmitting long-lived JWTs in WebSocket query strings.
+
+### 8.2 Mandated TOTP Multi-Factor Authentication
+- Multi-factor authentication is strictly enforced for administrative and executive roles:
+  - `director`, `principal`, `coordinator`, `platform_admin`.
+- Generates RFC 6238 compliant TOTP secrets via standard authenticator apps (Google Authenticator, Microsoft Authenticator).
+- Unregistered users in mandated roles are automatically redirected to `/first-login` to establish MFA before gaining dashboard access.
+
+### 8.3 First-Login Forced Password Reset Flow
+- Default seeded or administrative accounts possess a `must_change_password` flag.
+- Login issuance returns a temporary token (`tempToken`) valid only for the `/api/auth/first-login-change-password` endpoint.
+- Enforces strict password complexity (min 8 characters, uppercase, lowercase, numbers, special symbols) before full access tokens are issued.
+
+### 8.4 Automated Account Lockout Defense
+- Tracks consecutive failed attempts in `aiq_core.users.failed_login_attempts`.
+- Reaching 5 consecutive failed attempts sets `locked_until = NOW() + 15 minutes`.
+- Returns HTTP 423 Locked with minutes remaining. Timing-safe password comparisons prevent side-channel timing attacks.
+
+### 8.5 DPDP Act (India 2023) Compliant Envelope Encryption
+- Student examination records and PII are protected using envelope encryption:
+  - A 256-bit Data Encryption Key (DEK) encrypts the raw record using AES-256-GCM with a unique 96-bit initialization vector (IV) and 128-bit authentication tag.
+  - The ciphertext is stored in format `iv:authTag:ciphertext`. No plaintext student marks reside in database backups.
+
+---
+
+## 9. Multi-Institution Org Hierarchy, Node Scoping & Scope Selection
+
+AccreditIQ models complex multi-campus educational trusts (like TSSM & JSPM) through the `org_nodes` table:
 
 ```
-                   ┌──────────────────────────────────────────────┐
-                   │        AccreditIQ DB Connection Pool         │
-                   │           (server/src/db/pool.js)            │
-                   └──────────────────────┬───────────────────────┘
-          ┌─────────────────┬─────────────┼─────────────┬─────────────────┐
-          ▼                 ▼             ▼             ▼                 ▼
-   ┌─────────────┐   ┌─────────────┐┌───────────┐ ┌───────────┐    ┌─────────────┐
-   │  aiq_core   │   │aiq_evidence ││aiq_acad   │ │  aiq_ai   │    │   aiq_ops   │
-   │Tenants,Users│   │Vault, Hashes││Courses,   │ │Trust Runs,│    │Outbox Relay,│
-   │SAR Cycles,  │   │pgvector     ││CO-PO, DAB,│ │NLI Claims,│    │Immutable    │
-   │Approvals    │   │tsvector     ││AES PII    │ │Prompts    │    │Hash Chain   │
-   └─────────────┘   └─────────────┘└───────────┘ └───────────┘    └─────────────┘
+                          ┌──────────────────────────┐
+                          │   JSPM / TSSM Group      │
+                          │   (type: 'group')        │
+                          └────────────┬─────────────┘
+                                       │
+                ┌──────────────────────┴──────────────────────┐
+                ▼                                             ▼
+     ┌────────────────────────┐                    ┌────────────────────────┐
+     │   TSSM BSCOER Narhe    │                    │   JSPM ICOER Wagholi   │
+     │   (type: 'college')    │                    │   (type: 'college')    │
+     └──────────┬─────────────┘                    └──────────┬─────────────┘
+                │                                             │
+      ┌─────────┴─────────┐                         ┌─────────┴─────────┐
+      ▼                   ▼                         ▼                   ▼
+┌───────────┐       ┌───────────┐             ┌───────────┐       ┌───────────┐
+│ Dept: EE  │       │ Dept: ETC │             │ Dept: EE  │       │ Dept: COMP│
+│ (dept)    │       │ (dept)    │             │ (dept)    │       │ (dept)    │
+└───────────┘       └───────────┘             └───────────┘       └───────────┘
 ```
 
-### 6.1 Database 1: `aiq_core` (Tenancy, Access, Approvals & Tasks)
-- **`tenants`**: Multi-institution tenancy (`id`, `name`, `code`, `established_year`).
-- **`departments`**: Academic units (`id`, `tenant_id`, `name`, `code: EE / ENTC`).
-- **`users`**: Administrative and faculty records (`id`, `name`, `email`, `role`, `is_active`).
-- **`criteria`**: Master definitions of C1 through C9 with max marks and clusters.
-- **`sar_cycles`**: Institutional accreditation cycles (`academic_year`, `status`, `submission_deadline`).
-- **`criterion_responses`**: Official criteria responses, text, word counts, scored marks, and completion percentages.
-- **`sar_approvals`**: 5-Tier approval ledger (`tier`, `approver_user_id`, `action: APPROVED / RETURNED`, `comments`).
-- **`tasks`**: Action item queue (`criterion_id`, `assigned_to`, `due_date`, `priority`, `status`).
+### 9.1 The Role Scope Matrix
+- **Director / Platform Admin**: Global scope across all colleges and departments. Permitted to switch views across colleges.
+- **Principal**: College-wide scope covering all engineering departments under their specific institution.
+- **NBA Coordinator**: Institutional oversight across all departments within their college for SAR cycles.
+- **HOD (Head of Department)**: Scoped strictly to their academic department (e.g., Electrical).
+- **Faculty Member**: Scoped to assigned criteria (e.g., C3 Assessment) and allocated course portfolios.
 
-### 6.2 Database 2: `aiq_evidence` (Vault Files, pgvector & Proofs)
-- **`evidence_files`**: Uploaded institutional proof metadata (`b2_file_id`, `file_name`, `mime_type`, `size_bytes`, `sha256_hash`, `storage_url`).
-- **`evidence_links`**: Multi-point criterion mapping (`criterion_id`, `subcriterion_code`, `page_number`, `region_anchor`, `verification_status`).
-- **`knowledge_chunks`**: RAG vector retrieval store (`embedding vector(1024)`, `tsv_content tsvector GENERATED ALWAYS AS (to_tsvector('english', content)) STORED`). GIN indexed for hybrid keyword search.
-- **`department_events`**: Pre-audit event tracker (`department_code`, `title`, `event_type`, `start_date`, `end_date`, `venue`, `coordinator_name`, `status`).
-- **`event_proofs`**: Mandatory proof attachments (`event_id`, `proof_type: ATTENDANCE / GEOTAG_PHOTO / REPORT`, `storage_url`, `sha256_hash`, `verified`).
-
-### 6.3 Database 3: `aiq_academic` (Curriculum, CO-PO Matrices & Encrypted Assessments)
-- **`programs`**: Degree programs (`tenant_id`, `department_id`, `name`, `code`).
-- **`courses`**: Individual course offerings (`code`, `title`, `semester`, `academic_year`, `syllabus_pdf_url`).
-- **`course_outcomes`**: Measurable CO statements (`co_number`, `statement`, `bloom_level`).
-- **`articulation_matrix`**: Mapping matrix with justifications and DAB locks (`co_id`, `target_code: PO1–PO12/PSO`, `mapping_level: 0–3`, `justification`, `is_locked`).
-- **`student_assessments`**: Student examination records (`encrypted_student_pii`, `exam_type`, `score`, `max_score`, `attainment_percentage`).
-
-### 6.4 Database 4: `aiq_ai` (Audit Trail, NLI Claim Verifications & Prompt Registry)
-- **`ai_runs`**: Trust record ledger recording every AI invocation (`ai_run_id`, `task`, `provider`, `pool`, `model`, `latency_ms`, `prompt_tokens`, `completion_tokens`, `total_tokens`).
-- **`claim_verifications`**: NLI claim entailment evaluations (`claim_text`, `evidence_file_id`, `verdict: ENTAILMENT / CONTRADICTION / NEUTRAL`, `confidence`).
-- **`prompt_versions`**: Versioned system prompt registry (`task`, `version`, `system_prompt`, `is_active`).
-
-### 6.5 Database 5: `aiq_ops` (Outbox Relay, Cryptographic Audit Chain & Rate Limits)
-- **`outbox`**: Transactional outbox table implementing reliable event sourcing (`aggregate_type`, `event_type`, `payload`, `status: PENDING / PROCESSING / COMPLETED / FAILED`).
-- **`activity_log`**: SHA-256 hash-chained immutable audit log (`sequence_num`, `prev_hash`, `curr_hash`, `actor_id`, `action`, `entity`, `payload`).
-- **`rate_limits`**: High-speed token bucket rate limiting (`tokens_remaining`, `last_refill`).
+### 9.2 The Scope Selection Page (`/select-scope`)
+- When leadership logs in, they are presented with an interactive Scope Selection matrix showing:
+  - Multi-college overview with current readiness score rings.
+  - Department cards with SAR cycle status, missing evidence counts, and active tasks.
+  - One-click entry into executive view (`/exec`), portfolio view (`/director`), or department view (`/d/:departmentId`).
 
 ---
 
-## 7. Cryptographic Security, Authentication & DPDP Act Compliance
+## 10. Executive Leadership Dashboard & Portfolio Intelligence (Director & Principal)
 
-AccreditIQ implements a zero-external-dependency cryptographic layer built using native Node.js `crypto` (`server/src/services/authCrypto.js`):
+Accessible at `/exec` and powered by `execService.js` and `snapshotService.js`, the Executive Dashboard delivers real-time visibility across all campuses without needing to manually query individual department heads:
 
-### 7.1 Asymmetric Ed25519 JWT Authentication
-- **Access Tokens**: 15-minute access JWTs signed using Ed25519 asymmetric Edwards-curve digital signatures (`alg: 'EdDSA'`). Eliminates shared symmetric secret vulnerabilities.
-- **Refresh Tokens**: Rotating 7-day HMAC-SHA256 tokens transmitted in HTTP-only, secure, `SameSite=Lax` cookies with random 16-byte nonce generation.
-
-### 7.2 AES-256-GCM Envelope Encryption for Student PII (DPDP Act 2023)
-To comply with India's **Digital Personal Data Protection (DPDP) Act 2023**, student identifying data (Roll numbers, Student Names, Raw CIE Marks) is encrypted before database insertion:
-- Cipher: `aes-256-gcm`
-- Initialization Vector: Random 96-bit (12-byte) IV per record
-- Format: `iv_hex : auth_tag_hex : ciphertext_hex`
-- Authentication Tag verification prevents ciphertext tampering.
-
-### 7.3 PBKDF2 Password Hashing
-- Algorithm: PBKDF2 with SHA-512
-- Iterations: 100,000 rounds
-- Salt: 16-byte cryptographically secure random salt
-- Timing-safe equality checks (`crypto.timingSafeEqual`) prevent timing attack side-channels.
+### 10.1 Key Executive Capabilities
+1. **Aggregated Readiness Hero**:
+   - Computes weighted group readiness across all colleges and departments.
+   - Dynamic projection models estimating readiness on scheduled audit date.
+2. **Marks at Risk Waterfall (`MarksAtRiskWaterfall.tsx`)**:
+   - Breaks down potential marks lost per criterion due to missing documentation, poor FQI, or low SFR.
+3. **Target vs. Actual Bullet Charts (`MarksBulletChart.tsx`)**:
+   - Visualizes target marks (e.g., 780 for 6-year tier) against current verified baseline.
+4. **Cross-Department Risk Heatmap Matrix (`RiskHeatmapMatrix.tsx`)**:
+   - High, medium, and low risk distribution matrix categorizing critical compliance vulnerabilities.
+5. **5-Tier Approval Pipeline Tracker (`ApprovalPipelineWidget.tsx`)**:
+   - Real-time visualization of criteria moving through Faculty $\rightarrow$ Coordinator $\rightarrow$ HOD $\rightarrow$ Principal sign-offs.
+6. **"What Changed" Hash-Chained Audit Feed (`WhatChangedWidget.tsx`)**:
+   - Delta tracker showing who uploaded files, modified marks, or approved criteria in the last 24 hours.
+7. **Communication Velocity & Action Items (`CommunicationHealthWidget.tsx`)**:
+   - Tracks overdue leadership requests, unacknowledged announcements, and urgent tasks.
+8. **Executive Briefing & Explanations (`ExecutiveBriefingModal.tsx`)**:
+   - One-click AI synthesis summarizing institutional readiness, top 3 risks, and recommended actions for upcoming governing body meetings.
 
 ---
 
-## 8. Multi-Pool Enterprise AI Gateway (6 Key Pools & Task Routing)
+## 11. AccreditIQ Connect (Real-Time WebSockets, Collaboration & LiveKit Calling)
 
-The platform isolates all external LLM communications through an intelligent gateway (`server/src/services/aiGateway.js`):
+AccreditIQ Connect is a real-time, compliance-grade collaboration fabric embedded into the accreditation platform, eliminating external communication tools and keeping all accreditation dialogues tied to specific criteria.
+
+### 11.1 Real-Time WebSocket Infrastructure
+- **Mount Point**: `ws://localhost:3001/ws/connect`
+- **Handshake**: Authenticated using single-use 60s tickets.
+- **Protocol**: JSON framing with client message sequence tracking (`seq`), bidirectional typing indicators, user presence events (`online`, `idle`, `offline`), and optimistic UI updates.
+
+### 11.2 LiveKit High-Performance Audio/Video Calling
+- Embedded audio/video conferencing powered by `livekit-server-sdk` and `livekit-client`:
+  - Instant Criteria Huddles (e.g., Faculty and Coordinator reviewing Criterion 3).
+  - 1-on-1 Calls and Leadership Review Rooms with real-time screen sharing.
+  - Global `CallBar`, `IncomingCallBanner`, and `CallRoomModal` supporting seamless in-app meetings without external software.
+
+### 11.3 Broadcast Announcements with Read & Acknowledgment Tracking
+- Directors, Principals, and Coordinators can broadcast priority announcements to college or department channels.
+- **Acknowledgment Tracker (`AckTrackerModal.tsx`)**: Real-time modal showing exactly which faculty members have read and formally acknowledged the directive.
+- **One-Click Reminder Engine**: Leaders can send instant push/chat reminders to unacknowledged faculty.
+
+### 11.4 Contextual Request Cards & Interactive Polls
+- **Structured Request Cards (`RequestCardView.tsx`)**: Leaders can issue formal evidence requests (e.g., "Submit Unit Test 2 Rubrics by Friday") directly in chat. Recipients click "Submit Evidence" or "Mark Done" inside the card.
+- **Interactive Poll Cards (`PollCardView.tsx`)**: Real-time voting for scheduling mock audits or selecting DAB dates.
+
+### 11.5 Compliance Governance & Retention Policies
+- Automated message retention policies (`connectRetention.js`) enforcing archival or purging according to university statutory rules.
+- 15-minute edit window, audit tombstones for deleted messages, and full-text search across permitted conversations.
+
+---
+
+## 12. Multi-Pool Enterprise AI Gateway (6 Key Pools & Task Routing)
+
+AccreditIQ isolates AI requests across 6 distinct API key pools across Mistral AI and Groq Cloud:
 
 ```
-                                  ┌──────────────────────────────┐
-                                  │      AI Gateway Router       │
-                                  │(server/src/services/aiGateway)│
-                                  └──────────────┬───────────────┘
-                    ┌────────────────────────────┴───────────────────────────┐
-                    ▼                                                        ▼
-         ┌─────────────────────┐                                  ┌─────────────────────┐
-         │ Mistral Key Pools   │                                  │   Groq Key Pools    │
-         ├─────────────────────┤                                  ├─────────────────────┤
-         │ Pool M1: Bulk Ingest│                                  │ Pool G1: Whisper &  │
-         │   & Embeddings      │                                  │   Voice STT/Chat    │
-         │ Pool M2: Grounded   │                                  │ Pool G2: Executive  │
-         │   SAR Generation    │                                  │   Assistant         │
-         │ Pool M3: Interactive│                                  │ Pool G3: High-Speed │
-         │   & Reserve Chat    │                                  │   NLI & Bloom Audit │
-         └─────────────────────┘                                  └─────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                 ACCREDITIQ MULTI-POOL ENTERPRISE AI GATEWAY                 │
+├──────────────────────────────────────┬──────────────────────────────────────┤
+│  MISTRAL AI POOL (3 Dedicated Keys)  │  GROQ CLOUD POOL (3 Dedicated Keys)  │
+├──────────────────────────────────────┼──────────────────────────────────────┤
+│  Key M1: Bulk Ingestion & Embeddings │  Key G1: Realtime Voice ("Hey AIQ")  │
+│  (mistral-embed 1024-dim, OCR)       │  (Groq Whisper Large-v3 STT)         │
+├──────────────────────────────────────┼──────────────────────────────────────┤
+│  Key M2: Grounded SAR Generation     │  Key G2: Executive Assistant Agent   │
+│  (Mistral Large, CO-PO Matrices)     │  (Llama-3.3-70b-versatile)           │
+├──────────────────────────────────────┼──────────────────────────────────────┤
+│  Key M3: Interactive & Failover      │  Key G3: High-Volume Verification    │
+│  (Query embeddings, eval harness)    │  (NLI Claim Entailment, Bloom Class) │
+└──────────────────────────────────────┴──────────────────────────────────────┘
 ```
 
-### 8.1 Key Pools & Model Allocations
-| Provider | Pool | Primary Model | Dedicated Task Responsibility | Fallback |
-| :--- | :---: | :--- | :--- | :--- |
-| **Mistral** | **M1** | `mistral-embed` | Vector embedding generation (1024-dim) | — |
-| **Mistral** | **M1** | `mistral-ocr-latest` | PDF document optical character recognition | — |
-| **Mistral** | **M2** | `ministral-8b-latest` | Grounded SAR narrative generation & CO-PO justifications | Groq Pool G3 |
-| **Mistral** | **M3** | `ministral-8b-latest` | Evaluation harness & reserve interactive chat | Groq Pool G3 |
-| **Groq** | **G1** | `whisper-large-v3-turbo` | Real-time voice speech-to-text transcription | — |
-| **Groq** | **G1** | `qwen/qwen3.8-27b` | Low-latency voice conversational responses | — |
-| **Groq** | **G2** | `openai/gpt-oss-120b` | Executive institutional accreditation synthesis | — |
-| **Groq** | **G3** | `openai/gpt-oss-20b` | NLI claim verification & Bloom's taxonomy classifier | — |
-
-### 8.2 Invariants & Failover Mechanics
-1. Features request an abstract task identifier (`sar_draft`, `nli_claim_verify`, `bloom_classify`, `copo_justify`). They never request models or keys directly.
-2. If primary Mistral calls encounter rate limits or timeouts, the gateway automatically falls over to Groq (`qwen/qwen3.8-27b`).
-3. Every execution writes an immutable telemetry record into `aiq_ai.ai_runs` tracking latency, token usage, and prompt hashes.
+### 12.1 Automatic Rate-Limit Failover & Retry Logic
+- If any key encounters HTTP 429 (Rate Limit) or 503 (Overloaded), the gateway automatically rotates to backup keys in the pool with exponential backoff and jitter.
+- Every invocation generates an immutable record in `aiq_ai.ai_runs`.
 
 ---
 
-## 9. The 11 Deterministic NBA GAPC V4.0 Mathematical Calculators
+## 13. The 11 Deterministic NBA GAPC V4.0 Mathematical Calculators
 
-Located in [`server/src/calculators/nbaCalculators.js`](file:///c:/Users/Aditya/OneDrive/Documents/NBA_FINAL/ACreditIQ-main-main/server/src/calculators/nbaCalculators.js):
+AccreditIQ houses 11 strictly deterministic calculation engines in `server/src/calculators/nbaCalculators.js`:
 
-### 9.1 Calculator 1: Direct CO Attainment
-- **Formula**:
-  $$\text{CO Direct} = (\text{Internal Score} \times W_{\text{internal}}) + (\text{External Score} \times W_{\text{external}})$$
-  Standard NBA Tier-II Weights: $W_{\text{internal}} = 0.80$, $W_{\text{external}} = 0.20$.
-- **Warning Threshold**: Emits warning if $\text{CO Direct} < 1.8 / 3.0$.
+### Calculator 1: Student-Faculty Ratio (SFR) — Criterion 5.1
+$$\text{SFR} = \frac{S_1 + S_2 + S_3}{F_1 + F_2 + F_3}$$
+- Where $S = \text{UG Sanctioned Intake} \times 4 + \text{PG Intake} \times 2$.
+- $F = \text{Regular Faculty with Ph.D./M.Tech}$.
+- Scored: $\text{SFR} \le 15:1 \rightarrow 20\text{ Marks}$; $\text{SFR} \le 20:1 \rightarrow \frac{20 \times 15}{\text{SFR}}$; $\text{SFR} > 20:1 \rightarrow 0\text{ Marks}$.
 
-### 9.2 Calculator 2: Direct PO Attainment from Articulation Matrix
-- **Formula**:
-  $$\text{PO}_j = \frac{\sum_{i=1}^n (\text{CO}_i \times \text{Mapping Level}_{ij})}{\sum_{i=1}^n \text{Mapping Level}_{ij}}$$
-- **Handling**: Emits warning if $\sum \text{Mapping Level}_{ij} = 0$.
+### Calculator 2: Faculty Qualification Index (FQI) — Criterion 5.2
+$$\text{FQI} = 2.5 \times \left( \frac{10X + 6Y + 4Z}{F_{\text{required}}} \right)$$
+- $X = \text{Ph.D. Faculty}$, $Y = \text{M.Tech Faculty}$, $Z = \text{B.Tech Faculty}$. Max 20 Marks.
 
-### 9.3 Calculator 3: Overall PO Attainment
-- **Formula**:
-  $$\text{Overall PO} = (0.80 \times \text{Direct PO}) + (0.20 \times \text{Indirect PO Exit Survey})$$
-- **Warning Threshold**: Emits warning if $\text{Overall PO} < 2.0 / 3.0$ (Action Taken Report mandatory).
+### Calculator 3: Faculty Cadre Ratio — Criterion 5.3
+$$\text{Target Ratio} = 1 \text{ Professor} : 2 \text{ Associate Professors} : 6 \text{ Assistant Professors}$$
+$$\text{Cadre Marks} = \left(\frac{\text{Actual Prof}}{\text{Required Prof}} \times 6\right) + \left(\frac{\text{Actual Assoc}}{\text{Required Assoc}} \times 6\right) + \left(\frac{\text{Actual Asst}}{\text{Required Asst}} \times 8\right)$$
 
-### 9.4 Calculator 4: Enrolment Ratio (Criterion 4.1)
-- **Formula**:
-  $$\text{ER} = \left(\frac{\text{Admitted Students}}{\text{Sanctioned Intake}}\right) \times 100$$
-- **Scoring**: $\ge 90\% \rightarrow 20\text{m}; \ge 80\% \rightarrow 18\text{m}; \ge 70\% \rightarrow 16\text{m}; \ge 60\% \rightarrow 14\text{m}; < 60\% \rightarrow 0\text{m}$.
+### Calculator 4: Faculty Retention Rate — Criterion 5.4
+$$\text{Retention Rate} = \left( \frac{\text{Faculty retained over 3 assessment years}}{\text{Total faculty at start of 3-year window}} \right) \times 100$$
+- $\ge 90\% \rightarrow 15\text{ Marks}$; $\ge 75\% \rightarrow 12\text{ Marks}$; $\ge 60\% \rightarrow 8\text{ Marks}$.
 
-### 9.5 Calculator 5: Success Rate Without Backlog (Criterion 4.2.1)
-- **Formula**:
-  $$\text{Success Rate} = \left(\frac{\text{Graduates without backlogs in 4 years}}{\text{Total admitted in cohort}}\right) \times 100$$
-- **Marks**: $\min\left(25, \frac{\text{Success Rate}}{100} \times 25\right)$.
+### Calculator 5: Academic Performance Index (API) — Criterion 4.4
+$$\text{API} = \frac{1}{N} \sum_{i=1}^{N} \text{CGPA}_i$$
+$$\text{API Marks} = \text{API} \times 1.5 \quad (\text{Max 15 Marks})$$
 
-### 9.6 Calculator 6: Success Rate With Backlog (Criterion 4.2.2)
-- **Formula**:
-  $$\text{Success Rate With Backlog} = \left(\frac{\text{Graduates with backlogs in 4 years}}{\text{Total admitted in cohort}}\right) \times 100$$
-- **Marks**: $\min\left(15, \frac{\text{Success Rate With Backlog}}{100} \times 15\right)$.
+### Calculator 6: Enrolment Ratio (ER) — Criterion 4.1
+$$\text{ER} = \left( \frac{\text{Total Students Admitted in 1st Year + Lateral Entry}}{\text{Sanctioned Intake}} \right) \times 100$$
+- $\ge 90\% \rightarrow 20\text{ Marks}$; $\ge 80\% \rightarrow 18\text{ Marks}$; $\ge 70\% \rightarrow 16\text{ Marks}$; $\ge 60\% \rightarrow 14\text{ Marks}$.
 
-### 9.7 Calculator 7: Academic Performance Index (API) (Criterion 4.3)
-- **Formula**:
-  $$\text{API} = \frac{\sum \text{CGPA of graduating students}}{N}$$
-- **Marks**: $\min\left(15, \frac{\text{API}}{10.0} \times 15\right)$.
+### Calculator 7: Placement, Higher Studies & Entrepreneurship Index — Criterion 4.5
+$$\text{Index} = \left( \frac{P + H + E}{N} \right) \times 100$$
+- $P = \text{Placed}$, $H = \text{Higher Studies (GATE/GRE/CAT)}$, $E = \text{Entrepreneurs Registered}$. Max 30 Marks.
 
-### 9.8 Calculator 8: Placement & Higher Studies Index (Criterion 4.4)
-- **Formula**:
-  $$\text{Index} = \left(\frac{\text{Placed} + \text{Higher Studies} + \text{Entrepreneurs}}{\text{Total Graduates}}\right) \times 100$$
-- **Marks**: $\min\left(30, \frac{\text{Index}}{100} \times 30\right)$.
+### Calculator 8: Success Rate Without Backlog — Criterion 4.2
+$$\text{SI} = \left( \frac{\text{Students graduating in 4 years without backlogs}}{\text{Cohort size entering 1st year}} \right) \times 100$$
+$$\text{Marks} = 25 \times \text{SI}$$
 
-### 9.9 Calculator 9: Student-Faculty Ratio (SFR) (Criterion 5.1)
-- **Formula**:
-  $$\text{SFR} = \frac{S_1 + S_2 + S_3}{F_1 + F_2 + F_3}$$
-- **Scoring**:
-  - $\text{SFR} \le 15.0 \rightarrow 20\text{ Marks}$
-  - $15.0 < \text{SFR} \le 20.0 \rightarrow 20 - (\text{SFR} - 15) \times 2\text{ Marks}$
-  - $\text{SFR} > 20.0 \rightarrow 0\text{ Marks}$ (Critical program deficiency)
+### Calculator 9: Success Rate With Backlog — Criterion 4.3
+$$\text{SI}_{\text{backlog}} = \left( \frac{\text{Students graduating in 4 years with backlogs cleared}}{\text{Cohort size entering 1st year}} \right) \times 100$$
+$$\text{Marks} = 15 \times \text{SI}_{\text{backlog}}$$
 
-### 9.10 Calculator 10: Faculty Qualification Index (FQI) (Criterion 5.2)
-- **Formula**:
-  $$\text{FQI} = 2.5 \times \frac{(10X + 6Y + 4Z)}{F} \quad [\text{Max 20 Marks}]$$
-  $X = \text{Ph.D. holders}$, $Y = \text{Postgraduates (M.Tech/M.E.)}$, $Z = \text{B.Tech/B.E.}$, $F = \text{Required Faculty Count}$.
-- **Warning**: Flags if $X = 0$ (zero Ph.D. faculty).
+### Calculator 10: Course Outcome Attainment (CO Attainment) — Criterion 3.7
+$$\text{CO Attainment} = (0.80 \times \text{Direct Assessment CIE + SEE}) + (0.20 \times \text{Indirect Course Exit Survey})$$
 
-### 9.11 Calculator 11: Faculty Cadre Ratio (Criterion 5.3)
-- **Formula**: Standard AICTE/NBA ratio $1 \text{ Professor} : 2 \text{ Associate} : 6 \text{ Assistant}$.
-- **Target Distribution**: $\text{Prof} = \frac{1}{9} F$, $\text{Associate} = \frac{2}{9} F$, $\text{Assistant} = \frac{6}{9} F$.
-- **Scoring Breakdown**:
-  $$\text{Prof Score} = \min\left(8, \frac{\text{Actual Prof}}{\text{Required Prof}} \times 8\right)$$
-  $$\text{Assoc Score} = \min\left(6, \frac{\text{Actual Assoc}}{\text{Required Assoc}} \times 6\right)$$
-  $$\text{Asst Score} = \min\left(6, \frac{\text{Actual Asst}}{\text{Required Asst}} \times 6\right)$$
-  $$\text{Total Cadre Score} = \min(20, \text{Prof Score} + \text{Assoc Score} + \text{Asst Score})$$
+### Calculator 11: Program Outcome Attainment (PO Attainment) — Criterion 3.8
+$$\text{Direct PO}_j = \frac{\sum_{i=1}^{m} (\text{CO}_i \times \text{Mapping Level}_{ij})}{\sum_{i=1}^{m} \text{Mapping Level}_{ij}}$$
+$$\text{Overall PO}_j = (0.80 \times \text{Direct PO}_j) + (0.20 \times \text{Indirect Exit Survey}_j)$$
 
 ---
 
-## 10. Calculation Trace Engine & Mathematical Transparency Modal
+## 14. Calculation Trace Engine & Mathematical Transparency Modal
 
-Component: [`src/components/calculator/CalculationTraceModal.tsx`](file:///c:/Users/Aditya/OneDrive/Documents/NBA_FINAL/ACreditIQ-main-main/src/components/calculator/CalculationTraceModal.tsx)
-
-### 10.1 UI Capabilities
-- Embedded into sub-criterion cards displaying a formula banner with a dedicated **"🔢 Show Calculation Trace"** button.
-- Slide-over glassmorphic modal with:
-  1. Live input parameter controls (e.g., student counts, faculty cadre numbers, admitted cohorts).
-  2. One-click re-calculation triggering `/api/calculator/:type`.
-  3. Formatted step-by-step mathematical trace listing every intermediate multiplication, division, and weighted sum.
-  4. Prominent warning banners identifying accreditation risks (e.g., cadre skew, low graduation rates, SFR $> 15:1$).
+When an auditor or HOD views any calculated score on the dashboard, clicking **"View Mathematical Proof"** opens `CalculationTraceModal.tsx`:
+1. **Formula Display**: Rendered in clear mathematical LaTeX.
+2. **Step-by-Step Substantiation**: Shows raw numbers extracted from the database.
+3. **Audit Trail**: Identifies source documents (e.g., "SPPU Exam Ledger May 2025, Page 14").
+4. **Interactive What-If Playground**: Allows HODs to simulate the impact of hiring 2 additional Ph.D. faculty on FQI and Cadre scores.
 
 ---
 
-## 11. Natural Language Inference (NLI) Claim Verification Engine
+## 15. Natural Language Inference (NLI) Claim Verification Engine
 
-Component: [`src/components/dashboard/ClaimVerificationModal.tsx`](file:///c:/Users/Aditya/OneDrive/Documents/NBA_FINAL/ACreditIQ-main-main/src/components/dashboard/ClaimVerificationModal.tsx)  
-Backend Routes: [`server/src/routes/claims.js`](file:///c:/Users/Aditya/OneDrive/Documents/NBA_FINAL/ACreditIQ-main-main/server/src/routes/claims.js)
-
-### 11.1 Problem Solved
-LLMs drafting accreditation narratives frequently invent statistics (e.g., claiming 95% placement or 10 Ph.D. faculty when records indicate fewer). AccreditIQ eliminates this with automated NLI entailment testing.
-
-### 11.2 Verification Pipeline
-1. **Premise**: Official institutional evidence text retrieved from Backblaze B2 vault files.
-2. **Hypothesis**: Specific factual claim from the SAR narrative (e.g., *"The student faculty ratio is 15:1"*).
-3. **Model**: Groq Cloud Pool G3 (`openai/gpt-oss-20b`) at `temperature: 0.0`.
-4. **Verdicts**:
-   - `ENTAILMENT`: Directly backed by premise text.
-   - `CONTRADICTION`: Directly conflicts with premise numbers.
-   - `NEUTRAL`: Unsupported assertion (not mentioned in premise).
-5. **Full Narrative Verification (`/api/claims/verify-narrative`)**: Extracts 3–5 key numerical claims from an entire drafted section, verifies each against indexed evidence chunks, and returns a verified claim percentage score.
+To prevent narrative hallucination, SAR narrative claims are verified using Groq G3 NLI models:
+1. **Claim Extraction**: Extracts factual assertions from drafts (e.g., *"All 12 electrical power labs have working 3-phase isolation transformers"*).
+2. **Premise Retrieval**: Retrieves top matching knowledge chunks from `aiq_evidence.knowledge_chunks`.
+3. **Inference Classification**:
+   - `ENTAILMENT`: Premise confirms claim ($>85\%$ confidence). Tagged as verified.
+   - `CONTRADICTION`: Premise contradicts claim (e.g., invoice shows only 6 transformers purchased). Flaggers trigger immediate compliance alerts.
+   - `NEUTRAL`: Insufficient documentary evidence. Flagged as unverified claim requiring documentation upload.
 
 ---
 
-## 12. Bloom's Taxonomy Cognitive Balance Exam Paper Auditor
+## 16. Bloom's Taxonomy Cognitive Balance Exam Paper Auditor
 
-Component: [`src/components/dashboard/ExamBloomAuditor.tsx`](file:///c:/Users/Aditya/OneDrive/Documents/NBA_FINAL/ACreditIQ-main-main/src/components/dashboard/ExamBloomAuditor.tsx)  
-Backend Route: `POST /api/academic/audit-exam` ([`server/src/routes/academic.js`](file:///c:/Users/Aditya/OneDrive/Documents/NBA_FINAL/ACreditIQ-main-main/server/src/routes/academic.js))
-
-### 12.1 Regulatory Mandate
-Under NBA GAPC V4.0 (Criterion 2 & 3), Tier-II programs must audit Continuous Internal Evaluation (CIE) question papers to guarantee that at least **60% of marks** test Higher Order Thinking Skills (HOTS).
-
-### 12.2 Classification Engine
-- Questions are categorized into Bloom's Revised Taxonomy levels:
-  - **LOTS (Lower Order Thinking Skills)**:
-    - `L1`: Remembering (State, Define, Recall)
-    - `L2`: Understanding (Explain, Describe, Illustrate)
-  - **HOTS (Higher Order Thinking Skills)**:
-    - `L3`: Applying (Calculate, Solve, Implement)
-    - `L4`: Analyzing (Differentiate, Compare, Deconstruct)
-    - `L5`: Evaluating (Assess, Validate, Justify)
-    - `L6`: Creating (Design, Formulate, Synthesize)
-- Returns: Total marks, LOTS vs HOTS percentages, compliance verdict (`COMPLIANT` if $\text{HOTS} \ge 60\%$), question-by-question justifications, and actionable recommendations to elevate questions to higher cognitive levels.
+Under GAPC V4.0, examination question papers must prioritize Higher Order Thinking Skills (HOTS):
+- **LOTS (Lower Order Thinking Skills)**: Remember (L1), Understand (L2).
+- **HOTS (Higher Order Thinking Skills)**: Apply (L3), Analyze (L4), Evaluate (L5), Create (L6).
+- **The AccreditIQ Auditor (`ExamBloomAuditor.tsx`)**:
+  - Ingests exam question papers via PDF upload or text paste.
+  - Classifies each sub-question into Bloom's Revised Taxonomy levels.
+  - Computes the HOTS vs LOTS mark ratio. If $\text{HOTS} < 60\%$, the paper is rejected with specific suggestions to rephrase questions (e.g., change *"Define Faraday's Law"* to *"Analyze the effect of core saturation on transformer regulation"*).
 
 ---
 
-## 13. Event Evidence Gate EVD-07 (Pre-Audit Evidence Capture)
+## 17. Event Evidence Gate EVD-07 (Pre-Audit Evidence Capture)
 
-Component: [`src/components/dashboard/EventsPanel.tsx`](file:///c:/Users/Aditya/OneDrive/Documents/NBA_FINAL/ACreditIQ-main-main/src/components/dashboard/EventsPanel.tsx)  
-Backend Route: [`server/src/routes/events.js`](file:///c:/Users/Aditya/OneDrive/Documents/NBA_FINAL/ACreditIQ-main-main/server/src/routes/events.js)
-
-### 13.1 Strict Verification State Machine
-Engineering departments conduct hundreds of guest lectures, workshops, industrial visits, and FDPs. If proof is not collected at event conclusion, it is permanently lost.
-- Event Statuses: `SCHEDULED` $\rightarrow$ `IN_PROGRESS` $\rightarrow$ `COMPLETED` (or `CANCELLED`).
-- **Evidence Gate EVD-07 Rule**:
-  > Transition to `COMPLETED` is strictly prohibited by server-side database validation unless the event has all 3 verified proof records attached:
-  1. `ATTENDANCE`: Student & faculty attendance sheets with signatures.
-  2. `GEOTAG_PHOTO`: High-resolution photograph with embedded GPS coordinates and date-time watermark.
-  3. `REPORT`: Comprehensive activity report signed by the event coordinator and HOD.
-- Attempting to complete an event without these attachments triggers an **HTTP 422 Unprocessable Entity** response listing the exact missing proofs.
+Criterion 2, 6, and 9 mandate proof of academic events (workshops, guest lectures, industrial visits, FDPs). The Event Evidence Gate (`EventsPanel.tsx`) enforces the **3-Point Cryptographic Proof Rule**:
+1. **Point 1: Activity Report**: Objective, syllabus linkage, outcome summary.
+2. **Point 2: Geotagged Photographs**: Time-stamped, GPS-tagged lab/event photos.
+3. **Point 3: Signed Attendance Sheets**: Physical student/faculty sign-in sheet scan.
+*Unless all 3 items are uploaded and verified, the event marks cannot be counted toward the SAR.*
 
 ---
 
-## 14. 5-Tier Institutional Approval Workflow & State Machine
+## 18. 5-Tier Institutional Approval Workflow & State Machine
 
-Component: `ApprovalChainBar` ([`src/pages/CriterionWorkspace.tsx`](file:///c:/Users/Aditya/OneDrive/Documents/NBA_FINAL/ACreditIQ-main-main/src/pages/CriterionWorkspace.tsx))  
-Backend Route: [`server/src/routes/approvals.js`](file:///c:/Users/Aditya/OneDrive/Documents/NBA_FINAL/ACreditIQ-main-main/server/src/routes/approvals.js)
-
-### 14.1 Approval Stepper Hierarchy
-Criterion responses progress through a 5-tier institutional chain:
+Accreditation narratives move through a formal 5-tier state machine:
 ```
-[1. Faculty Lead] ──► [2. Module Coordinator] ──► [3. HOD Review] ──► [4. NBA Coordinator] ──► [5. Principal Sign-off]
+[Draft] ──> [Faculty Review] ──> [Coordinator Review] ──> [HOD Approval] ──> [Principal Sign-off]
 ```
-
-### 14.2 Operational States
-- `not_started`: No narrative or evidence entered.
-- `in_progress`: Drafting by assigned faculty lead.
-- `ready_for_review`: Submitted for module coordinator review.
-- `in_review`: Under active departmental review.
-- `approved`: Sign-off approved at all 5 tiers.
-- `returned`: Rejected with mandatory feedback comment; reverts to faculty lead for revisions.
+- **Rejection / Return Loops**: At any level, a reviewer can return the section with specific line-item comments.
+- **Audit Logging**: Every approval action is cryptographically signed and stored in `aiq_core.sar_approvals` and `aiq_ops.activity_log`.
 
 ---
 
-## 15. Visiting Committee Audit Simulator & Readiness Engine
+## 19. Visiting Committee Audit Simulator & Readiness Engine
 
-Component: [`src/components/dashboard/AuditSimulator.tsx`](file:///c:/Users/Aditya/OneDrive/Documents/NBA_FINAL/ACreditIQ-main-main/src/components/dashboard/AuditSimulator.tsx)  
-Backend Route: [`server/src/routes/simulation.js`](file:///c:/Users/Aditya/OneDrive/Documents/NBA_FINAL/ACreditIQ-main-main/server/src/routes/simulation.js)
-
-### 15.1 Official NBA Grading Calibration
-Every criterion is scored and classified according to official NBA Peer Review rules:
-- **`Y` (Compliant / Yes)**: $\ge 75\%$ marks awarded.
-- **`C` (Concern)**: $60\% - 74\%$ marks awarded.
-- **`W` (Weakness)**: $40\% - 59\%$ marks awarded.
-- **`D` (Deficiency)**: $< 40\%$ marks awarded.
-
-### 15.2 Accreditation Term Prediction Rules
-| Term Prediction | Mathematical Condition |
-| :--- | :--- |
-| **Accredited for 6 Years (Exemplary)** | Total $\ge 750\text{ Marks}$, $0\text{ Deficiencies (D)}$, and $\le 1\text{ Weakness (W)}$ |
-| **Accredited for 3 Years (Provisional)** | Total $\ge 600\text{ Marks}$ and $0\text{ Deficiencies (D)}$ |
-| **Conditional 3 Years (Subject to Compliance)** | Total $\ge 600\text{ Marks}$ but with $> 0\text{ Deficiencies (D)}$ |
-| **Not Accredited** | Total $< 600\text{ Marks}$ or Critical Program Deficiencies (SFR $> 20:1$, zero Ph.D.) |
-
-### 15.3 Mock Peer Visiting Team Assignment
-The simulator assigns criteria to specific visiting committee members:
-1. **Visiting Team Chairperson** (Prof. Dr. S. K. Bhattacharya, Former Director, NIT): Assigns C1 (Governance), C8 (Continuous Improvement), C9 (Student Support).
-2. **Program Evaluator 1** (Prof. Dr. Ramesh Chandra, Senior Professor, IIT Roorkee): Assigns C2 (Teaching-Learning), C3 (Assessments), C4 (Student Success).
-3. **Program Evaluator 2** (Prof. Dr. Vandana Sharma, Professor & Head, COEP): Assigns C5 (Faculty), C6 (Research), C7 (Facilities).
-- Features **Pre-Visit Auditor Defense Questions**, vulnerability detection, and strategic recommendations for all 9 criteria.
+Accessible at `/dashboard` (Simulator Panel), the Audit Simulator predicts the outcome of an on-site NBA Visiting Team review:
+1. **Accreditation Verdict**:
+   - **Full Accreditation (6 Years)**: Overall Score $\ge 750 / 1000$ and Criteria C1–C8 $\ge 60\%$ each.
+   - **Provisional Accreditation (3 Years)**: Overall Score $\ge 600 / 1000$ and at least 2 Tier-II criteria $\ge 60\%$.
+   - **Not Accredited (< 600 Marks)**: Fails to meet minimum thresholds.
+2. **Weakness & Deficiency Detector**: Identifies sub-criteria where marks are vulnerable to deductions during physical inspections.
 
 ---
 
-## 16. Evidence Vault, Object Storage & Hybrid RRF Vector Search
+## 20. Evidence Vault, Object Storage & Hybrid RRF Vector Search
 
-Component: [`src/components/dashboard/EvidencePanel.tsx`](file:///c:/Users/Aditya/OneDrive/Documents/NBA_FINAL/ACreditIQ-main-main/src/components/dashboard/EvidencePanel.tsx)  
-Backend Services: [`storageService.js`](file:///c:/Users/Aditya/OneDrive/Documents/NBA_FINAL/ACreditIQ-main-main/server/src/services/storageService.js), [`ingestService.js`](file:///c:/Users/Aditya/OneDrive/Documents/NBA_FINAL/ACreditIQ-main-main/server/src/services/ingestService.js)  
-Backend Routes: [`server/src/routes/vault.js`](file:///c:/Users/Aditya/OneDrive/Documents/NBA_FINAL/ACreditIQ-main-main/server/src/routes/vault.js)
-
-### 16.1 Storage Providers & SHA-256 Integrity
-- Supports Backblaze B2 and AWS S3 object storage with fallback to local disk uploads.
-- Generates a **SHA-256 cryptographic digest** of every file buffer during upload. Hashes are recorded in `aiq_evidence.evidence_files` to detect accidental file overwrites or unauthorized file tampering.
-
-### 16.2 Hybrid Reciprocal Rank Fusion (RRF) Search
-The vault search engine combines two complementary retrieval algorithms:
-1. **Semantic Dense Vector Search**: `pgvector` cosine similarity ($1 - \text{cosine\_distance}$) over 1024-dimensional Mistral embeddings.
-2. **Keyword Sparse Search**: PostgreSQL `tsvector` with BM25-like ranking via `ts_rank_cd(tsv_content, plainto_tsquery('english', query))`.
-- **RRF Score Combination**:
-  $$\text{RRF Score} = \frac{1}{60 + \text{Rank}_{\text{dense}}} + \frac{1}{60 + \text{Rank}_{\text{sparse}}}$$
-- Provides accurate retrieval for exact course codes (`EE301`, `ENTC402`) and conceptual queries (*"remedial classes for slow learners"*).
+- **Object Storage**: Files are stored in Backblaze B2 (or AWS S3 Mumbai) with SHA-256 integrity hashes.
+- **Text Extraction**: Processed using Mistral OCR and PDF chunking engines.
+- **Hybrid Search**: Combines dense vector similarity (`vector(1024)` via pgvector) and sparse lexical search (`tsvector` with English dictionary) using Reciprocal Rank Fusion:
+  $$\text{RRF Score}(d) = \frac{1}{60 + \text{Rank}_{\text{dense}}(d)} + \frac{1}{60 + \text{Rank}_{\text{sparse}}(d)}$$
 
 ---
 
-## 17. Automated CO-PO Mapping Studio & Attainment Engine
+## 21. Automated CO-PO Mapping Studio & Attainment Engine
 
-Component: [`src/components/dashboard/COPOMapping.tsx`](file:///c:/Users/Aditya/OneDrive/Documents/NBA_FINAL/ACreditIQ-main-main/src/components/dashboard/COPOMapping.tsx)  
-Backend Routes: [`server/src/routes/academic.js`](file:///c:/Users/Aditya/OneDrive/Documents/NBA_FINAL/ACreditIQ-main-main/server/src/routes/academic.js)
-
-### 17.1 Articulation Matrix Studio
-- Full interactive $6 \times 12$ matrix mapping CO1–CO6 to PO1–PO12 and PSOs.
-- Correlation Levels:
-  - Level 3 (High): Green (`#DCFCE7`, `#15803D`)
-  - Level 2 (Medium): Amber (`#FEF3C7`, `#B45309`)
-  - Level 1 (Low): Blue (`#DBEAFE`, `#1D4ED8`)
-  - Level 0 (None): Neutral (`—`)
-- **Department Advisory Board (DAB) Lock**: HOD and NBA Coordinator can lock articulation matrices (`is_locked = true`), preventing accidental edits before submission.
-- **AI Justification Generator (`/api/academic/courses/:id/generate-ai`)**: Generates correlation levels with Bloom's Taxonomy justifications for all 12 Program Outcomes.
+- **Interactive $6 \times 12$ Matrix (`COPOMapping.tsx`)**:
+  - Maps 6 Course Outcomes against 12 Program Outcomes (PO1–PO12) and 2 Program Specific Outcomes (PSO1–PSO2).
+  - Select correlation levels: $0$ (No correlation), $1$ (Slight/Low), $2$ (Moderate/Medium), $3$ (Substantial/High).
+- **AI Articulation Assistant**: Suggests correlation levels with formal pedagogical justifications based on the SPPU syllabus.
 
 ---
 
-## 18. Voice Assistant & Multimodal Engine ("Hey AccreditIQ")
+## 22. Voice Assistant & Multimodal Engine ("Hey AccreditIQ")
 
-Component: [`src/components/layout/AIChatBot.tsx`](file:///c:/Users/Aditya/OneDrive/Documents/NBA_FINAL/ACreditIQ-main-main/src/components/layout/AIChatBot.tsx)
-
-### 18.1 Hands-Free Voice Activation
-- Continuous background wake-word recognition via Web Speech API (`"Hey AccreditIQ"`, `"Hey Accredit"`).
-- Two-tone Web Audio API frequency sweep chime (587.33 Hz $\rightarrow$ 880.00 Hz).
-- Floating Gemini-style ambient wake card with animated SVG audio waveform visualizer.
-
-### 18.2 Real-Time Spoken Audit Defense via Vapi SDK
-- Integrated `@vapi-ai/web` real-time WebRTC audio gateway.
-- Public Key: `7e47046c-0277-493e-bdb2-246f9203fbbf`, Assistant ID: `92afbe2a-2a68-4540-902a-47955e298229`.
-- Simulates an on-site peer committee oral interview. Faculty can practice defending Course Outcomes, placement trends, and budget allocations in natural spoken conversation.
+- **Wake Word Detection**: Always-on in-browser wake-word engine detecting *"Hey AccreditIQ"*.
+- **Visual Waveform**: Floating Gemini-style animated waveform card (`AIChatBot.tsx`).
+- **Real-Time Voice Streaming**: Integrates Vapi AI and Groq Whisper Large-v3 for hands-free voice inquiries (e.g., *"What is our current SFR in Electrical?"* or *"List all missing evidence files for Criterion 3"*).
 
 ---
 
-## 19. Flagship SAR Report Generator & Puppeteer PDF Export
+## 23. Flagship SAR Report Generator & Puppeteer PDF Export
 
-Component: [`src/pages/SARGeneratorPage.tsx`](file:///c:/Users/Aditya/OneDrive/Documents/NBA_FINAL/ACreditIQ-main-main/src/pages/SARGeneratorPage.tsx)  
-Backend Routes: [`server/src/routes/pdf.js`](file:///c:/Users/Aditya/OneDrive/Documents/NBA_FINAL/ACreditIQ-main-main/server/src/routes/pdf.js)  
-Handlebars Template: [`server/src/templates/sar-report.hbs`](file:///c:/Users/Aditya/OneDrive/Documents/NBA_FINAL/ACreditIQ-main-main/server/src/templates/sar-report.hbs)
-
-### 19.1 Official NBA Document Compilation
-- Aggregates narrative sections, official markdown tables, and institutional metadata into Handlebars templates.
-- Renders via headless Chromium (Puppeteer) with exact NBA typography:
-  - NBA Dark Blue (`#2E5090`) headers and primary table banners.
-  - Gold Accent (`#F5C542`) sub-headings.
-  - Times New Roman body text at 11pt, 1.5 line height.
-  - A4 margins: `20mm 18mm 25mm 18mm`.
-  - Dynamic page numbering footer (`Page X of Y`).
-- Automatically formats missing institutional records with high-visibility warning badges (`[__INSERT DATA__]`).
+- **AI SAR Drafter (`SARGeneratorPage.tsx`)**:
+  - Assembles comprehensive, fully formatted SAR narrative chapters for any criterion.
+  - Automatically injects verified mathematical tables, Faculty matrices, and evidence hyperlinks.
+- **Headless Chromium PDF Compiler (`server/src/routes/pdf.js`)**:
+  - Uses Puppeteer and Handlebars (`sar-report.hbs`) to render official NBA-compliant print layouts with institutional crests, running headers, table numbering, and signature blocks.
 
 ---
 
-## 20. Complete Feature Inventory & Frontend Modules
+## 24. Complete Feature Inventory & Frontend Component Catalog
 
-AccreditIQ features 22 comprehensive user interfaces accessible via the application shell:
+### 24.1 All 20 Application Pages
+1. `LandingPage.tsx`: 3D scroll-perspective marketing and feature showcase page.
+2. `LoginPage.tsx`: Gamified lamp-slider authentication with clickable demo credentials.
+3. `ScopeSelectionPage.tsx`: Multi-campus institutional scope selector (Group $\rightarrow$ College $\rightarrow$ Department).
+4. `FirstLoginPasswordChangePage.tsx`: Forced password reset and complexity validation.
+5. `MfaChallengePage.tsx`: 6-digit TOTP verification challenge for administrative roles.
+6. `ExecDashboardPage.tsx`: Executive leadership intelligence dashboard for Director and Principal.
+7. `DashboardPage.tsx`: Master unified accreditation dashboard.
+8. `CriterionWorkspace.tsx`: Focused sub-criterion checklists, narrative editor, and evidence linker.
+9. `SARGeneratorPage.tsx`: Flagship AI SAR narrative drafting and scoring workspace.
+10. `SARProgressPage.tsx`: High-level criteria marks progress summary.
+11. `FacultyDashboardPage.tsx`: Personalized workstation for individual faculty course and task allocations.
+12. `MessagesPage.tsx`: Full-page AccreditIQ Connect real-time communications console.
+13. `DocumentSearchPage.tsx`: Cross-document hybrid full-text and vector search engine.
+14. `ReportsPage.tsx`: Official NBA SAR preview and PDF export launcher.
+15. `AdminPage.tsx`: Platform user administration, role assignment, and institutional controls.
+16. `SettingsPage.tsx`: Institutional parameters, academic year configurations, and department setup.
+17. `PartAPage.tsx`: Part A Institutional Information intake form.
+18. `PartDPage.tsx`: Part D Statutory Declarations and digital signatures page.
+19. `CalculationDrawer.tsx` / `ExplainMetricModal.tsx`: Metric calculation breakdown.
+20. `KnowledgeHubModal.tsx`: Master institutional compliance reference dialog.
 
-1. **Landing Page (`LandingPage.tsx`)**: 3D perspective scroll tilt, live metric counters, problem validation, feature grid, infinite marquee.
-2. **Interactive Lamp Authentication (`LoginPage.tsx`)**: Gamified 0–10 luminosity slider, pre-configured institutional role selector, microphone permission prompt.
-3. **Overview Dashboard (`DashboardPage.tsx`)**: Circular Readiness Ring gauge, 6 KPI metric tiles, Evidence Health Bar, Marks Distribution bar chart, Risk Heatmap, Criteria Grid, Gaps & Tasks split panels, AI Insights & Activity Feeds.
-4. **Faculty Workstation (`FacultyDashboardPage.tsx`)**: Personalized dashboard filtered to logged-in faculty assignments.
-5. **Criteria Matrix (`CriteriaGrid.tsx`)**: Visual breakdown across Governance, Academic, and Resource clusters.
-6. **Criterion Workspace (`CriterionWorkspace.tsx`)**: Sub-criterion checklist, narrative draft editor, contextual AI query box, 5-tier approval stepper, and Calculation Trace modal drawer.
-7. **Document Vault (`EvidencePanel.tsx`)**: Drag-and-drop uploader (PDF, DOCX, XLSX, CSV, TXT up to 50MB), missing evidence tracker, AI compliance analyzer.
-8. **Pre-Audit Events Gate (`EventsPanel.tsx`)**: Departmental event tracker enforcing Evidence Gate EVD-07 (Attendance, Geotag Photo, Report).
-9. **CO-PO Mapping Studio (`COPOMapping.tsx`)**: $6 \times 12$ correlation matrix, AI justification engine, DAB lock.
-10. **Bloom Taxonomy Exam Auditor (`ExamBloomAuditor.tsx`)**: Cognitive balance evaluation for internal test papers (LOTS vs HOTS $\ge 60\%$).
-11. **Visiting Audit Simulator (`AuditSimulator.tsx`)**: Y/C/W/D criterion evaluations, term prediction (6y/3y/conditional), simulated committee defense questions.
-12. **AI Assistant (`AIInsightsPanel.tsx`)**: Contextual readiness advice, risk warnings, action suggestions.
-13. **Export Center (`ExportPanel.tsx`)**: Instant SAR export triggers and download options.
-14. **Compliance Gaps Tracker (`GapsPanel.tsx`)**: Severity-filtered gap list with cumulative mark impact calculation and inline AI resolution advisory.
-15. **Task Queue (`TasksPanel.tsx`)**: Task tracking with assignees, due dates, priority tags, and AI task prioritization.
-16. **Audit Trail (`ActivityFeed.tsx`)**: Immutable timeline recording all system modifications.
-17. **Part A Institutional Information (`PartAPage.tsx`)**: Administrative, program, and accreditation history forms.
-18. **Part D Declaration (`PartDPage.tsx`)**: Statutory compliance declarations and administrative signatures.
-19. **SAR Progress Summary (`SARProgressPage.tsx`)**: Achieved marks vs maximum marks matrix.
-20. **Cross-Document Search (`DocumentSearchPage.tsx`)**: Keyword search with match counting and text highlighting across all indexed documents.
-21. **Reports & Preview Center (`ReportsPage.tsx`)**: Customizable report builder and executive summary generator.
-22. **SAR Report Generator (`SARGeneratorPage.tsx`)**: AI narrative builder, rubric scoring, and official PDF generation.
-23. **System Settings (`SettingsPage.tsx`)**: Department setup, program setup, user roles, notification configurations.
-24. **Administrative Console (`AdminPage.tsx`)**: Full tenant user management and permission administration.
-
----
-
-## 21. Exhaustive REST, SSE & Multipart API Specification
-
-Running on port `3001` (`server/src/index.js`):
-
-### 21.1 Core & Health
-- `GET /health`: Comprehensive system health report (Neon Core, Evidence, Academic, AI, Ops pools, AI Gateway pools, Object Vault).
-- `GET /api/health`: AI health check endpoint.
-
-### 21.2 Authentication (`/api/auth`)
-- `POST /api/auth/login`: Authenticates credentials (PBKDF2/Argon2), issues 15-minute Ed25519 access JWT and 7-day HTTP-only refresh token.
-- `GET /api/auth/me`: Verifies Ed25519 access token, returns user profile, role, department, and tenant.
-- `POST /api/auth/refresh`: Renews access token using rotating HMAC refresh cookie.
-
-### 21.3 Calculators (`/api/calculator`)
-- `POST /api/calculator/co-attainment`: Direct CO attainment (80% internal / 20% external).
-- `POST /api/calculator/po-attainment-direct`: Direct PO attainment from articulation matrix.
-- `POST /api/calculator/po-attainment-overall`: Overall PO attainment (80% direct / 20% indirect).
-- `POST /api/calculator/enrolment-ratio`: Enrolment ratio and awarded marks (out of 20).
-- `POST /api/calculator/sfr`: Student-Faculty Ratio and marks (out of 20).
-- `POST /api/calculator/fqi`: Faculty Qualification Index (out of 20).
-- `POST /api/calculator/cadre`: Faculty Cadre Ratio (1:2:6 ratio, out of 20).
-
-### 21.4 Evidence Vault (`/api/vault`)
-- `POST /api/vault/upload`: Multipart upload to Backblaze B2, computes SHA-256 hash, creates metadata record, and triggers vector embedding ingestion.
-- `GET /api/vault/files`: Retrieves indexed files filtered by criterion ID.
-- `POST /api/vault/search`: Hybrid RRF search combining dense pgvector embeddings and sparse tsvector full-text search.
-
-### 21.5 Academic & Curriculum (`/api/academic`)
-- `GET /api/academic/programs`: Retrieves hierarchical program and course list.
-- `GET /api/academic/courses/:courseId`: Returns course outcomes, articulation matrix entries, and DAB lock status.
-- `POST /api/academic/courses/:courseId/matrix`: Updates articulation matrix entries and applies DAB lock.
-- `POST /api/academic/courses/:courseId/generate-ai`: AI-driven CO-PO correlation with Bloom's Taxonomy justifications.
-- `GET /api/academic/courses/:courseId/attainment`: Computes direct, indirect, and combined attainment.
-- `POST /api/academic/audit-exam`: Audits examination question paper for Bloom's Taxonomy cognitive balance (LOTS vs HOTS $\ge 60\%$).
-
-### 21.6 NLI Claim Verification (`/api/claims`)
-- `POST /api/claims/verify`: Single-claim entailment verification against premise evidence (`ENTAILMENT`, `CONTRADICTION`, `NEUTRAL`).
-- `POST /api/claims/verify-narrative`: Full narrative claim extraction and factual verification.
-
-### 21.7 Event Evidence Gate EVD-07 (`/api/events`)
-- `GET /api/events`: Lists departmental events and attached proofs.
-- `POST /api/events/:id/proof`: Attaches evidence proof (`ATTENDANCE`, `GEOTAG_PHOTO`, `REPORT`).
-- `POST /api/events/:id/status`: Transitions event status; strictly enforces Evidence Gate EVD-07 for `COMPLETED`.
-
-### 21.8 Institutional Approvals (`/api/approvals`)
-- `GET /api/approvals/status/:criterionId`: Fetches approval records and current pending tier.
-- `POST /api/approvals/action`: Records approval or return action across the 5 tiers.
-
-### 21.9 Audit Simulation (`/api/simulation`)
-- `GET /api/simulation/run`: Computes official NBA grades (Y/C/W/D), term prediction (6y/3y/conditional), visiting committee assignments, defense questions, and vulnerabilities.
-
-### 21.10 AI Streaming & Documents
-- `POST /api/chat`: Server-Sent Events (SSE) AI streaming endpoint with RAG context and file attachments.
-- `POST /api/upload`: Multer multipart handler parsing DOCX and PDF files.
-- `POST /api/copo-map`: AI syllabus CO-PO correlation generator.
-- `POST /api/export-pdf`: Puppeteer headless Chromium PDF compiler via Handlebars `sar-report.hbs`.
-
-### 21.11 Dashboard Aggregates (`/api/dashboard`)
-- `GET /api/dashboard/summary`: Aggregated scores, completion percentages, evidence counts.
-- `GET /api/dashboard/gaps`: Active compliance gaps and marks impact.
-- `GET /api/dashboard/tasks`: Filtered task list.
-- `GET /api/dashboard/activity`: Recent activity entries.
-- `GET /api/dashboard/readiness`: AI readiness index.
+### 24.2 Modular Component Catalog (85+ Components)
+- **Executive Suite (`src/components/exec/`)**:
+  - `ExecHeader`, `ReadinessHero`, `KpiStrip`, `DailyPulseCard`, `MarksAtRiskWaterfall`, `MarksBulletChart`, `RiskHeatmapMatrix`, `DirectorPortfolioHeatmap`, `ApprovalPipelineWidget`, `WhatChangedWidget`, `CommunicationHealthWidget`, `EvidenceHealthWidget`, `ProgressVsPlan`, `DepartmentFactSheet`, `FacultyWorkTable`, `WorkloadBalance`, `OutcomesSnapshot`, `Next30DaysTimeline`, `ActivityHeatmapCalendar`, `SmartInsightsPanel`, `ExecutiveBriefingModal`, `CalculationDrawer`, `ExplainMetricModal`, `KnowledgeHubModal`, `AuditReadinessChips`.
+- **Connect Collaboration Suite (`src/components/connect/`)**:
+  - `ConversationList`, `ConversationView`, `MessageComposer`, `ThreadDrawer`, `QuickSwitcher`, `AnnouncementComposerModal`, `AckTrackerModal`, `RequestCardView`, `ActionItemsReviewModal`, `PollCardView`, `CallBar`, `CallRoomModal`, `IncomingCallBanner`, `ConnectCompactPanel`, `ConnectDock`, `ConnectSettingsModal`, `GovernanceModal`.
+- **Dashboard & Audit Components (`src/components/dashboard/`)**:
+  - `CriteriaGrid`, `CriterionCard`, `ReadinessRing`, `MarksDistributionChart`, `KPITile`, `GapsPanel`, `TasksPanel`, `ActivityFeed`, `AIInsightsPanel`, `QuickActionsBar`, `EvidencePanel`, `EvidenceHealthBar`, `COPOMapping`, `AuditSimulator`, `ExamBloomAuditor`, `EventsPanel`, `ExportPanel`, `RiskHeatmap`, `DeadlineBanner`, `SubmissionReadinessChecklist`, `ClaimVerificationModal`.
+- **Global Shell & Layout (`src/components/layout/`)**:
+  - `DashboardShell`, `Sidebar`, `TopBar`, `AIChatBot`.
 
 ---
 
-## 22. Frontend Architecture, Navigation Flow & State Management
+## 25. Exhaustive REST, WebSocket, SSE & Multipart API Specification
 
-### 22.1 Authentication & Routing Flow
-```
-App Entry
-   │
-   ▼
-Has Passed Landing Page? ──(No)──► LandingPage.tsx
-   │ (Yes)
-   ▼
-Is User Authenticated?  ──(No)──► LoginPage.tsx (Interactive Lamp + Pre-Login Audio)
-   │ (Yes)
-   ▼
-DashboardShell.tsx (TopBar + DeadlineBanner + Sidebar + AIChatBot)
-   │
-   ▼
-DashboardPage.tsx (Active Panel View Switcher via PageTransition)
-```
+All endpoints are hosted on `http://localhost:3001` with `/api` prefixes:
 
-### 22.2 Redux Toolkit Store (`src/store/index.ts`)
-- **`uiSlice.ts`**:
-  - `activePanel`: Active view identifier (`overview`, `fdash`, `criteria`, `evidence`, `events`, `co-po`, `bloom`, `audit`, `insights`, `export`, `gaps`, `tasks`, `activity`, `part-a`, `part-d`, `sar`, `docsearch`, `reports`, `settings`, `sar-generator`, `C1`–`C9`).
-  - `sidebarCollapsed`: Sidebar visibility toggle.
-  - `selectedDepartment`: Active department filter (`Electrical` vs `ENTC`).
-  - `selectedCycleId`: Active SAR cycle identifier.
-- **`authSlice.ts`**:
-  - `currentUser`: Authenticated user entity.
-  - `isAuthenticated`: Authentication state.
-- **`notificationsSlice.ts`**:
-  - Toast and system notification queue.
+### 25.1 Authentication & Security (`/api/auth`)
+- `POST /api/auth/login`: Authenticate with `loginId` or `email` + `password`. Returns `accessToken` or MFA challenge token.
+- `POST /api/auth/mfa/challenge`: Verify 6-digit TOTP token during login.
+- `POST /api/auth/first-login-change-password`: Force initial password reset.
+- `POST /api/auth/refresh`: Exchange rotating refresh token for a new access token.
+- `GET /api/auth/me`: Fetch authenticated user profile, permissions, and active scope.
+- `POST /api/auth/logout`: Invalidate session and revoke refresh token family.
 
----
+### 25.2 Organization & Scopes (`/api/org`)
+- `GET /api/org/tree`: Return accessible organizational tree (`group` $\rightarrow$ `college` $\rightarrow$ `department`).
+- `GET /api/org/colleges`: List colleges in caller's permitted scope.
+- `GET /api/org/departments/:collegeId`: List departments under a college.
+- `GET /api/org/cycles/:departmentId`: List active SAR cycles and academic years.
 
-## 23. Frontend Design System, Typography & Theming Tokens
+### 25.3 Executive Intelligence (`/api/exec`)
+- `GET /api/exec/summary`: Aggregated executive KPIs, readiness score, and risk count.
+- `GET /api/exec/portfolio`: Multi-college comparative readiness matrix for Directors.
+- `GET /api/exec/changes`: Hash-chained audit change feed with entity deltas.
+- `GET /api/exec/faculty-workload`: Departmental faculty workload distribution.
+- `POST /api/exec/snapshot`: Trigger on-demand institutional readiness snapshot.
 
-AccreditIQ uses **Vanilla CSS design tokens** for consistency, accessibility, and high performance (`src/index.css`):
+### 25.4 AccreditIQ Connect (`/api/connect`)
+- `GET /api/connect/ticket`: Generate 60s ticket for WebSocket authentication.
+- `GET /api/connect/conversations`: List user's active channels and DMs.
+- `POST /api/connect/conversations`: Create a new conversation or channel.
+- `GET /api/connect/conversations/:id/messages`: Paginated message history.
+- `POST /api/connect/conversations/:id/messages`: Send a message with `client_msg_id` idempotency.
+- `POST /api/connect/announcements`: Broadcast leadership announcement.
+- `GET /api/connect/announcements/:id/tracker`: Real-time read and acknowledgment tracker.
+- `POST /api/connect/announcements/:id/ack`: Acknowledge announcement.
+- `POST /api/connect/announcements/:id/remind`: Send reminders to unacknowledged faculty.
+- `POST /api/connect/calls`: Initiate LiveKit audio/video session.
+- `POST /api/connect/calls/:id/token`: Generate LiveKit participant token.
+- `POST /api/connect/cards/:id/respond`: Respond to structured request cards.
 
-### 23.1 CSS Custom Properties (Theme Tokens)
-```css
-:root {
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
-  
-  /* Color Tokens */
-  --bg-page: #0B1120;
-  --bg-card: #111827;
-  --bg-header: #0F172A;
-  --bg-row-alt: #1E293B;
-  --bg-input: #0F172A;
-  
-  --border: #1F2937;
-  --border-dk: #374151;
-  
-  --text-primary: #F9FAFB;
-  --text-secondary: #E5E7EB;
-  --text-muted: #9CA3AF;
-  
-  --accent: #3B82F6;
-  --accent-hover: #2563EB;
-  --accent-lt: rgba(59, 130, 246, 0.12);
-  
-  --success: #10B981;
-  --success-bg: rgba(16, 185, 129, 0.12);
-  
-  --warning: #F59E0B;
-  --warning-bg: rgba(245, 158, 11, 0.12);
-  
-  --danger: #EF4444;
-  --danger-bg: rgba(239, 68, 68, 0.12);
-  
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 12px;
-}
-```
+### 25.5 Real-Time WebSocket (`/ws/connect`)
+- Client sends: `auth`, `ping`, `typing_start`, `typing_stop`.
+- Server broadcasts: `message_created`, `message_updated`, `presence_changed`, `announcement_broadcast`, `call_incoming`.
 
-### 23.2 Aesthetic Rules
-- Zero hardcoded magic numbers; all spacing uses rem scales or token variables.
-- GPU-accelerated micro-animations restricted to `transform` and `opacity` (60fps guaranteed).
-- Glassmorphism overlays use `backdrop-filter: blur(8px)`.
-- Respects `prefers-reduced-motion` media queries for accessibility.
+### 25.6 Mathematical Calculators (`/api/calculator`)
+- `POST /api/calculator/sfr`: Compute Student-Faculty Ratio.
+- `POST /api/calculator/fqi`: Compute Faculty Qualification Index.
+- `POST /api/calculator/cadre`: Compute Faculty Cadre Ratio.
+- `POST /api/calculator/retention`: Compute Faculty Retention Rate.
+- `POST /api/calculator/api`: Compute Academic Performance Index.
+- `POST /api/calculator/placement`: Compute Placement & Higher Studies Index.
+- `POST /api/calculator/all`: Run all 11 calculators concurrently.
+
+### 25.7 Document Vault & AI Verification (`/api/vault`, `/api/claims`, `/api/events`)
+- `POST /api/upload`: Multipart file upload to Backblaze B2/S3.
+- `POST /api/claims/verify`: Run NLI claim verification against premise documents.
+- `GET /api/events`: List departmental events with Evidence Gate EVD-07 status.
+- `POST /api/events`: Create an event and link 3-point physical evidence files.
+
+### 25.8 Academic Engine, AI & PDF Generation (`/api/academic`, `/api/chat`, `/api/export-pdf`)
+- `GET /api/academic/courses`: List courses for program and semester.
+- `POST /api/copo-map`: Generate AI CO-PO mapping matrix.
+- `POST /api/chat`: Multimodal AI chatbot conversation.
+- `POST /api/export-pdf`: Headless Chromium PDF generation.
 
 ---
 
-## 24. Complete TypeScript Type System Reference
+## 26. Frontend Architecture, Navigation Flow & State Management
 
-Defined in [`src/types/index.ts`](file:///c:/Users/Aditya/OneDrive/Documents/NBA_FINAL/ACreditIQ-main-main/src/types/index.ts):
+### 26.1 Routing & Role Guard Architecture (`src/App.tsx`)
+- Routes are protected via `<ProtectedRoute allowedRoles={[...]} />`.
+- When an unauthorized role attempts access, a standardized 403 Access Denied view redirects them to `/select-scope`.
+- Global floating components (`AIChatBot`, `CallRoomModal`, `CallBar`, `IncomingCallBanner`) persist across all routes.
 
-```typescript
-export type Role = 'Admin' | 'NBA_Coordinator' | 'HOD' | 'Faculty' | 'Viewer';
-export type CriterionId = 'C1' | 'C2' | 'C3' | 'C4' | 'C5' | 'C6' | 'C7' | 'C8' | 'C9';
-export type RiskLevel = 'Low' | 'Medium' | 'High' | 'Critical';
-export type Priority = 'High' | 'Medium' | 'Low';
-export type TaskStatus = 'Pending' | 'In Progress' | 'Complete' | 'Overdue';
-export type GapSeverity = 'Critical' | 'Major' | 'Minor';
-export type VerificationVerdict = 'ENTAILMENT' | 'CONTRADICTION' | 'NEUTRAL';
-
-export interface User {
-  id: string;
-  name: string;
-  email: string;
-  role: Role;
-  roleGroup?: 'Super Admin' | 'Faculty Member';
-  departmentId?: string;
-  department?: string;
-  departmentCode?: string;
-  institution?: string;
-  assignedCriteria?: CriterionId[];
-}
-
-export interface Criterion {
-  id: CriterionId;
-  number: number;
-  title: string;
-  maxMarks: number;
-  scoredMarks: number;
-  completionPct: number;
-  aiReadinessScore: number;
-  evidenceCount: number;
-  requiredEvidence: number;
-  gapCount: number;
-  riskLevel: RiskLevel;
-  incharge?: string;
-  cluster: string;
-}
-
-export interface ComplianceGap {
-  id: string;
-  criterionId: CriterionId;
-  subCriterionId?: string;
-  severity: GapSeverity;
-  type: 'missing_document' | 'wrong_calculation' | 'weak_criterion' | 'incomplete_data';
-  description: string;
-  marksImpact: number;
-  recommendedFix: string;
-  daysOpen: number;
-  assignedTo?: string;
-}
-
-export interface Task {
-  id: string;
-  criterionId: CriterionId;
-  title: string;
-  assignedTo: string;
-  assignedToName: string;
-  dueDate: string;
-  priority: Priority;
-  status: TaskStatus;
-}
-```
+### 26.2 Redux Toolkit Store Topology (`src/store/`)
+- **`authSlice`**: Tracks `currentUser`, JWT tokens, authenticated state, and login errors.
+- **`uiSlice`**: Tracks `activePanel` (overview, criteria, evidence, co-po, bloom, audit, reports, etc.), selected `department`, and `cycle`.
+- **`connectSlice`**: Tracks active conversations, unread badges, active calls, typing states, and participant lists.
+- **`notificationsSlice`**: System toasts and compliance reminders.
 
 ---
 
-## 25. Public Assets, Demonstration Fixtures & Mock Datasets
+## 27. Frontend Design System, Typography & Theming Tokens
 
-### 25.1 Demonstration Users (`src/data/mockData.ts`)
-| Email | Name | System Role | Department | Scope |
-| :--- | :--- | :--- | :--- | :--- |
-| `principal@tssm.edu.in` | Dr. G.A. Hinge | Principal / Admin | All Departments | Full Institutional Authority |
-| `hasarmuni@tssm.edu.in` | Hasarmuni Sir | NBA Coordinator | All Departments | Accreditation Management |
-| `kanade@tssm.edu.in` | Kanade Sir | HOD | Electrical Engineering | Electrical Scope (C1–C9) |
-| `shinde@tssm.edu.in` | Shinde Sir | HOD | Electronics & Telecom (E&TC) | E&TC Scope (C1–C9) |
-| `aarti@tssm.edu.in` | Aarti Mam | Faculty | Electrical Engineering | Assigned C1, C3–C9 |
-| `rewa@tssm.edu.in` | Rewa Mam | Faculty | Electronics & Telecom (E&TC) | Assigned C2 |
-
-### 25.2 Baseline Performance Metrics
-- **Overall AI Readiness**: 60% (603 of 1,000 Marks).
-- **Missing Evidence Documents**: 28 missing files across C5, C6, C9.
-- **Active Compliance Gaps**: 10 identified gaps (-105 marks at stake).
-- **Overdue Tasks**: 4 critical action items.
-- **Indexed Evidence Vault Files**: 115 supporting documents.
+Defined in `src/index.css` and `tailwind.config.js`:
+- **Typography**: Inter (Google Fonts) with Outfit headings and JetBrains Mono for mathematical formulas.
+- **Color Palette**: Curated dark & light mode tokens using HSL CSS variables:
+  - Background: `var(--bg-primary)` (`#0B0F19` Dark, `#F8FAFC` Light)
+  - Card Surfaces: `var(--bg-surface)` (`#111827` Dark, `#FFFFFF` Light)
+  - Primary Accent: `var(--accent)` (`#4F46E5` Indigo / `#3B82F6` Blue)
+  - Success: `var(--success)` (`#10B981` Emerald)
+  - Warning: `var(--warning)` (`#F59E0B` Amber)
+  - Danger: `var(--danger)` (`#EF4444` Rose)
 
 ---
 
-## 26. Installation, Environment Variables & Production Deployment
+## 28. Complete TypeScript Type System Reference
 
-### 26.1 Prerequisites
-- Node.js $\ge 18.0.0$ (LTS recommended)
-- PostgreSQL $\ge 14.0$ with `pgvector` extension enabled
-- npm $\ge 9.0.0$
+Defined in `src/types/index.ts`:
+- **`User`**: `id`, `loginId`, `name`, `email`, `role`, `department`, `tenantId`, `capabilities`, `avatarInitials`.
+- **`Criterion`**: `id`, `number`, `title`, `maxMarks`, `scoredMarks`, `cluster`, `subcriteria`.
+- **`SubCriterion`**: `id`, `code`, `title`, `marks`, `scoredMarks`, `status`, `checklist`.
+- **`EvidenceFile`**: `id`, `name`, `url`, `sizeBytes`, `mimeType`, `uploadedBy`, `sha256`, `verifiedStatus`.
+- **`Conversation`**: `id`, `title`, `type`, `members`, `lastMessage`, `unreadCount`.
+- **`Message`**: `id`, `conversationId`, `sender`, `body`, `type`, `seq`, `createdAt`, `reactions`, `attachments`.
 
-### 26.2 Installation Steps
+---
+
+## 29. Public Assets, Demonstration Fixtures & Seed Credentials
+
+### 29.1 Seed Demonstration Accounts
+All accounts in the database use the default seeded password: **`AccreditIQ@2026`**
+
+| Role | Login ID | Email Address | Authorized Scope |
+| :--- | :--- | :--- | :--- |
+| **Director** | `director` | `director@bscoe.edu.in` | Global Group Portfolio (`/exec`, `/director`) |
+| **Principal** | `principal` | `principal@bscoe.edu.in` | College Campus Wide (`/exec`, `/d/:deptId`) |
+| **Coordinator** | `coordinator` | `coordinator@bscoe.edu.in` | All Departments (`/select-scope`, `/dashboard`) |
+| **HOD Electrical**| `hod.ee` | `hod.ee@bscoe.edu.in` | Electrical Engineering Dept (`/d/EE`) |
+| **HOD E&TC** | `hod.etc` | `hod.etc@bscoe.edu.in` | E&TC Engineering Dept (`/d/ETC`) |
+| **Faculty Member**| `faculty.demo` | `faculty.demo@bscoe.edu.in`| Faculty Workstation (`/faculty`) |
+
+---
+
+## 30. Installation, Environment Variables & Production Deployment
+
+### 30.1 Environment Variables Configuration (`.env.example` Reference)
 ```bash
-# 1. Clone repository
-git clone https://github.com/aditya/accreditiq.git
-cd ACreditIQ-main-main
+# ── Server & Frontend Ports ──────────────────────────────────
+NODE_ENV=development
+PORT=3001
+FRONTEND_URL=http://localhost:5173
+VITE_API_URL=http://localhost:3001
 
-# 2. Install frontend dependencies
-npm install
+# ── 5 Neon PostgreSQL Databases ──────────────────────────────
+# Format: postgresql://[USER]:[PASSWORD]@[HOST]-pooler.[REGION].aws.neon.tech/[DB]?sslmode=require
+DATABASE_URL_CORE=postgresql://user:password@ep-core-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
+DATABASE_URL_CORE_DIRECT=postgresql://user:password@ep-core.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
 
-# 3. Install backend dependencies
-cd server
-npm install
-cd ..
+DATABASE_URL_EVIDENCE=postgresql://user:password@ep-evidence-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
+DATABASE_URL_EVIDENCE_DIRECT=postgresql://user:password@ep-evidence.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
 
-# 4. Configure environment files (.env)
-cp server/.env.example server/.env
-# Update environment variables with your Neon DB and AI keys
+DATABASE_URL_ACADEMIC=postgresql://user:password@ep-academic-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
+DATABASE_URL_ACADEMIC_DIRECT=postgresql://user:password@ep-academic.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
 
-# 5. Run database migrations
-node server/src/db/migrateDomains.js
+DATABASE_URL_AI=postgresql://user:password@ep-ai-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
+DATABASE_URL_AI_DIRECT=postgresql://user:password@ep-ai.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
 
-# 6. Seed academic and domain data
-node server/src/db/seedAcademic.js
+DATABASE_URL_OPS=postgresql://user:password@ep-ops-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
+DATABASE_URL_OPS_DIRECT=postgresql://user:password@ep-ops.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
 
-# 7. Start development servers
-# Terminal 1 (API Server):
-cd server && npm run dev
+# ── Mistral AI Key Pool ──────────────────────────────────────
+MISTRAL_KEY_M1=mstrl_bulk_ingestion_key
+MISTRAL_KEY_M2=mstrl_quality_generation_key
+MISTRAL_KEY_M3=mstrl_interactive_eval_key
+MISTRAL_API_KEY=mstrl_primary_key
 
-# Terminal 2 (Vite Frontend):
+# ── Groq Cloud Key Pool ──────────────────────────────────────
+GROQ_KEY_G1=gsk_realtime_voice_whisper_key
+GROQ_KEY_G2=gsk_executive_assistant_llama33_key
+GROQ_KEY_G3=gsk_high_volume_verification_nli_key
+
+# ── S3 / Backblaze B2 Object Storage ─────────────────────────
+OBJECT_STORE_PROVIDER=s3
+OBJECT_STORE_ENDPOINT=https://s3.us-east-005.backblazeb2.com
+OBJECT_STORE_BUCKET=accreditiq-vault
+OBJECT_STORE_REGION=us-east-005
+OBJECT_STORE_ACCESS_KEY_ID=your_storage_access_key_id
+OBJECT_STORE_SECRET_ACCESS_KEY=your_storage_secret_access_key
+
+# ── Cryptographic Security & Envelope Encryption ─────────────
+# 256-bit Ed25519 DER/PKCS8 Keypair base64 encoded
+JWT_PRIVATE_KEY=your_ed25519_private_key_b64
+JWT_PUBLIC_KEY=your_ed25519_public_key_b64
+REFRESH_TOKEN_SECRET=your_32byte_hex_refresh_secret
+DATA_ENCRYPTION_KEY=your_32byte_hex_aes256_key
+```
+
+### 30.2 Single-Command Development Launch
+To start both the Vite frontend (`http://localhost:5173`) and Express backend API (`http://localhost:3001`) simultaneously:
+```bash
+npm run dev:all
+```
+
+Alternatively, run in separate terminals:
+```bash
+# Terminal 1: Backend Express API Server
+npm run server
+
+# Terminal 2: Frontend Vite Dev Server
 npm run dev
 ```
 
-### 26.3 Production Environment Variables (`server/.env`)
-```env
-PORT=3001
-FRONTEND_URL=http://localhost:5173
-
-# ── Neon 5-Domain Database Connection Strings ────────────────
-DATABASE_URL_CORE=postgresql://user:pass@ep-core.neon.tech/aiq_core?sslmode=require
-DATABASE_URL_EVIDENCE=postgresql://user:pass@ep-evidence.neon.tech/aiq_evidence?sslmode=require
-DATABASE_URL_ACADEMIC=postgresql://user:pass@ep-academic.neon.tech/aiq_academic?sslmode=require
-DATABASE_URL_AI=postgresql://user:pass@ep-ai.neon.tech/aiq_ai?sslmode=require
-DATABASE_URL_OPS=postgresql://user:pass@ep-ops.neon.tech/aiq_ops?sslmode=require
-
-# ── Cryptography & Security (Node.js native) ────────────────
-JWT_PRIVATE_KEY=your_base64_encoded_ed25519_pkcs8_private_key
-JWT_PUBLIC_KEY=your_base64_encoded_ed25519_spki_public_key
-REFRESH_TOKEN_SECRET=your_32_byte_secure_hex_refresh_secret
-DATA_ENCRYPTION_KEY=your_64_character_hex_aes_256_key_for_pii
-
-# ── Multi-Pool AI Gateway API Keys ──────────────────────────
-# Mistral AI Key Pools
-MISTRAL_KEY_M1=your_mistral_key_m1_bulk_ingest_and_embed
-MISTRAL_KEY_M2=your_mistral_key_m2_sar_and_copo
-MISTRAL_KEY_M3=your_mistral_key_m3_eval_and_reserve
-
-# Groq Cloud Key Pools
-GROQ_KEY_G1=your_groq_key_g1_whisper_voice
-GROQ_KEY_G2=your_groq_key_g2_executive_assistant
-GROQ_KEY_G3=your_groq_key_g3_high_speed_nli_and_bloom
-
-# ── Object Storage (Backblaze B2 / AWS S3) ───────────────────
-OBJECT_STORE_PROVIDER=b2
-B2_APPLICATION_KEY_ID=your_b2_key_id
-B2_APPLICATION_KEY=your_b2_application_key
-B2_BUCKET_ID=your_b2_bucket_id
-B2_BUCKET_NAME=accreditiq-vault
-
-# ── Vapi Voice Assistant ─────────────────────────────────────
-VAPI_PUBLIC_KEY=7e47046c-0277-493e-bdb2-246f9203fbbf
-VAPI_ASSISTANT_ID=92afbe2a-2a68-4540-902a-47955e298229
-```
-
 ---
 
-## 27. Complete Project Directory & File Tree Reference
+## 31. Complete Project Directory & File Tree Reference
 
 ```
 ACreditIQ-main-main/
-├── ACCREDITIQ_PROJECT_MASTER_DOCUMENTATION.md  # Master Technical Knowledge File
-├── package.json                               # Frontend manifest (React 18, Vite, Tailwind, Redux)
-├── tsconfig.json                              # TypeScript compiler configuration
-├── vite.config.ts                             # Vite configuration with path aliases
-├── index.html                                 # HTML5 entry template
-├── public/                                    # Static assets, branding, and logos
-│   ├── logo.jpeg                              # TSSM BSCOER college crest
-│   ├── accreditiq-logo.png                    # AccreditIQ branding
-│   ├── Dashboard.png                          # Dashboard preview screenshot
-│   └── AUDIT.png                              # Audit simulator preview screenshot
+├── ACCREDITIQ_PROJECT_MASTER_DOCUMENTATION.md  # Complete Technical Knowledge Base
+├── CREDENTIALS.env                             # Master Environment & API Secrets
+├── package.json                                # Frontend manifest & dev:all concurrent script
+├── tsconfig.json                               # TypeScript compiler configuration
+├── vite.config.ts                              # Vite dev server with /api proxy to :3001
+├── index.html                                  # HTML5 entry template
+├── public/                                     # Static assets, branding, and logos
+│   ├── logo.jpeg                               # TSSM BSCOER college crest
+│   ├── chatbot-icon.png                        # AccreditIQ assistant avatar
+│   └── Dashboard.png                           # Dashboard preview screenshot
 │
-├── src/                                       # Frontend source code
-│   ├── App.tsx                                # Main application entry & landing page gate
-│   ├── main.tsx                               # React DOM root render
-│   ├── index.css                              # Design system tokens and global styling
+├── src/                                        # Frontend React 18 Application
+│   ├── App.tsx                                 # HashRouter, protected routes, and modal mounting
+│   ├── main.tsx                                # React DOM entry point
+│   ├── index.css                               # Global CSS design tokens, HSL variables
 │   │
-│   ├── components/                            # Modular component library
+│   ├── components/
 │   │   ├── calculator/
-│   │   │   └── CalculationTraceModal.tsx      # Deterministic mathematical trace modal
+│   │   │   └── CalculationTraceModal.tsx       # Deterministic math proof modal
 │   │   ├── charts/
-│   │   │   ├── MarksDistributionChart.tsx     # Recharts C1–C9 marks bar chart
-│   │   │   └── ReadinessRing.tsx              # SVG circular readiness gauge
+│   │   │   ├── MarksDistributionChart.tsx      # Recharts C1–C9 marks bar chart
+│   │   │   └── ReadinessRing.tsx               # Circular SVG readiness gauge
+│   │   ├── connect/                            # AccreditIQ Connect Collaboration Suite
+│   │   │   ├── AckTrackerModal.tsx             # Broadcast read & acknowledgement tracker
+│   │   │   ├── ActionItemsReviewModal.tsx      # Formal action item review dialog
+│   │   │   ├── AnnouncementComposerModal.tsx   # Leadership announcement broadcast composer
+│   │   │   ├── CallBar.tsx                     # Active call floating persistent bar
+│   │   │   ├── CallRoomModal.tsx               # LiveKit audio/video conferencing modal
+│   │   │   ├── ConnectCompactPanel.tsx         # Compact sidebar connect widget
+│   │   │   ├── ConnectDock.tsx                 # Floating dock launcher for chat
+│   │   │   ├── ConnectSettingsModal.tsx        # User notification & sound preferences
+│   │   │   ├── ConversationList.tsx            # Left-rail conversation & channel selector
+│   │   │   ├── ConversationView.tsx            # Main real-time chat & message stream
+│   │   │   ├── GovernanceModal.tsx             # Data retention & legal hold controls
+│   │   │   ├── IncomingCallBanner.tsx          # Real-time incoming call alert banner
+│   │   │   ├── MessageComposer.tsx             # Rich text, attachment & card composer
+│   │   │   ├── PollCardView.tsx                # Interactive real-time polling widget
+│   │   │   ├── QuickSwitcher.tsx               # Cmd+K / Ctrl+K quick channel switcher
+│   │   │   ├── RequestCardView.tsx             # Structured request & evidence card
+│   │   │   └── ThreadDrawer.tsx                # Side-panel message thread viewer
 │   │   ├── dashboard/
-│   │   │   ├── ActivityFeed.tsx               # Immutable audit trail
-│   │   │   ├── AIInsightsPanel.tsx            # Contextual AI recommendations
-│   │   │   ├── AuditSimulator.tsx             # NBA audit simulator & grading
-│   │   │   ├── ClaimVerificationModal.tsx     # NLI claim entailment modal
-│   │   │   ├── COPOMapping.tsx                # CO-PO articulation studio
-│   │   │   ├── CriteriaGrid.tsx               # C1–C9 cluster grid
-│   │   │   ├── CriterionCard.tsx              # Individual criterion KPI card
-│   │   │   ├── DeadlineBanner.tsx             # SAR submission countdown banner
-│   │   │   ├── EventsPanel.tsx                # Event Evidence Gate EVD-07 tracker
-│   │   │   ├── EvidenceHealthBar.tsx          # Uploaded vs missing health bar
-│   │   │   ├── EvidencePanel.tsx              # Document vault uploader & list
-│   │   │   ├── ExamBloomAuditor.tsx           # Bloom Taxonomy question paper auditor
-│   │   │   ├── ExportPanel.tsx                # Report export triggers
-│   │   │   ├── GapsPanel.tsx                  # Compliance gaps tracker
-│   │   │   ├── QuickActionsBar.tsx            # Header quick action triggers
-│   │   │   ├── RiskHeatmap.tsx                # Risk distribution categorizer
+│   │   │   ├── ActivityFeed.tsx                # Immutable audit log
+│   │   │   ├── AIInsightsPanel.tsx             # Contextual AI recommendations
+│   │   │   ├── AuditSimulator.tsx              # NBA audit simulation & grading
+│   │   │   ├── ClaimVerificationModal.tsx      # NLI claim entailment modal
+│   │   │   ├── COPOMapping.tsx                 # CO-PO articulation studio
+│   │   │   ├── CriteriaGrid.tsx                # C1–C9 cluster grid
+│   │   │   ├── CriterionCard.tsx               # Individual criterion KPI card
+│   │   │   ├── DeadlineBanner.tsx              # Countdown banner to SAR deadline
+│   │   │   ├── EventsPanel.tsx                 # Event Evidence Gate EVD-07 tracker
+│   │   │   ├── EvidenceHealthBar.tsx           # Uploaded vs missing health bar
+│   │   │   ├── EvidencePanel.tsx               # Document vault uploader & list
+│   │   │   ├── ExamBloomAuditor.tsx            # Bloom Taxonomy question paper auditor
+│   │   │   ├── ExportPanel.tsx                 # Report export triggers
+│   │   │   ├── GapsPanel.tsx                   # Compliance gaps tracker
+│   │   │   ├── QuickActionsBar.tsx             # Header quick action triggers
+│   │   │   ├── RiskHeatmap.tsx                 # Risk distribution categorizer
 │   │   │   ├── SubmissionReadinessChecklist.tsx# Pre-submission compliance checks
-│   │   │   └── TasksPanel.tsx                 # Task queue & delegation
+│   │   │   └── TasksPanel.tsx                  # Task queue & delegation
+│   │   ├── exec/                               # Executive Leadership Suite (Director/Principal)
+│   │   │   ├── ActivityHeatmapCalendar.tsx     # GitHub-style activity density calendar
+│   │   │   ├── ApprovalPipelineWidget.tsx      # 5-tier approval pipeline tracker
+│   │   │   ├── AuditReadinessChips.tsx         # Fast readiness status indicator chips
+│   │   │   ├── CalculationDrawer.tsx           # Side-drawer calculation inspector
+│   │   │   ├── CommunicationHealthWidget.tsx   # Connect message velocity & overdue cards
+│   │   │   ├── DailyPulseCard.tsx              # Leadership daily summary metric
+│   │   │   ├── DepartmentFactSheet.tsx         # Quick department statistics modal
+│   │   │   ├── DirectorPortfolioHeatmap.tsx    # Multi-college comparative readiness matrix
+│   │   │   ├── EvidenceHealthWidget.tsx        # Departmental evidence verification status
+│   │   │   ├── ExecHeader.tsx                  # Executive header with scope & date picker
+│   │   │   ├── ExecutiveBriefingModal.tsx      # One-click AI briefing for board meetings
+│   │   │   ├── ExplainMetricModal.tsx          # Contextual metric explainer
+│   │   │   ├── FacultyWorkTable.tsx            # Faculty task and criterion assignments
+│   │   │   ├── KnowledgeHubModal.tsx           # Compliance reference documentation hub
+│   │   │   ├── KpiStrip.tsx                    # Executive KPI strip (Readiness, At-Risk, SFR)
+│   │   │   ├── MarksAtRiskWaterfall.tsx        # Potential mark loss waterfall chart
+│   │   │   ├── MarksBulletChart.tsx            # Target vs Actual bullet graph
+│   │   │   ├── Next30DaysTimeline.tsx          # Key audit milestone timeline
+│   │   │   ├── OutcomesSnapshot.tsx            # CO/PO attainment snapshot
+│   │   │   ├── ProgressVsPlan.tsx              # Planned vs actual progress chart
+│   │   │   ├── ReadinessHero.tsx               # Main executive readiness ring & projection
+│   │   │   ├── RiskHeatmapMatrix.tsx           # Criteria vs Department risk matrix
+│   │   │   ├── SmartInsightsPanel.tsx          # AI executive recommendations
+│   │   │   ├── WhatChangedWidget.tsx           # Hash-chained 24h change feed
+│   │   │   └── WorkloadBalance.tsx             # Faculty workload distribution gauge
 │   │   ├── layout/
-│   │   │   ├── AIChatBot.tsx                  # Multimodal voice & text chatbot
-│   │   │   ├── DashboardShell.tsx             # Global application shell
-│   │   │   ├── Sidebar.tsx                    # Multi-tier navigational sidebar
-│   │   │   └── TopBar.tsx                     # Header with user profile & college logo
+│   │   │   ├── AIChatBot.tsx                   # Floating multimodal voice & text assistant
+│   │   │   ├── DashboardShell.tsx              # Global application layout shell
+│   │   │   ├── Sidebar.tsx                     # Navigational sidebar
+│   │   │   └── TopBar.tsx                      # Top bar with profile and tenant selector
 │   │   └── ui/
-│   │       ├── AIQueryBox.tsx                 # Inline AI prompt input
-│   │       ├── Icon.tsx                       # SVG icon component library
-│   │       ├── KPITile.tsx                    # Reusable KPI metric card
-│   │       ├── PageTransition.tsx             # Panel view transition animation
-│   │       ├── RoleGate.tsx                   # Role-based component gate
-│   │       └── StatusBadge.tsx                # Colored status badge
+│   │       ├── AIQueryBox.tsx                  # Inline prompt query input
+│   │       ├── Icon.tsx                        # SVG icon library
+│   │       ├── KPITile.tsx                     # Metric card
+│   │       ├── PageTransition.tsx              # View transition wrapper
+│   │       ├── RoleGate.tsx                    # Role-based visibility gate
+│   │       └── StatusBadge.tsx                 # Status indicator badge
 │   │
-│   ├── data/                                  # Static datasets and fixtures
-│   │   ├── criteriaData.ts                    # C1–C9 sub-criteria definitions & checklists
-│   │   ├── mockData.ts                        # Pre-configured users, KPIs, gaps, tasks
-│   │   └── sarCriteriaData.ts                 # Official NBA tables & column headers
-│   │
-│   ├── hooks/                                 # Custom React hooks
-│   │   ├── useAIQuery.ts                      # AI prompt query state hook
-│   │   └── useDashboardData.ts                # React Query hooks for dashboard data
-│   │
-│   ├── pages/                                 # Application view pages
-│   │   ├── AdminPage.tsx                      # Administrative user & role management
-│   │   ├── CriterionWorkspace.tsx             # Interactive sub-criterion workspace
-│   │   ├── DashboardPage.tsx                  # Unified accreditation dashboard
-│   │   ├── DocumentSearchPage.tsx             # Cross-document full-text search
-│   │   ├── FacultyDashboardPage.tsx           # Personalized faculty workstation
-│   │   ├── LandingPage.tsx                    # 3D perspective scroll landing page
-│   │   ├── LandingPage.css                    # Landing page animations & styles
-│   │   ├── LoginPage.tsx                      # Gamified interactive lamp login page
-│   │   ├── LoginPage.css                      # Lamp lighting & shadow animations
-│   │   ├── PartAPage.tsx                      # Part A Institutional Information form
-│   │   ├── PartDPage.tsx                      # Part D Declaration & signatures
-│   │   ├── ReportsPage.tsx                    # Accreditation reports & preview
-│   │   ├── SARGeneratorPage.tsx               # AI SAR narrative builder & scorer
-│   │   ├── SARProgressPage.tsx                # Criteria marks summary page
-│   │   └── SettingsPage.tsx                   # Institutional settings & departments
-│   │
-│   ├── store/                                 # Redux Toolkit store
-│   │   ├── authSlice.ts                       # Authentication & user state
-│   │   ├── index.ts                           # Store configuration
-│   │   ├── notificationsSlice.ts              # System notification state
-│   │   └── uiSlice.ts                         # Active panel, department, cycle state
-│   │
-│   └── types/                                 # TypeScript type definitions
-│       └── index.ts                           # Domain models, roles, criteria, tasks
+│   ├── config/
+│   │   └── api.ts                              # API_BASE URL configuration (:3001 fallback)
+│   ├── data/
+│   │   ├── criteriaData.ts                     # Criteria definitions and checklists
+│   │   ├── mockData.ts                         # Development fallback data
+│   │   └── sarCriteriaData.ts                  # Official NBA tables & column headers
+│   ├── hooks/
+│   │   ├── useAIQuery.ts                       # AI prompt hook
+│   │   └── useDashboardData.ts                 # React Query data fetching hooks
+│   ├── pages/
+│   │   ├── AdminPage.tsx                       # User provisioning & admin console
+│   │   ├── CriterionWorkspace.tsx              # Sub-criterion editor & evidence linker
+│   │   ├── DashboardPage.tsx                   # Unified accreditation dashboard
+│   │   ├── DocumentSearchPage.tsx              # Cross-document search engine
+│   │   ├── ExecDashboardPage.tsx               # Executive multi-institution dashboard
+│   │   ├── FacultyDashboardPage.tsx            # Individual faculty workstation
+│   │   ├── FirstLoginPasswordChangePage.tsx    # Forced password reset page
+│   │   ├── LandingPage.css                     # Landing page styles & 3D tilt
+│   │   ├── LandingPage.tsx                     # 3D interactive landing page
+│   │   ├── LoginPage.css                       # Lamp lighting & shadow animations
+│   │   ├── LoginPage.tsx                       # Interactive lamp authentication
+│   │   ├── MessagesPage.tsx                    # Full-page Connect messaging workstation
+│   │   ├── MfaChallengePage.tsx                # TOTP MFA verification challenge
+│   │   ├── PartAPage.tsx                       # Part A Institutional Information
+│   │   ├── PartDPage.tsx                       # Part D Declarations & Signatures
+│   │   ├── ReportsPage.tsx                     # SAR reports preview & export
+│   │   ├── SARGeneratorPage.tsx                # AI SAR narrative generator & scorer
+│   │   ├── SARProgressPage.tsx                 # High-level marks summary
+│   │   ├── ScopeSelectionPage.tsx              # Multi-institution scope selector
+│   │   └── SettingsPage.tsx                    # Institutional settings & cycles
+│   ├── store/
+│   │   ├── authSlice.ts                        # Authentication & identity state
+│   │   ├── connectSlice.ts                     # Real-time messaging & call state
+│   │   ├── index.ts                            # Redux store configuration
+│   │   ├── notificationsSlice.ts               # Toast notifications
+│   │   └── uiSlice.ts                          # UI navigation and panel state
+│   └── types/
+│       └── index.ts                            # Master TypeScript domain interfaces
 │
-└── server/                                    # Express.js backend API
-    ├── package.json                           # Backend dependencies
+└── server/                                     # Express.js Backend API
+    ├── package.json                            # Backend dependencies & test scripts
     ├── src/
-    │   ├── index.js                           # Express entry point & route registration
+    │   ├── index.js                            # Express & WebSocket server bootstrap
     │   ├── calculators/
-    │   │   ├── nbaCalculators.js              # 11 deterministic NBA math engines
-    │   │   └── nbaCalculators.test.js         # Jest unit tests for calculators
+    │   │   ├── nbaCalculators.js               # 11 deterministic NBA math engines
+    │   │   └── nbaCalculators.test.js          # Unit tests for calculators
     │   ├── db/
-    │   │   ├── migrateDomains.js              # 5-domain Neon database schema migration
-    │   │   ├── pool.js                        # Multi-database connection pool configuration
-    │   │   ├── schema.sql                     # Legacy single database schema
-    │   │   ├── seedAcademic.js                # Curriculum, COs, articulation seed data
-    │   │   └── seedDomains.js                 # Initial domain data seed script
+    │   │   ├── migrateDomains.js               # 5-domain Neon database migration runner
+    │   │   ├── pool.js                         # 5-domain connection pool manager
+    │   │   ├── schema.sql                      # Reference schema
+    │   │   ├── seedAcademic.js                 # Academic courses & CO-PO seed data
+    │   │   ├── seedDomains.js                  # Initial institutional roles seed data
+    │   │   └── migrations/                     # Incremental production migrations
+    │   │       ├── 001_persona_core_rls.js     # User identity, RLS & audit schemas
+    │   │       ├── 002_exec_dashboards_schema.js # Executive snapshots & org nodes
+    │   │       └── 003_connect_schema.js       # Real-time Connect communication tables
+    │   ├── middleware/
+    │   │   └── authContext.js                  # Ed25519 JWT verification & scope resolver
     │   ├── packs/
-    │   │   └── nba_gapc_v4_tier2_ug.json      # Official GAPC V4.0 criteria pack
+    │   │   └── nba_gapc_v4_tier2_ug.json       # Official GAPC V4.0 criteria pack
+    │   ├── realtime/
+    │   │   └── wsServer.js                     # WebSocket server (/ws/connect)
     │   ├── routes/
-    │   │   ├── academic.js                    # Curriculum, CO-PO, Bloom's audit routes
-    │   │   ├── ai.js                          # AI chat, file upload, CO-PO map handlers
-    │   │   ├── approvals.js                   # 5-tier institutional approval routes
-    │   │   ├── auth.js                        # Authentication, login, me, refresh routes
-    │   │   ├── calculator.js                  # 11 NBA mathematical calculator routes
-    │   │   ├── claims.js                      # NLI claim entailment verification routes
-    │   │   ├── dashboard.js                   # Summary, gaps, tasks, activity routes
-    │   │   ├── events.js                      # Department events & Evidence Gate EVD-07
-    │   │   ├── pdf.js                         # Headless Chromium PDF compiler route
-    │   │   ├── simulation.js                  # Audit simulator & visiting team routes
-    │   │   └── vault.js                       # Evidence vault & hybrid search routes
+    │   │   ├── academic.js                     # Courses, CO-PO, Bloom's audit routes
+    │   │   ├── adminUsers.js                   # Administrative user management routes
+    │   │   ├── ai.js                           # AI chat, file upload, CO-PO map routes
+    │   │   ├── approvals.js                    # 5-tier institutional approval routes
+    │   │   ├── auth.js                         # Login, MFA, refresh, password reset routes
+    │   │   ├── calculator.js                   # 11 mathematical calculator routes
+    │   │   ├── claims.js                       # NLI claim verification routes
+    │   │   ├── connect.js                      # AccreditIQ Connect REST endpoints
+    │   │   ├── dashboard.js                    # Dashboard summary, gaps, tasks routes
+    │   │   ├── events.js                       # Event Evidence Gate EVD-07 routes
+    │   │   ├── exec.js                         # Executive dashboard & portfolio routes
+    │   │   ├── org.js                          # Org tree, colleges, departments routes
+    │   │   ├── pdf.js                          # Headless Chromium PDF export route
+    │   │   ├── simulation.js                   # Audit simulator & grading routes
+    │   │   └── vault.js                        # Document vault & hybrid search routes
     │   ├── services/
-    │   │   ├── aiGateway.js                   # 6-pool AI Gateway & automatic failover
-    │   │   ├── aiGateway.test.js              # AI gateway unit tests
-    │   │   ├── authCrypto.js                  # Ed25519 JWT & AES-256-GCM envelope crypto
-    │   │   ├── authCrypto.test.js             # Crypto engine unit tests
-    │   │   ├── dashboardService.js            # Summary aggregator with mock fallback
-    │   │   ├── ingestService.js               # Document text chunking & vector ingestion
-    │   │   ├── ingestService.test.js          # Ingestion unit tests
-    │   │   ├── storageService.js              # Backblaze B2 & S3 object storage service
-    │   │   └── storageService.test.js         # Storage unit tests
+    │   │   ├── aiGateway.js                    # 6-pool AI Gateway with key failover
+    │   │   ├── authCrypto.js                   # Ed25519 JWT, PBKDF2 & AES-256 envelope crypto
+    │   │   ├── capabilities.js                 # Role-based capability resolution
+    │   │   ├── changeEventService.js           # Audit change feed & delta capture
+    │   │   ├── connectChannels.js              # Default channel provisioning
+    │   │   ├── connectPermissions.js           # Real-time communication permission matrix
+    │   │   ├── connectRetention.js             # Data retention & legal hold service
+    │   │   ├── dashboardService.js             # Dashboard metric aggregator
+    │   │   ├── execService.js                  # Executive portfolio & readiness aggregator
+    │   │   ├── ingestService.js                # Document text chunking & vector ingestion
+    │   │   ├── pushService.js                  # Web Push notification dispatcher
+    │   │   ├── snapshotService.js              # Daily readiness snapshot & caching
+    │   │   └── storageService.js               # S3 & Backblaze B2 object storage service
     │   └── templates/
-    │       └── sar-report.hbs                 # Official Handlebars PDF print template
-    └── uploads/                               # Temporary storage directory for uploads
+    │       └── sar-report.hbs                  # Handlebars official SAR PDF template
+    └── uploads/                                # Temporary local upload directory
 ```
 
 ---
 
-*Documentation compiled for the AccreditIQ platform. Designed and calibrated for the National Board of Accreditation (NBA) GAPC V4.0 framework. This document represents the complete, exhaustive technical specification of every feature, component, algorithm, file, configuration, and data structure in the codebase.*
+*Documentation compiled for the AccreditIQ platform. Calibrated for the National Board of Accreditation (NBA) GAPC V4.0 framework. This document represents the complete, exhaustive technical specification of every feature, component, algorithm, file, configuration, and data structure across the entire codebase.*

@@ -83,6 +83,7 @@ export default function LoginPage({ onBack }: { onBack?: () => void } = {}) {
   const [lightLevel, setLightLevel] = useState('10');
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [showMicModal, setShowMicModal] = useState(false);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -171,7 +172,7 @@ export default function LoginPage({ onBack }: { onBack?: () => void } = {}) {
         dispatch(setLoginError(data.error || 'Invalid Login ID, Email, or Password.'));
       }
     } catch {
-      dispatch(setLoginError('Unable to connect to authentication server. Please check your connection.'));
+      dispatch(setLoginError(`Unable to connect to authentication server (${API_BASE}). Please ensure the backend server is running.`));
     } finally {
       setIsSubmitting(false);
     }
@@ -262,21 +263,70 @@ export default function LoginPage({ onBack }: { onBack?: () => void } = {}) {
           </div>
           <div className="form-group">
             <label htmlFor="login-password">Password:</label>
-            <input
-              type="password"
-              id="login-password"
-              name="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
+            <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+              <input
+                type={showPassword ? 'text' : 'password'}
+                id="login-password"
+                name="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                style={{ paddingRight: '40px' }}
+                required
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                style={{
+                  position: 'absolute',
+                  right: '10px',
+                  background: 'none',
+                  border: 'none',
+                  cursor: 'pointer',
+                  fontSize: '16px',
+                  padding: '2px',
+                  lineHeight: 1,
+                  opacity: 0.8,
+                }}
+                title={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? '🙈' : '👁️'}
+              </button>
+            </div>
           </div>
           {loginError && (
             <div className="login-error">{loginError}</div>
           )}
-          <button type="submit" className="login-btn">
-            Login
+          <button type="submit" className="login-btn" disabled={isSubmitting} style={{ opacity: isSubmitting ? 0.7 : 1, cursor: isSubmitting ? 'not-allowed' : 'pointer' }}>
+            {isSubmitting ? 'Logging in...' : 'Login'}
           </button>
+
+          <div className="login-hint" style={{ marginTop: '14px', textAlign: 'left' }}>
+            <p style={{ fontWeight: 'bold', color: '#f3f4f6', marginBottom: '6px' }}>Quick Demo Logins (Click to autofill):</p>
+            <p
+              onClick={() => { setIdentifier('director@bscoe.edu.in'); setPassword('AccreditIQ@2026'); }}
+              style={{ cursor: 'pointer', color: '#93c5fd', textDecoration: 'underline', marginBottom: '3px' }}
+              title="Click to fill Director credentials"
+            >
+              👔 Director (director@bscoe.edu.in)
+            </p>
+            <p
+              onClick={() => { setIdentifier('coordinator@bscoe.edu.in'); setPassword('AccreditIQ@2026'); }}
+              style={{ cursor: 'pointer', color: '#93c5fd', textDecoration: 'underline', marginBottom: '3px' }}
+              title="Click to fill Coordinator credentials"
+            >
+              📋 Coordinator (coordinator@bscoe.edu.in)
+            </p>
+            <p
+              onClick={() => { setIdentifier('faculty.demo@bscoe.edu.in'); setPassword('AccreditIQ@2026'); }}
+              style={{ cursor: 'pointer', color: '#93c5fd', textDecoration: 'underline', marginBottom: '3px' }}
+              title="Click to fill Faculty credentials"
+            >
+              👨‍🏫 Faculty (faculty.demo@bscoe.edu.in)
+            </p>
+            <p style={{ marginTop: '5px', color: '#fbbf24', fontSize: '11px' }}>
+              🔑 Default Password: <strong>AccreditIQ@2026</strong>
+            </p>
+          </div>
         </form>
       </div>
     </div>

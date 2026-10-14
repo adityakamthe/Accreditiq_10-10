@@ -5,9 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "server": "node server/src/index.js",
+    "server:dev": "npm --prefix server run dev",
+    "dev:all": "concurrently -k -n \"frontend,backend\" -c \"cyan,magenta\" \"npm run dev\" \"npm run server\"",
     "build": "tsc && vite build",
     "typecheck": "tsc --noEmit",
     "test": "npm run typecheck",
+    "check:demo-smell": "node scripts/check-demo-smell.cjs",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -28,6 +32,7 @@
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.1",
     "autoprefixer": "^10.4.20",
+    "concurrently": "^10.0.6",
     "postcss": "^8.4.45",
     "tailwindcss": "^3.4.11",
     "typescript": "^5.5.3",

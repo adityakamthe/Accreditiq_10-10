@@ -8,9 +8,13 @@ build/
 
 # Environment files — never commit secrets
 .env
-.env.local
-server/.env
+.env.*
+*.env
 *.env.local
+server/.env
+CREDENTIALS.env
+CREDENTIALS*
+secrets/
 
 # Local uploads
 uploads/
