@@ -50,6 +50,7 @@ app.use('/dashboard',      require('./routes/dashboard'));
 app.use('/api/dashboard',  require('./routes/dashboard'));
 app.use('/api/exec',       require('./routes/exec'));
 app.use('/api/connect',    require('./routes/connect').router);
+app.use('/api/ml',         require('./routes/ml'));
 
 const { chatHandler, uploadHandler, healthHandler, mapCOPOHandler } = require('./routes/ai');
 const { exportPdfHandler } = require('./routes/pdf');
