@@ -183,8 +183,22 @@ export default function EvidencePanel() {
                 Loading encrypted evidence index...
               </div>
             ) : files.length === 0 ? (
-              <div className="p-8 text-center text-xs text-slate-600 bg-slate-50 rounded-lg border border-slate-200">
-                No files found for selected criterion. Upload evidence above to store in the vault.
+              <div className="p-6">
+                <div className="p-8 text-center rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/40">
+                  <DocumentIcon className="w-8 h-8 mx-auto mb-2 text-slate-400 opacity-60" />
+                  <h4 className="text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                    No Evidence Uploaded for {selectedCriterion === 'ALL' ? 'Any Criterion' : selectedCriterion}
+                  </h4>
+                  <p className="text-xs text-slate-500 max-w-sm mx-auto mb-4">
+                    NBA evaluators require verified institutional artifacts with cryptographic SHA-256 integrity proofs.
+                  </p>
+                  <button
+                    onClick={() => fileInputRef.current?.click()}
+                    className="btn btn-primary text-xs"
+                  >
+                    Upload First Document
+                  </button>
+                </div>
               </div>
             ) : (
               <div className="overflow-x-auto rounded-lg border border-slate-200 shadow-sm">
@@ -195,7 +209,7 @@ export default function EvidencePanel() {
                       <th>Criterion</th>
                       <th>Size</th>
                       <th>SHA-256 Cryptographic Hash</th>
-                      <th className="text-right">Actions</th>
+                      <th className="text-right">Integrity &amp; Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -217,21 +231,39 @@ export default function EvidencePanel() {
                         </td>
                         <td>
                           <div
-                            className="font-mono text-[10px] text-slate-500 truncate max-w-[200px]"
+                            className="font-mono text-[10px] text-slate-500 truncate max-w-[180px]"
                             title={file.sha256_hash}
                           >
                             {file.sha256_hash ? file.sha256_hash.substring(0, 16) + '...' : 'Verified'}
                           </div>
                         </td>
                         <td className="text-right">
-                          <a
-                            href={file.storage_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-xs text-blue-600 hover:text-blue-800 font-semibold underline mr-2"
-                          >
-                            View in B2
-                          </a>
+                          <div className="inline-flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  const r = await fetch(`${API_BASE}/api/vault/verify/${file.id}`);
+                                  const d = await r.json();
+                                  alert(`Cryptographic Integrity Verification:\nDocument: ${file.file_name}\nStatus: ${d.integrity}\nSHA-256 Hash: ${d.expectedHash}\nVerified At: ${d.verifiedAt}`);
+                                } catch (err: any) {
+                                  alert(`Verification check error: ${err.message}`);
+                                }
+                              }}
+                              className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold rounded-lg border border-slate-200 transition-colors"
+                              title="Verify cryptographic SHA-256 integrity against database ledger"
+                            >
+                              🛡️ Verify
+                            </button>
+                            <a
+                              href={file.storage_url.startsWith('http') ? file.storage_url : `${API_BASE}${file.storage_url}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="px-2 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 text-[10px] font-bold rounded-lg border border-blue-200 transition-colors"
+                            >
+                              ⬇ Download
+                            </a>
+                          </div>
                         </td>
                       </tr>
                     ))}
