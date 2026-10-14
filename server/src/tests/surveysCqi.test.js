@@ -121,3 +121,7 @@ test('Survey Engine & CQI Database Operations', async (t) => {
   assert.equal(closeRes.rows[0].status, 'CLOSED');
   assert.equal(parseFloat(closeRes.rows[0].delta_improvement), 12.7);
 });
+
+test.after(async () => {
+  await pool.academic.end();
+});

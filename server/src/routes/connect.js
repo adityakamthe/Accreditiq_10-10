@@ -385,6 +385,7 @@ router.get('/conversations/:id/messages', async (req, res) => {
     }
 
     const params = [convId, req.user.id];
+    let filterClause = '';
 
     if (before) {
       params.push(before);

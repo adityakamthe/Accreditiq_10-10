@@ -133,12 +133,12 @@ async function runTests() {
 
   // Test 4: Forbidden DM Attempt (Faculty -> Director unsolicited)
   // Let's create a fresh dummy user to test unsolicited message to director
+  const uniqueLogin = 'test_unsolicited_' + Date.now();
   const dummyRes = await pool.core.query(`
     INSERT INTO users (tenant_id, email, password_hash, name, role, login_id)
-    VALUES ($1, 'test.unsolicited@test.com', 'hash', 'Test Unsolicited', 'faculty', 'test_unsolicited_fac')
-    ON CONFLICT (login_id) DO UPDATE SET name = 'Test Unsolicited'
+    VALUES ($1, $2, 'hash', 'Test Unsolicited', 'faculty', $3)
     RETURNING id, email, role, tenant_id, name
-  `, [director.tenant_id]);
+  `, [director.tenant_id, `${uniqueLogin}@test.com`, uniqueLogin]);
   const freshFaculty = dummyRes.rows[0];
   const freshFacToken = signAccessJWT({
     userId: freshFaculty.id,

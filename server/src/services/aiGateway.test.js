@@ -32,8 +32,10 @@ async function testGateway() {
     console.log(`✅ Mistral M1 Embeddings: Generated vector of dimension ${embeddings[0].length}\n`);
 
     console.log('🎉 ALL AI GATEWAY KEY POOLS VERIFIED SUCCESSFULLY!\n');
+    process.exit(0);
   } catch (err) {
     console.error('❌ AI Gateway Test Failed:', err.message);
+    process.exit(1);
   }
 }
 
