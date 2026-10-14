@@ -477,4 +477,100 @@ router.put('/settings', async (req, res) => {
   }
 });
 
+// ── DPDP Act Compliance: Data Portability Export ────────────────────────────
+router.get('/dpdp/export', async (req, res) => {
+  try {
+    const userId = req.user ? req.user.id : req.query.userId;
+    if (!userId) {
+      return res.status(400).json({ success: false, error: 'User identifier required for DPDP export.' });
+    }
+
+    const userRes = await pool.core.query(`
+      SELECT id, name, email, login_id, role, status, created_at, last_login_at
+      FROM users WHERE id = $1;
+    `, [userId]);
+
+    if (!userRes.rows.length) {
+      return res.status(404).json({ success: false, error: 'User not found.' });
+    }
+
+    const user = userRes.rows[0];
+
+    // Export tasks
+    let tasks = [];
+    try {
+      const taskRes = await pool.core.query('SELECT * FROM tasks WHERE assignee_user_id = $1', [userId]);
+      tasks = taskRes.rows;
+    } catch (e) {}
+
+    // Export document uploads
+    let uploads = [];
+    try {
+      const docRes = await pool.evidence.query('SELECT id, file_name, file_size_bytes, uploaded_at, sha256_hash FROM documents WHERE uploaded_by = $1', [userId]);
+      uploads = docRes.rows;
+    } catch (e) {}
+
+    const exportBundle = {
+      complianceStandard: 'Digital Personal Data Protection Act (DPDP) 2023',
+      exportTimestamp: new Date().toISOString(),
+      principal: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        loginId: user.login_id,
+        role: user.role,
+        accountCreated: user.created_at,
+        lastLogin: user.last_login_at,
+      },
+      assignedTasks: tasks,
+      uploadedEvidenceRecords: uploads,
+    };
+
+    res.setHeader('Content-Type', 'application/json');
+    res.setHeader('Content-Disposition', `attachment; filename="dpdp_export_${userId}.json"`);
+    res.json({ success: true, data: exportBundle });
+  } catch (err) {
+    console.error('DPDP export error:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ── DPDP Act Compliance: Right to Erasure / Anonymization ───────────────────
+router.post('/dpdp/anonymize', async (req, res) => {
+  try {
+    const { userId, reason } = req.body;
+    if (!userId) {
+      return res.status(400).json({ success: false, error: 'userId is required for anonymization.' });
+    }
+
+    const pseudonym = `anonymized_${Date.now().toString(36)}`;
+    const maskedEmail = `${pseudonym}@anonymized.internal`;
+
+    const { rows } = await pool.core.query(`
+      UPDATE users
+      SET
+        name = 'De-identified Subject',
+        email = $1,
+        login_id = $2,
+        status = 'suspended'
+      WHERE id = $3
+      RETURNING id, name, email, status;
+    `, [maskedEmail, pseudonym, userId]);
+
+    if (!rows.length) {
+      return res.status(404).json({ success: false, error: 'User not found.' });
+    }
+
+    res.json({
+      success: true,
+      message: 'User personal identifiable information pseudonymized in compliance with DPDP Act. Academic audit trail preserved.',
+      anonymizedId: rows[0].id,
+      pseudonym,
+    });
+  } catch (err) {
+    console.error('DPDP anonymization error:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 module.exports = router;

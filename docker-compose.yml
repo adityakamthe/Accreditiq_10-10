@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  accreditiq-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: accreditiq_app
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      - OBJECT_STORE_PROVIDER=local
+      - DATABASE_URL_CORE=${DATABASE_URL_CORE:-postgres://postgres:postgres@postgres:5432/aiq_core}
+      - DATABASE_URL_ACADEMIC=${DATABASE_URL_ACADEMIC:-postgres://postgres:postgres@postgres:5432/aiq_academic}
+      - DATABASE_URL_EVIDENCE=${DATABASE_URL_EVIDENCE:-postgres://postgres:postgres@postgres:5432/aiq_evidence}
+      - DATABASE_URL_AI=${DATABASE_URL_AI:-postgres://postgres:postgres@postgres:5432/aiq_ai}
+      - DATABASE_URL_OPS=${DATABASE_URL_OPS:-postgres://postgres:postgres@postgres:5432/aiq_ops}
+    volumes:
+      - app_uploads:/app/uploads
+    depends_on:
+      - postgres
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: accreditiq_db
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=aiq_core
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+
+volumes:
+  pg_data:
+  app_uploads:

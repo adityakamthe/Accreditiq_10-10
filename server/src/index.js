@@ -4,6 +4,8 @@ const express = require('express');
 const cors    = require('cors');
 const multer  = require('multer');
 const fs      = require('fs');
+const { validateEnv } = require('./services/envValidator');
+try { validateEnv(); } catch (e) { console.warn(e.message); }
 
 const app  = express();
 const PORT = process.env.PORT || 3001;
@@ -62,7 +64,38 @@ app.get('/api/health',  healthHandler);
 app.post('/api/export-pdf', express.json({ limit: '50mb' }), exportPdfHandler);
 app.post('/api/copo-map', mapCOPOHandler);
 
-// ── Health check ──────────────────────────────────────────────
+// ── Health checks ─────────────────────────────────────────────
+app.get('/health/live', (req, res) => res.status(200).json({ status: 'live', timestamp: new Date().toISOString() }));
+
+app.get('/health/ready', async (req, res) => {
+  const pool = require('./db/pool');
+  const checks = {
+    core: false,
+    academic: false,
+    timestamp: new Date().toISOString(),
+  };
+
+  try {
+    await pool.core.query('SELECT 1');
+    checks.core = true;
+  } catch (e) {
+    checks.coreError = e.message;
+  }
+
+  try {
+    await pool.academic.query('SELECT 1');
+    checks.academic = true;
+  } catch (e) {
+    checks.academicError = e.message;
+  }
+
+  const isReady = checks.core && checks.academic;
+  res.status(isReady ? 200 : 503).json({
+    status: isReady ? 'ready' : 'degraded',
+    checks,
+  });
+});
+
 app.get('/health', (req, res) => res.json({
   status: 'ok',
   service: 'AccreditIQ Enterprise API',
@@ -79,7 +112,7 @@ app.get('/health', (req, res) => res.json({
     groq: !!(process.env.GROQ_KEY_G1 && process.env.GROQ_KEY_G2 && process.env.GROQ_KEY_G3),
   },
   evidence_vault: {
-    provider: process.env.OBJECT_STORE_PROVIDER || 's3',
+    provider: process.env.OBJECT_STORE_PROVIDER || 'local',
     bucket: process.env.OBJECT_STORE_BUCKET || 'accreditiq',
   },
 }));
