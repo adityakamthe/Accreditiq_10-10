@@ -1,6 +1,6 @@
 import React from 'react';
 import { Provider, useSelector } from 'react-redux';
-import { HashRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useNavigate, Link } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { store } from '@/store';
 import DashboardShell from '@/components/layout/DashboardShell';
@@ -46,12 +46,12 @@ function ProtectedRoute({ children, allowedRoles }: { children: React.ReactNode;
           <p className="text-xs text-slate-500 max-w-sm mt-1 mb-4">
             Your role ({user.role}) is not authorized to access this workspace.
           </p>
-          <a
-            href="#/select-scope"
+          <Link
+            to="/select-scope"
             className="px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold hover:bg-blue-700 transition-colors"
           >
             Return to Scope Selection
-          </a>
+          </Link>
         </div>
       );
     }
@@ -215,13 +215,13 @@ export default function App() {
   return (
     <Provider store={store}>
       <QueryClientProvider client={queryClient}>
-        <HashRouter>
+        <BrowserRouter>
           <AppRoutes />
           <GlobalFloatingAssistants />
           <CallRoomModal />
           <CallBar />
           <IncomingCallBanner />
-        </HashRouter>
+        </BrowserRouter>
       </QueryClientProvider>
     </Provider>
   );

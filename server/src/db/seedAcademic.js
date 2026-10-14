@@ -3,16 +3,20 @@ require('dotenv').config();
 const pool = require('./pool');
 
 async function seedAcademic() {
-  if (process.env.NODE_ENV === 'production') {
-    console.error('❌ SEED REFUSED: Demo/reference seed script cannot run in production (NODE_ENV=production).');
+  if (process.env.NODE_ENV === 'production' || process.env.ALLOW_DEMO_SEED !== 'true') {
+    console.error('❌ SEED REFUSED: Demo seed script requires ALLOW_DEMO_SEED=true and refuses NODE_ENV=production.');
     process.exit(1);
   }
-  console.log('🌱 Seeding aiq_academic with TSSM BSCOER curricula & courses...');
+  console.log('🌱 Seeding aiq_academic with institutional curricula & courses...');
 
   // 1. Get Tenant and Departments from aiq_core
-  const tenantRes = await pool.core.query(`SELECT id FROM tenants WHERE code = 'BSCOER_PUNE' LIMIT 1;`);
+  const targetCode = process.env.SEED_TENANT_CODE || 'AIET_CAMPUS';
+  let tenantRes = await pool.core.query(`SELECT id FROM tenants WHERE code = $1 LIMIT 1;`, [targetCode]);
   if (!tenantRes.rows.length) {
-    throw new Error('Tenant tssm-bscoer-pune not found in aiq_core. Run seedDomains.js first.');
+    tenantRes = await pool.core.query(`SELECT id FROM tenants ORDER BY created_at ASC LIMIT 1;`);
+  }
+  if (!tenantRes.rows.length) {
+    throw new Error('No tenant found in aiq_core. Run bootstrap or seedDomains.js first.');
   }
   const tenantId = tenantRes.rows[0].id;
 

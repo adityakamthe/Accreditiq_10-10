@@ -81,6 +81,18 @@ app.get('/health', (req, res) => res.json({
   },
 }));
 
+// ── Production SPA Static Fallback ─────────────────────────────
+const distDir = path.join(__dirname, '../../dist');
+if (fs.existsSync(distDir)) {
+  app.use(express.static(distDir));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api') || req.path.startsWith('/health') || req.path.startsWith('/dashboard')) {
+      return next();
+    }
+    res.sendFile(path.join(distDir, 'index.html'));
+  });
+}
+
 // ── 404 ───────────────────────────────────────────────────────
 app.use((req, res) => res.status(404).json({ success: false, error: 'Route not found' }));
 

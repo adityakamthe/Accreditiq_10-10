@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
 import { setUser, setLoginError, clearLoginError, selectLoginError } from '@/store/authSlice';
 import { API_BASE } from '@/config/api';
 import './LoginPage.css';
@@ -79,6 +80,7 @@ function MicPermissionModal({ onGrant, onSkip }: { onGrant: () => void; onSkip: 
 
 export default function LoginPage({ onBack }: { onBack?: () => void } = {}) {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const loginError = useSelector(selectLoginError);
   const [lightLevel, setLightLevel] = useState('10');
   const [identifier, setIdentifier] = useState('');
@@ -115,20 +117,20 @@ export default function LoginPage({ onBack }: { onBack?: () => void } = {}) {
         // 1. Forced Password Change Check
         if (data.mustChangePassword) {
           localStorage.setItem('accreditiq_temp_token', data.tempToken);
-          window.location.hash = '#/first-login';
+          navigate('/first-login');
           return;
         }
 
         // 2. MFA Setup / Challenge Check
         if (data.requiresMfa) {
           localStorage.setItem('accreditiq_mfa_token', data.mfaChallengeToken);
-          window.location.hash = '#/mfa';
+          navigate('/mfa');
           return;
         }
 
         if (data.mustSetupMfa) {
           localStorage.setItem('accreditiq_temp_token', data.mfaSetupToken);
-          window.location.hash = '#/first-login';
+          navigate('/first-login');
           return;
         }
 
@@ -156,13 +158,13 @@ export default function LoginPage({ onBack }: { onBack?: () => void } = {}) {
 
           // Route by persona
           if (normRole === 'director' || normRole === 'coordinator' || normRole === 'principal' || normRole === 'hod') {
-            window.location.hash = '#/select-scope';
+            navigate('/select-scope');
           } else if (normRole === 'faculty') {
-            window.location.hash = '#/faculty';
+            navigate('/faculty');
           } else if (normRole === 'platform_admin' || normRole === 'admin') {
-            window.location.hash = '#/admin';
+            navigate('/admin');
           } else {
-            window.location.hash = '#/dashboard';
+            navigate('/dashboard');
           }
           return;
         }
@@ -299,34 +301,6 @@ export default function LoginPage({ onBack }: { onBack?: () => void } = {}) {
           <button type="submit" className="login-btn" disabled={isSubmitting} style={{ opacity: isSubmitting ? 0.7 : 1, cursor: isSubmitting ? 'not-allowed' : 'pointer' }}>
             {isSubmitting ? 'Logging in...' : 'Login'}
           </button>
-
-          <div className="login-hint" style={{ marginTop: '14px', textAlign: 'left' }}>
-            <p style={{ fontWeight: 'bold', color: '#f3f4f6', marginBottom: '6px' }}>Quick Demo Logins (Click to autofill):</p>
-            <p
-              onClick={() => { setIdentifier('director@bscoe.edu.in'); setPassword('AccreditIQ@2026'); }}
-              style={{ cursor: 'pointer', color: '#93c5fd', textDecoration: 'underline', marginBottom: '3px' }}
-              title="Click to fill Director credentials"
-            >
-              👔 Director (director@bscoe.edu.in)
-            </p>
-            <p
-              onClick={() => { setIdentifier('coordinator@bscoe.edu.in'); setPassword('AccreditIQ@2026'); }}
-              style={{ cursor: 'pointer', color: '#93c5fd', textDecoration: 'underline', marginBottom: '3px' }}
-              title="Click to fill Coordinator credentials"
-            >
-              📋 Coordinator (coordinator@bscoe.edu.in)
-            </p>
-            <p
-              onClick={() => { setIdentifier('faculty.demo@bscoe.edu.in'); setPassword('AccreditIQ@2026'); }}
-              style={{ cursor: 'pointer', color: '#93c5fd', textDecoration: 'underline', marginBottom: '3px' }}
-              title="Click to fill Faculty credentials"
-            >
-              👨‍🏫 Faculty (faculty.demo@bscoe.edu.in)
-            </p>
-            <p style={{ marginTop: '5px', color: '#fbbf24', fontSize: '11px' }}>
-              🔑 Default Password: <strong>AccreditIQ@2026</strong>
-            </p>
-          </div>
         </form>
       </div>
     </div>

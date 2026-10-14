@@ -2,7 +2,7 @@
  * AccreditIQ — Reference Data Seeder
  * 
  * Seeds:
- * 1. Reference Tenant: TSSM's BSCOER Pune
+ * 1. Reference Tenant: Institutional Workspace
  * 2. Pilot Departments: Electrical Engineering (EE) & Electronics & Telecommunication (ETC)
  * 3. Official GAPC V4.0 Criteria (C1 to C9) loaded from Framework Pack
  * 4. Active SAR Cycles for both departments
@@ -21,8 +21,8 @@ const packPath = path.resolve(__dirname, '../packs/nba_gapc_v4_tier2_ug.json');
 const packData = JSON.parse(fs.readFileSync(packPath, 'utf8'));
 
 async function seed() {
-  if (process.env.NODE_ENV === 'production') {
-    console.error('❌ SEED REFUSED: Demo/reference seed script cannot run in production (NODE_ENV=production).');
+  if (process.env.NODE_ENV === 'production' || process.env.ALLOW_DEMO_SEED !== 'true') {
+    console.error('❌ SEED REFUSED: Demo seed script requires ALLOW_DEMO_SEED=true and refuses NODE_ENV=production.');
     process.exit(1);
   }
   console.log('\n🌱 Seeding Reference Data into aiq_core...\n');
@@ -32,13 +32,16 @@ async function seed() {
     await client.connect();
 
     // 1. Seed Tenant
-    console.log("Seeding reference tenant: TSSM's BSCOER Pune...");
+    const tenantName = process.env.SEED_TENANT_NAME || 'Autonomous Institute of Engineering & Technology';
+    const tenantCode = process.env.SEED_TENANT_CODE || 'AIET_CAMPUS';
+    const emailDomain = process.env.SEED_EMAIL_DOMAIN || 'institute.edu';
+    console.log(`Seeding reference tenant: ${tenantName} (${tenantCode})...`);
     const tenantRes = await client.query(`
       INSERT INTO tenants (name, code, established_year)
       VALUES ($1, $2, $3)
       ON CONFLICT (code) DO UPDATE SET name = EXCLUDED.name
       RETURNING id, name;
-    `, ["TSSM's Bhivarabai Sawant College of Engineering and Research, Pune", "BSCOER_PUNE", 2010]);
+    `, [tenantName, tenantCode, 2010]);
     const tenantId = tenantRes.rows[0].id;
     console.log(`✅ Tenant ID: ${tenantId}`);
 
@@ -77,14 +80,15 @@ async function seed() {
 
     // 4. Seed Coordinator & Faculty Users
     console.log('Seeding initial institutional roles...');
-    const defaultPasswordHash = hashPassword('AccreditIQ@2026');
+    const seedPassword = process.env.SEED_DEFAULT_PASSWORD || 'AietSecure@2026';
+    const defaultPasswordHash = hashPassword(seedPassword);
 
     const users = [
-      { name: 'NBA Director', email: 'director@bscoe.edu.in', role: 'Director', deptId: null },
-      { name: 'Dr. G.A. Hinge', email: 'principal@bscoe.edu.in', role: 'Principal', deptId: null },
-      { name: 'Prof. Hasarmuni', email: 'coordinator@bscoe.edu.in', role: 'Coordinator', deptId: null },
-      { name: 'Prof. Kanade', email: 'hod.ee@bscoe.edu.in', role: 'HOD', deptId: deptMap.EE },
-      { name: 'Prof. Shinde', email: 'hod.etc@bscoe.edu.in', role: 'HOD', deptId: deptMap.ETC },
+      { name: 'NBA Director', email: `director@${emailDomain}`, role: 'Director', deptId: null },
+      { name: 'Dr. Principal', email: `principal@${emailDomain}`, role: 'Principal', deptId: null },
+      { name: 'Prof. Coordinator', email: `coordinator@${emailDomain}`, role: 'Coordinator', deptId: null },
+      { name: 'Prof. EE HOD', email: `hod.ee@${emailDomain}`, role: 'HOD', deptId: deptMap.EE },
+      { name: 'Prof. ETC HOD', email: `hod.etc@${emailDomain}`, role: 'HOD', deptId: deptMap.ETC },
     ];
 
     for (const u of users) {
