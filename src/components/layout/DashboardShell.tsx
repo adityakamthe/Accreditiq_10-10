@@ -4,6 +4,7 @@ import { setSidebarCollapsed, selectSidebarCollapsed } from '@/store/uiSlice';
 import TopBar from './TopBar';
 import Sidebar from './Sidebar';
 import DeadlineBanner from '@/components/dashboard/DeadlineBanner';
+import CommandPalette from '@/components/ui/CommandPalette';
 import type { ReactNode } from 'react';
 
 export default function DashboardShell({ children }: { children: ReactNode }) {
@@ -26,6 +27,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: 'var(--bg-page)' }}>
       <TopBar />
       <DeadlineBanner />
+      <CommandPalette />
 
       <div className="flex flex-1 overflow-hidden relative">
         {/* Mobile overlay backdrop */}
