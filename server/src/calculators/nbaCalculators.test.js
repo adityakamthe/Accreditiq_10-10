@@ -16,6 +16,11 @@ const {
   calculateStudentFacultyRatio,
   calculateFacultyQualificationIndex,
   calculateFacultyCadreRatio,
+  calculateFirstYearSFR,
+  calculateFacultyRetention,
+  calculateResearchPublications,
+  calculateContinuousImprovement,
+  calculateMentoringRatio,
 } = require('./nbaCalculators');
 
 function runTests() {
@@ -126,7 +131,64 @@ function runTests() {
     console.log('✅ Test 11: Faculty Cadre Ratio Passed');
   }
 
-  console.log('\n🎉 ALL 11 NBA CALCULATORS PASSED GOLDEN VERIFICATION!\n');
+  // Test 12: First Year SFR (Criterion 8.1)
+  {
+    const resFull = calculateFirstYearSFR(120, 6);
+    assert.strictEqual(resFull.value, 20);
+    assert.strictEqual(resFull.marks, 5);
+
+    const resPartial = calculateFirstYearSFR(132, 6);
+    assert.strictEqual(resPartial.value, 22);
+    assert.strictEqual(resPartial.marks, 3);
+
+    const resZero = calculateFirstYearSFR(180, 6);
+    assert.strictEqual(resZero.value, 30);
+    assert.strictEqual(resZero.marks, 0);
+    console.log('✅ Test 12: First Year SFR Passed (boundary & edge cases verified)');
+  }
+
+  // Test 13: Faculty Retention (Criterion 5.4)
+  {
+    const res90 = calculateFacultyRetention(18, 20);
+    assert.strictEqual(res90.value, 90);
+    assert.strictEqual(res90.marks, 25);
+
+    const res60 = calculateFacultyRetention(12, 20);
+    assert.strictEqual(res60.value, 60);
+    assert.strictEqual(res60.marks, 15);
+    console.log('✅ Test 13: Faculty Retention Passed');
+  }
+
+  // Test 14: Research Publications & IPR (Criterion 5.6)
+  {
+    // 10 faculty: 15 Scopus papers, 5 chapters, 2 patents
+    // Points = 15*5 + 5*3 + 2*10 = 75 + 15 + 20 = 110. Index = 11.0. Marks = min(75, 11*15) = 75.
+    const res = calculateResearchPublications(15, 5, 2, 10);
+    assert.strictEqual(res.marks, 75);
+    console.log('✅ Test 14: Research Publications & IPR Passed');
+  }
+
+  // Test 15: Continuous Improvement & ATR Closing Loop (Criterion 7)
+  {
+    const res = calculateContinuousImprovement(10, 9, 85);
+    // Closure: 90% -> 27 marks. Audit: 85% -> 17 marks. Total = 44 marks.
+    assert.strictEqual(res.atrMarks, 27);
+    assert.strictEqual(res.auditMarks, 17);
+    assert.strictEqual(res.value, 44);
+    console.log('✅ Test 15: Continuous Improvement Passed');
+  }
+
+  // Test 16: Student Mentoring (Criterion 9.1)
+  {
+    const resFull = calculateMentoringRatio(240, 12, 2);
+    assert.strictEqual(resFull.value, 15);
+
+    const resPartial = calculateMentoringRatio(250, 10, 2);
+    assert.strictEqual(resPartial.value, 10);
+    console.log('✅ Test 16: Student Mentoring Passed');
+  }
+
+  console.log('\n🎉 ALL 16 NBA GAPC V4.0 CALCULATORS PASSED GOLDEN VERIFICATION!\n');
 }
 
 runTests();

@@ -348,6 +348,169 @@ function calculateFacultyCadreRatio(professors, associateProfessors, assistantPr
   return { value: totalMarks, marks: totalMarks, steps, warnings };
 }
 
+/**
+ * 12. First Year Student-Faculty Ratio - FYSFR (Criterion 8.1)
+ * FYSFR = S / F
+ * Full 5 marks for SFR <= 20:1; partial down to 25:1; 0 marks if > 25:1.
+ */
+function calculateFirstYearSFR(firstYearStudents, firstYearFaculty) {
+  const steps = [];
+  const warnings = [];
+
+  if (firstYearFaculty <= 0) throw new Error('First year faculty count must be greater than zero');
+
+  const rawValue = firstYearStudents / firstYearFaculty;
+  const value = Math.round(rawValue * 100) / 100;
+
+  steps.push(`First Year Students (Intake): ${firstYearStudents}`);
+  steps.push(`First Year Teaching Faculty: ${firstYearFaculty}`);
+  steps.push(`FYSFR = ${firstYearStudents} / ${firstYearFaculty} = ${value} : 1`);
+
+  let marks = 0;
+  if (value <= 20) {
+    marks = 5;
+    steps.push('FYSFR <= 20: Full 5.0 marks awarded.');
+  } else if (value <= 25) {
+    marks = Math.round((5 - (value - 20) * 1.0) * 100) / 100;
+    steps.push(`FYSFR between 20 and 25: Partial marks = ${marks} / 5.0`);
+    warnings.push(`FYSFR is ${value}:1 (exceeds 20:1 ideal ratio).`);
+  } else {
+    marks = 0;
+    steps.push('FYSFR > 25: 0 marks awarded.');
+    warnings.push(`CRITICAL: First Year SFR (${value}:1) exceeds 25:1 limit.`);
+  }
+
+  return { value, rawValue, marks, steps, warnings };
+}
+
+/**
+ * 13. Faculty Retention Ratio (Criterion 5.4)
+ * Retention = (Faculty Retained over 3 assessment years / Faculty in base year) * 100
+ * Max 25 marks.
+ */
+function calculateFacultyRetention(facultyRetained, totalBaseYear) {
+  const steps = [];
+  const warnings = [];
+
+  if (totalBaseYear <= 0) throw new Error('Total base year faculty must be greater than zero');
+
+  const rawValue = (facultyRetained / totalBaseYear) * 100;
+  const value = Math.min(100, Math.round(rawValue * 100) / 100);
+
+  steps.push(`Faculty Retained for 3+ years: ${facultyRetained}`);
+  steps.push(`Faculty in Base Year: ${totalBaseYear}`);
+  steps.push(`Faculty Retention Rate = (${facultyRetained} / ${totalBaseYear}) × 100 = ${value}%`);
+
+  let marks = 0;
+  if (value >= 90) marks = 25;
+  else if (value >= 75) marks = 20;
+  else if (value >= 60) marks = 15;
+  else if (value >= 50) marks = 10;
+  else {
+    marks = 0;
+    warnings.push(`Faculty retention (${value}%) is below 50%. Serious institutional stability concern.`);
+  }
+
+  steps.push(`Awarded Retention Marks (out of 25) = ${marks}`);
+  return { value, rawValue, marks, steps, warnings };
+}
+
+/**
+ * 14. Faculty Research Publications & IPR (Criterion 5.6)
+ * Points = (Scopus*5 + BookChapters*3 + Patents*10) / TotalFaculty
+ * Max 75 marks.
+ */
+function calculateResearchPublications(scopusPapers, bookChapters, patentsGranted, facultyCount) {
+  const steps = [];
+  const warnings = [];
+
+  if (facultyCount <= 0) throw new Error('Faculty count must be greater than zero');
+
+  const scopusPoints = scopusPapers * 5;
+  const chapterPoints = bookChapters * 3;
+  const patentPoints = patentsGranted * 10;
+  const totalPoints = scopusPoints + chapterPoints + patentPoints;
+  const rawIndex = totalPoints / facultyCount;
+  const marks = Math.min(75, Math.round(rawIndex * 15 * 100) / 100);
+
+  steps.push(`Scopus / SCI Papers: ${scopusPapers} × 5 = ${scopusPoints} pts`);
+  steps.push(`Book Chapters / Monographs: ${bookChapters} × 3 = ${chapterPoints} pts`);
+  steps.push(`Patents Granted: ${patentsGranted} × 10 = ${patentPoints} pts`);
+  steps.push(`Total Research Output Points: ${totalPoints} across ${facultyCount} faculty members`);
+  steps.push(`Research Productivity Index = ${totalPoints} / ${facultyCount} = ${rawIndex.toFixed(2)}`);
+  steps.push(`Awarded Criterion 5.6 Marks (out of 75) = ${marks}`);
+
+  if (scopusPapers < facultyCount) {
+    warnings.push(`Average Scopus publications per faculty (${(scopusPapers / facultyCount).toFixed(2)}) is below 1.0.`);
+  }
+
+  return { value: marks, marks, rawValue: rawIndex, steps, warnings };
+}
+
+/**
+ * 15. Continuous Improvement & ATR Closing Loop (Criterion 7)
+ * Evaluates Action Taken Reports (ATRs) and internal/external academic audit scores.
+ * Max 50 marks (C7.1: 30 marks ATR, C7.2: 20 marks Audit).
+ */
+function calculateContinuousImprovement(atrActionsTakenCount, atrClosedCount, academicAuditScore) {
+  const steps = [];
+  const warnings = [];
+
+  if (atrActionsTakenCount <= 0) throw new Error('ATR actions taken count must be greater than zero');
+
+  const closureRate = Math.min(100, (atrClosedCount / atrActionsTakenCount) * 100);
+  const atrMarks = Math.min(30, Math.round((closureRate / 100) * 30 * 100) / 100);
+  const auditMarks = Math.min(20, Math.round((Math.min(100, academicAuditScore) / 100) * 20 * 100) / 100);
+  const totalMarks = Math.min(50, Math.round((atrMarks + auditMarks) * 100) / 100);
+
+  steps.push(`ATR Actions Defined: ${atrActionsTakenCount}, Successfully Closed: ${atrClosedCount}`);
+  steps.push(`ATR Closure Compliance: ${closureRate.toFixed(1)}% -> ${atrMarks} / 30 marks`);
+  steps.push(`Academic Audit Compliance: ${academicAuditScore}% -> ${auditMarks} / 20 marks`);
+  steps.push(`Total Criterion 7 Continuous Improvement Marks = ${atrMarks} + ${auditMarks} = ${totalMarks} / 50`);
+
+  if (closureRate < 70) {
+    warnings.push(`ATR closure rate (${closureRate.toFixed(1)}%) is under 70%. NBA expects closing of all loop items.`);
+  }
+
+  return { value: totalMarks, marks: totalMarks, atrMarks, auditMarks, steps, warnings };
+}
+
+/**
+ * 16. Student Mentoring & Support Index (Criterion 9.1)
+ * Ratio = Total Students / Mentors
+ * Max 15 marks.
+ */
+function calculateMentoringRatio(totalStudents, totalMentors, counselingSessionsPerSem = 2) {
+  const steps = [];
+  const warnings = [];
+
+  if (totalMentors <= 0) throw new Error('Total mentors must be greater than zero');
+
+  const rawValue = totalStudents / totalMentors;
+  const value = Math.round(rawValue * 100) / 100;
+
+  steps.push(`Total Enrolled Students: ${totalStudents}`);
+  steps.push(`Active Faculty Mentors: ${totalMentors}`);
+  steps.push(`Student-Mentor Ratio = ${totalStudents} / ${totalMentors} = ${value} : 1`);
+  steps.push(`Counseling Sessions per Semester: ${counselingSessionsPerSem}`);
+
+  let marks = 0;
+  if (value <= 20 && counselingSessionsPerSem >= 2) {
+    marks = 15;
+    steps.push('Mentor ratio <= 20:1 with 2+ sessions: Full 15 marks.');
+  } else if (value <= 30) {
+    marks = 10;
+    steps.push('Mentor ratio between 20 and 30: 10 marks awarded.');
+    warnings.push(`Mentoring ratio is ${value}:1 (recommended <= 20:1).`);
+  } else {
+    marks = 5;
+    steps.push('Mentor ratio > 30: 5 marks awarded.');
+    warnings.push(`High mentor load (${value}:1).`);
+  }
+
+  return { value: marks, marks, ratio: value, steps, warnings };
+}
+
 module.exports = {
   calculateCOAttainmentDirect,
   calculatePOAttainmentDirect,
@@ -360,4 +523,9 @@ module.exports = {
   calculateStudentFacultyRatio,
   calculateFacultyQualificationIndex,
   calculateFacultyCadreRatio,
+  calculateFirstYearSFR,
+  calculateFacultyRetention,
+  calculateResearchPublications,
+  calculateContinuousImprovement,
+  calculateMentoringRatio,
 };

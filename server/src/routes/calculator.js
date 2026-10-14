@@ -112,4 +112,72 @@ router.post('/cadre', (req, res) => {
   }
 });
 
+// POST /api/calculator/fysfr (Criterion 8.1 - First Year SFR)
+router.post('/fysfr', (req, res) => {
+  try {
+    const { firstYearStudents, firstYearFaculty } = req.body;
+    const result = calc.calculateFirstYearSFR(parseInt(firstYearStudents), parseInt(firstYearFaculty));
+    res.json({ success: true, result });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+// POST /api/calculator/retention (Criterion 5.4 - Faculty Retention)
+router.post('/retention', (req, res) => {
+  try {
+    const { facultyRetained, totalBaseYear } = req.body;
+    const result = calc.calculateFacultyRetention(parseInt(facultyRetained), parseInt(totalBaseYear));
+    res.json({ success: true, result });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+// POST /api/calculator/research (Criterion 5.6 - Research & IPR)
+router.post('/research', (req, res) => {
+  try {
+    const { scopusPapers, bookChapters, patentsGranted, facultyCount } = req.body;
+    const result = calc.calculateResearchPublications(
+      parseInt(scopusPapers || 0),
+      parseInt(bookChapters || 0),
+      parseInt(patentsGranted || 0),
+      parseInt(facultyCount)
+    );
+    res.json({ success: true, result });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+// POST /api/calculator/continuous-improvement (Criterion 7)
+router.post('/continuous-improvement', (req, res) => {
+  try {
+    const { atrActionsTakenCount, atrClosedCount, academicAuditScore } = req.body;
+    const result = calc.calculateContinuousImprovement(
+      parseInt(atrActionsTakenCount),
+      parseInt(atrClosedCount),
+      parseFloat(academicAuditScore)
+    );
+    res.json({ success: true, result });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+// POST /api/calculator/mentoring (Criterion 9.1 - Mentoring Ratio)
+router.post('/mentoring', (req, res) => {
+  try {
+    const { totalStudents, totalMentors, counselingSessionsPerSem } = req.body;
+    const result = calc.calculateMentoringRatio(
+      parseInt(totalStudents),
+      parseInt(totalMentors),
+      counselingSessionsPerSem ? parseInt(counselingSessionsPerSem) : 2
+    );
+    res.json({ success: true, result });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
 module.exports = router;
