@@ -302,4 +302,108 @@ Output pure JSON with no markdown wrapping.`;
   }
 });
 
+// ── POST /api/academic/courses/bulk ─────────────────────────────────────────
+router.post('/courses/bulk', async (req, res) => {
+  const { courses = [], dryRun = false } = req.body;
+
+  if (!Array.isArray(courses) || courses.length === 0) {
+    return res.status(400).json({ success: false, error: 'Courses array is required.' });
+  }
+
+  try {
+    const { rows: progRows } = await pool.academic.query('SELECT id, code, name FROM programs;');
+    const progMap = {};
+    progRows.forEach(p => { progMap[p.code.toUpperCase()] = p.id; });
+
+    const errors = [];
+    const validRows = [];
+
+    for (let i = 0; i < courses.length; i++) {
+      const c = courses[i];
+      const rowNum = i + 1;
+
+      if (!c.code || !c.code.trim()) {
+        errors.push({ row: rowNum, field: 'code', message: 'Course Code is required.' });
+        continue;
+      }
+      if (!c.title || !c.title.trim()) {
+        errors.push({ row: rowNum, field: 'title', message: 'Course Title is required.' });
+        continue;
+      }
+
+      const sem = parseInt(c.semester, 10);
+      if (isNaN(sem) || sem < 1 || sem > 10) {
+        errors.push({ row: rowNum, field: 'semester', message: 'Semester must be an integer between 1 and 10.' });
+        continue;
+      }
+
+      const pCode = (c.programCode || c.deptCode || 'UG').toUpperCase().trim();
+      let programId = progMap[pCode];
+
+      // If program doesn't exist yet and not dryRun, create default program
+      if (!programId && !dryRun) {
+        const newProg = await pool.academic.query(`
+          INSERT INTO programs (name, code)
+          VALUES ($1, $2)
+          ON CONFLICT DO NOTHING
+          RETURNING id;
+        `, [`${pCode} Engineering`, pCode]);
+        if (newProg.rows.length) {
+          programId = newProg.rows[0].id;
+          progMap[pCode] = programId;
+        } else {
+          const fetchAgain = await pool.academic.query('SELECT id FROM programs WHERE code = $1 LIMIT 1', [pCode]);
+          programId = fetchAgain.rows[0]?.id;
+          if (programId) progMap[pCode] = programId;
+        }
+      }
+
+      validRows.push({
+        code: c.code.trim().toUpperCase(),
+        title: c.title.trim(),
+        semester: sem,
+        academicYear: c.academicYear || '2025-2026',
+        programId: programId || null,
+        programCode: pCode,
+      });
+    }
+
+    if (dryRun) {
+      return res.json({
+        success: true,
+        dryRun: true,
+        total: courses.length,
+        validCount: validRows.length,
+        errorCount: errors.length,
+        errors,
+        preview: validRows.slice(0, 10),
+      });
+    }
+
+    // Commit phase
+    let inserted = 0;
+    for (const row of validRows) {
+      if (!row.programId) continue;
+      await pool.academic.query(`
+        INSERT INTO courses (program_id, code, title, semester, academic_year)
+        VALUES ($1, $2, $3, $4, $5)
+        ON CONFLICT DO NOTHING;
+      `, [row.programId, row.code, row.title, row.semester, row.academicYear]);
+      inserted++;
+    }
+
+    res.json({
+      success: true,
+      dryRun: false,
+      message: `Successfully processed ${inserted} course(s).`,
+      insertedCount: inserted,
+      errorCount: errors.length,
+      errors,
+    });
+  } catch (err) {
+    console.error('Course bulk import error:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 module.exports = router;

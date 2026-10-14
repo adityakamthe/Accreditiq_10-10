@@ -6,6 +6,7 @@ import { store } from '@/store';
 import DashboardShell from '@/components/layout/DashboardShell';
 import DashboardPage from '@/pages/DashboardPage';
 import LoginPage from '@/pages/LoginPage';
+import SetupPage from '@/pages/SetupPage';
 import LandingPage from '@/pages/LandingPage';
 import ScopeSelectionPage from '@/pages/ScopeSelectionPage';
 import FirstLoginPasswordChangePage from '@/pages/FirstLoginPasswordChangePage';
@@ -90,6 +91,7 @@ export function AppRoutes() {
       {/* Public Pages */}
       <Route path="/" element={<LandingPageWrapper />} />
       <Route path="/login" element={<LoginPageWrapper />} />
+      <Route path="/setup" element={<SetupPage />} />
       <Route path="/first-login" element={<FirstLoginPasswordChangePage />} />
       <Route path="/mfa" element={<MfaChallengePage />} />
 

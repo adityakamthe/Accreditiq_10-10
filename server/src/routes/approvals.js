@@ -127,4 +127,31 @@ router.post('/action', async (req, res) => {
   }
 });
 
+let configuredChain = ['Faculty', 'ModuleCoordinator', 'HOD', 'Coordinator', 'Principal'];
+
+// ── GET /api/approvals/chain ────────────────────────────────────────────────
+router.get('/chain', (req, res) => {
+  res.json({
+    success: true,
+    data: {
+      chain: configuredChain,
+      availableRoles: ['Faculty', 'ModuleCoordinator', 'HOD', 'Coordinator', 'Principal', 'Director'],
+    },
+  });
+});
+
+// ── PUT /api/approvals/chain ────────────────────────────────────────────────
+router.put('/chain', (req, res) => {
+  const { chain } = req.body;
+  if (!Array.isArray(chain) || chain.length === 0) {
+    return res.status(400).json({ success: false, error: 'Chain must be a non-empty array of tier roles.' });
+  }
+  configuredChain = chain;
+  res.json({
+    success: true,
+    message: 'Approval workflow chain updated successfully.',
+    data: { chain: configuredChain },
+  });
+});
+
 module.exports = router;

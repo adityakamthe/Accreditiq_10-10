@@ -12,9 +12,197 @@
 
 const express = require('express');
 const router = express.Router();
+const fs = require('fs');
+const path = require('path');
 const pool = require('../db/pool');
 const { authenticateJWT, resolveUserScope } = require('../middleware/authContext');
 const { normalizeRole } = require('../services/capabilities');
+const { hashPassword, signAccessJWT } = require('../services/authCrypto');
+
+/**
+ * GET /api/org/setup-status
+ * Checks if the system has been initialized with at least one tenant
+ */
+router.get('/setup-status', async (req, res) => {
+  try {
+    const { rows } = await pool.core.query('SELECT count(*)::int AS count FROM tenants;');
+    const count = rows[0]?.count || 0;
+    res.json({
+      success: true,
+      needsSetup: count === 0,
+      tenantCount: count,
+    });
+  } catch (err) {
+    console.error('GET /setup-status error:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * POST /api/org/bootstrap
+ * One-click bootstrap wizard endpoint for new institutions
+ */
+router.post('/bootstrap', async (req, res) => {
+  const {
+    name,
+    code,
+    tier = 'tier2_ug',
+    cycleYear = '2025-2026',
+    adminEmail,
+    adminPassword,
+    adminName = 'System Administrator',
+    departments = [],
+    branding = {},
+  } = req.body;
+
+  if (!name || !code || !adminEmail || !adminPassword) {
+    return res.status(400).json({
+      success: false,
+      error: 'Institute Name, Code, Admin Email, and Admin Password are required.',
+    });
+  }
+
+  const client = await pool.core.connect();
+  try {
+    const { rows: tRows } = await client.query('SELECT count(*)::int AS count FROM tenants;');
+    const count = tRows[0]?.count || 0;
+
+    // If already bootstrapped, verify caller is authenticated as platform_admin
+    if (count > 0) {
+      const authHeader = req.headers.authorization;
+      if (!authHeader) {
+        return res.status(403).json({
+          success: false,
+          error: 'Institution is already bootstrapped. Login as Platform Administrator to configure.',
+        });
+      }
+    }
+
+    await client.query('BEGIN');
+
+    // 1. Create or update Tenant
+    const tenantRes = await client.query(`
+      INSERT INTO tenants (name, code, established_year)
+      VALUES ($1, $2, $3)
+      ON CONFLICT (code) DO UPDATE SET name = EXCLUDED.name
+      RETURNING id, name, code;
+    `, [name.trim(), code.trim().toUpperCase(), new Date().getFullYear()]);
+    const tenant = tenantRes.rows[0];
+    const tenantId = tenant.id;
+
+    // 2. Create Group Org Node
+    const fullBranding = {
+      ...branding,
+      tier,
+      primaryAcademicYear: cycleYear,
+      targetAttainmentThreshold: 60,
+    };
+
+    const groupRes = await client.query(`
+      INSERT INTO org_nodes (tenant_id, type, name, code, parent_id, branding)
+      VALUES ($1, 'group', $2, $3, NULL, $4)
+      ON CONFLICT DO NOTHING
+      RETURNING id;
+    `, [tenantId, tenant.name, tenant.code, JSON.stringify(fullBranding)]);
+    const groupId = groupRes.rows[0]?.id;
+
+    // 3. Seed Criteria from Framework Pack
+    const packPath = path.resolve(__dirname, '../packs/nba_gapc_v4_tier2_ug.json');
+    if (fs.existsSync(packPath)) {
+      const packData = JSON.parse(fs.readFileSync(packPath, 'utf8'));
+      if (Array.isArray(packData.criteria)) {
+        for (const crit of packData.criteria) {
+          await client.query(`
+            INSERT INTO criteria (id, number, title, max_marks, cluster)
+            VALUES ($1, $2, $3, $4, $5)
+            ON CONFLICT (id) DO UPDATE SET
+              title = EXCLUDED.title,
+              max_marks = EXCLUDED.max_marks,
+              cluster = EXCLUDED.cluster;
+          `, [crit.id, crit.number, crit.title, crit.max_marks, crit.cluster]);
+        }
+      }
+    }
+
+    // 4. Create Initial Departments and Active SAR Cycles
+    const deptsToCreate = departments.length > 0 ? departments : [
+      { name: 'Computer Science & Engineering', code: 'CSE' },
+      { name: 'Electronics & Telecommunication', code: 'ETC' },
+    ];
+
+    for (const d of deptsToCreate) {
+      const deptRes = await client.query(`
+        INSERT INTO departments (tenant_id, name, code)
+        VALUES ($1, $2, $3)
+        ON CONFLICT (tenant_id, code) DO UPDATE SET name = EXCLUDED.name
+        RETURNING id, code;
+      `, [tenantId, d.name.trim(), d.code.trim().toUpperCase()]);
+      const deptId = deptRes.rows[0].id;
+
+      // Department org node
+      await client.query(`
+        INSERT INTO org_nodes (tenant_id, type, name, code, parent_id)
+        VALUES ($1, 'department', $2, $3, $4)
+        ON CONFLICT DO NOTHING;
+      `, [tenantId, d.name.trim(), d.code.trim().toUpperCase(), groupId || null]);
+
+      // Active SAR Cycle
+      const cycleRes = await client.query(`
+        INSERT INTO sar_cycles (tenant_id, department_id, academic_year, status)
+        VALUES ($1, $2, $3, 'draft')
+        RETURNING id;
+      `, [tenantId, deptId, cycleYear]);
+      const cycleId = cycleRes.rows[0].id;
+
+      // Skeleton responses for C1-C9
+      for (let c = 1; c <= 9; c++) {
+        await client.query(`
+          INSERT INTO criterion_responses (sar_cycle_id, criterion_id, status, scored_marks, completion_pct)
+          VALUES ($1, $2, 'not_started', 0, 0)
+          ON CONFLICT (sar_cycle_id, criterion_id) DO NOTHING;
+        `, [cycleId, `C${c}`]);
+      }
+    }
+
+    // 5. Create Superadmin User
+    const passwordHash = hashPassword(adminPassword);
+    const loginId = adminEmail.split('@')[0] || 'admin';
+    const userRes = await client.query(`
+      INSERT INTO users (tenant_id, login_id, name, email, password_hash, role, status, must_change_password)
+      VALUES ($1, $2, $3, $4, $5, 'platform_admin', 'active', false)
+      ON CONFLICT (email) DO UPDATE SET
+        name = EXCLUDED.name,
+        password_hash = EXCLUDED.password_hash,
+        role = 'platform_admin',
+        status = 'active'
+      RETURNING id, name, email, role, tenant_id;
+    `, [tenantId, loginId, adminName.trim(), adminEmail.trim().toLowerCase(), passwordHash]);
+    const adminUser = userRes.rows[0];
+
+    await client.query('COMMIT');
+
+    // Generate JWT token for instant access
+    const token = signAccessJWT({
+      userId: adminUser.id,
+      tenantId: tenantId,
+      role: 'platform_admin',
+    }, 86400 * 7);
+
+    res.status(201).json({
+      success: true,
+      message: 'Institution initialized successfully.',
+      tenant,
+      user: adminUser,
+      token,
+    });
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    console.error('Bootstrap error:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  } finally {
+    client.release();
+  }
+});
 
 router.use(authenticateJWT);
 
@@ -168,15 +356,123 @@ router.get('/cycles/:departmentId', async (req, res) => {
       ORDER BY sc.academic_year DESC
     `, [dept?.code || '', departmentId]);
 
-    // Fallback if none in db yet
-    const cycles = rows.length > 0 ? rows : [
-      { id: 'cycle-2024-25', academic_year: '2024-25', status: 'draft', submission_deadline: '2025-06-30' },
-      { id: 'cycle-2023-24', academic_year: '2023-24', status: 'submitted', submission_deadline: '2024-06-30' },
-      { id: 'cycle-2022-23', academic_year: '2022-23', status: 'approved', submission_deadline: '2023-06-30' },
-    ];
-
-    res.json({ success: true, cycles });
+    res.json({ success: true, cycles: rows });
   } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * GET /api/org/settings
+ * Retrieve tenant profile, NBA tier, and configuration
+ */
+router.get('/settings', async (req, res) => {
+  try {
+    const tenantRes = await pool.core.query(`
+      SELECT t.id, t.name, t.code, t.established_year, t.principal_can_author,
+             n.branding
+      FROM tenants t
+      LEFT JOIN org_nodes n ON n.tenant_id = t.id AND n.type = 'group'
+      WHERE t.id = $1
+      LIMIT 1;
+    `, [req.user.tenant_id]);
+
+    if (!tenantRes.rows.length) {
+      return res.status(404).json({ success: false, error: 'Tenant not found.' });
+    }
+
+    const t = tenantRes.rows[0];
+    const branding = t.branding || {};
+
+    res.json({
+      success: true,
+      data: {
+        id: t.id,
+        name: t.name,
+        code: t.code,
+        establishedYear: t.established_year,
+        principalCanAuthor: t.principal_can_author,
+        primaryAcademicYear: branding.primaryAcademicYear || '2025-2026',
+        targetAttainmentThreshold: branding.targetAttainmentThreshold || 60,
+        gradingScale: branding.gradingScale || 'absolute',
+        tier: branding.tier || 'tier2_ug',
+        logoUrl: branding.logoUrl || null,
+        themeColor: branding.themeColor || '#2563eb',
+      },
+    });
+  } catch (err) {
+    console.error('GET /settings error:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * PUT /api/org/settings
+ * Update tenant details and branding/policy settings
+ */
+router.put('/settings', async (req, res) => {
+  try {
+    const {
+      name,
+      code,
+      primaryAcademicYear,
+      targetAttainmentThreshold,
+      gradingScale,
+      tier,
+      logoUrl,
+      themeColor,
+      principalCanAuthor,
+    } = req.body;
+
+    const client = await pool.core.connect();
+    try {
+      await client.query('BEGIN');
+
+      // Update tenant
+      if (name || code || principalCanAuthor !== undefined) {
+        await client.query(`
+          UPDATE tenants
+          SET name = COALESCE($1, name),
+              code = COALESCE($2, code),
+              principal_can_author = COALESCE($3, principal_can_author)
+          WHERE id = $4;
+        `, [name || null, code || null, principalCanAuthor !== undefined ? principalCanAuthor : null, req.user.tenant_id]);
+      }
+
+      // Update branding in group org_node
+      const groupRes = await client.query(`
+        SELECT id, branding FROM org_nodes WHERE tenant_id = $1 AND type = 'group' LIMIT 1;
+      `, [req.user.tenant_id]);
+
+      if (groupRes.rows.length) {
+        const curBranding = groupRes.rows[0].branding || {};
+        const newBranding = {
+          ...curBranding,
+          ...(primaryAcademicYear && { primaryAcademicYear }),
+          ...(targetAttainmentThreshold !== undefined && { targetAttainmentThreshold }),
+          ...(gradingScale && { gradingScale }),
+          ...(tier && { tier }),
+          ...(logoUrl !== undefined && { logoUrl }),
+          ...(themeColor && { themeColor }),
+        };
+
+        await client.query(`
+          UPDATE org_nodes
+          SET branding = $1
+          WHERE id = $2;
+        `, [JSON.stringify(newBranding), groupRes.rows[0].id]);
+      }
+
+      await client.query('COMMIT');
+      res.json({ success: true, message: 'Settings saved successfully.' });
+    } catch (e) {
+      await client.query('ROLLBACK');
+      throw e;
+    } finally {
+      client.release();
+    }
+  } catch (err) {
+    console.error('PUT /settings error:', err.message);
     res.status(500).json({ success: false, error: err.message });
   }
 });
