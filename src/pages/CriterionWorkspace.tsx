@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { useSelector } from 'react-redux';
+import { selectCurrentUser } from '@/store/authSlice';
 import { useCriteria } from '@/hooks/useDashboardData';
 import { CRITERIA_DEFINITIONS } from '@/data/criteriaData';
 import type { SubCriterion } from '@/data/criteriaData';
@@ -197,6 +199,62 @@ function SubCriterionCard({
   const completedItems = Math.floor(sub.checklistItems.length * (criterion.completionPct / 100));
   const calcType = getCalculatorType(sub.id, sub.formula);
 
+  const currentUser = useSelector(selectCurrentUser);
+  const roleLower = currentUser?.role?.toLowerCase() || '';
+  const isFaculty = roleLower === 'faculty';
+  const isAssigned = !isFaculty || (currentUser?.assignedCriteria || []).includes(criterion.id);
+  const canEdit = isAssigned && roleLower !== 'viewer';
+
+  const [narrativeText, setNarrativeText] = useState('');
+  const [narrativeLoading, setNarrativeLoading] = useState(false);
+  const [narrativeSaving, setNarrativeSaving] = useState(false);
+  const [narrativeMessage, setNarrativeMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  useEffect(() => {
+    if (activeTab === 'narrative') {
+      setNarrativeLoading(true);
+      fetch(`${API_BASE}/api/academic/criteria/${criterion.id}/narrative`)
+        .then((r) => r.json())
+        .then((res) => {
+          if (res.success && res.data?.narrativeText) {
+            setNarrativeText(res.data.narrativeText);
+          }
+        })
+        .catch((err) => console.error('Fetch narrative error:', err))
+        .finally(() => setNarrativeLoading(false));
+    }
+  }, [activeTab, criterion.id]);
+
+  const handleSaveNarrative = async () => {
+    if (!canEdit) return;
+    setNarrativeSaving(true);
+    setNarrativeMessage(null);
+    try {
+      const token = localStorage.getItem('token') || localStorage.getItem('accessToken');
+      const res = await fetch(`${API_BASE}/api/academic/criteria/${criterion.id}/narrative`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ narrativeText }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setNarrativeMessage({ type: 'success', text: `Saved (${data.data?.wordCount ?? 0} words)` });
+        setTimeout(() => setNarrativeMessage(null), 3000);
+      } else {
+        setNarrativeMessage({ type: 'error', text: data.error || 'Failed to save' });
+      }
+    } catch (err: any) {
+      setNarrativeMessage({ type: 'error', text: err.message || 'Network error' });
+    } finally {
+      setNarrativeSaving(false);
+    }
+  };
+
+  const wordCount = narrativeText.trim() ? narrativeText.trim().split(/\s+/).length : 0;
+
   return (
     <div className="card overflow-hidden">
       {/* Header */}
@@ -311,22 +369,50 @@ function SubCriterionCard({
 
         {activeTab === 'narrative' && (
           <div className="flex flex-col gap-3">
+            {!canEdit && (
+              <div className="p-2.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2">
+                <span>🔒 <strong>View-Only Mode:</strong> You are not assigned to Criterion {criterion.id}. Only assigned faculty members or department leadership (HOD / NBA Coordinator) can edit this narrative.</span>
+              </div>
+            )}
             <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
               Write the narrative for this sub-criterion. Be specific, evidence-based, and aligned to NBA evaluation rubric.
             </p>
-            <textarea
-              className="w-full text-xs p-3 rounded font-mono resize-y"
-              rows={8}
-              placeholder={`Document institutional procedures, achievements, and evidence for ${sub.title}…`}
-              style={{
-                backgroundColor: 'var(--bg-input)',
-                border: '1px solid var(--border)',
-                color: 'var(--text-primary)',
-              }}
-            />
+            {narrativeLoading ? (
+              <div className="h-40 rounded flex items-center justify-center bg-slate-50 border border-slate-200 text-xs text-slate-500">
+                Loading saved narrative...
+              </div>
+            ) : (
+              <textarea
+                value={narrativeText}
+                onChange={(e) => setNarrativeText(e.target.value)}
+                disabled={!canEdit || narrativeSaving}
+                readOnly={!canEdit}
+                className="w-full text-xs p-3 rounded font-mono resize-y disabled:opacity-75"
+                rows={8}
+                placeholder={`Document institutional procedures, achievements, and evidence for ${sub.title}…`}
+                style={{
+                  backgroundColor: 'var(--bg-input)',
+                  border: '1px solid var(--border)',
+                  color: 'var(--text-primary)',
+                }}
+              />
+            )}
             <div className="flex items-center justify-between text-xs">
-              <span style={{ color: 'var(--text-muted)' }}>0 words · Target: 300–500 words</span>
-              <button className="btn btn-primary text-xs">Save Narrative</button>
+              <div className="flex items-center gap-3">
+                <span style={{ color: 'var(--text-muted)' }}>{wordCount} words · Target: 300–500 words</span>
+                {narrativeMessage && (
+                  <span className={`font-semibold ${narrativeMessage.type === 'success' ? 'text-emerald-600' : 'text-rose-600'}`}>
+                    {narrativeMessage.text}
+                  </span>
+                )}
+              </div>
+              <button
+                onClick={handleSaveNarrative}
+                disabled={!canEdit || narrativeSaving || narrativeLoading}
+                className="btn btn-primary text-xs disabled:opacity-50"
+              >
+                {narrativeSaving ? 'Saving...' : 'Save Narrative'}
+              </button>
             </div>
           </div>
         )}

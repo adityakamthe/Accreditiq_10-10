@@ -55,7 +55,7 @@ export default function MfaChallengePage() {
           institution: data.user.institution,
           tenantId: data.user.tenantId,
           capabilities: data.user.capabilities || [],
-          assignedCriteria: data.user.scope?.criteria || ['C1','C2','C3','C4','C5','C6','C7','C8','C9'],
+          assignedCriteria: data.user.scope?.criteria || ['C1','C2','C3','C4','C5','C6','C7','C8','C9','C10'],
           avatarInitials: data.user.name.split(' ').map((n: string) => n[0]).join('').substring(0, 2).toUpperCase(),
         })
       );

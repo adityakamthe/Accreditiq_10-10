@@ -32,7 +32,7 @@ import SARGeneratorPage from './SARGeneratorPage';
 import PageTransition from '@/components/ui/PageTransition';
 import { DocumentIcon, WarningIcon, ClockIcon, CalendarIcon, ChartBarIcon, SparklesIcon } from '@/components/ui/Icon';
 
-const CRITERION_IDS = ['C1','C2','C3','C4','C5','C6','C7','C8','C9'] as const;
+const CRITERION_IDS = ['C1','C2','C3','C4','C5','C6','C7','C8','C9','C10'] as const;
 
 function OverviewPanel() {
   const { data: readiness } = useReadinessScore();
@@ -43,12 +43,12 @@ function OverviewPanel() {
       <ReadinessRingPanel score={readiness?.overall ?? 0} estimatedMarks={readiness?.estimatedMarks ?? 0} totalMarks={readiness?.totalMarks ?? 1000} />
 
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-        <KPITile label="Total Criteria"   value={kpis?.totalCriteria ?? 9}        icon={<DocumentIcon className="w-4 h-4" />}  accentColor="text-blue-700"   subLabel="GAPC V4.0" />
+        <KPITile label="Total Criteria"   value={kpis?.totalCriteria ?? 10}       icon={<DocumentIcon className="w-4 h-4" />}  accentColor="text-blue-700"   subLabel="GAPC V4.0" />
         <KPITile label="Missing Evidence" value={kpis?.evidenceGaps ?? 0}         icon={<WarningIcon className="w-4 h-4" />}   accentColor="text-amber-700"  subLabel="Across all criteria" />
         <KPITile label="Overdue Tasks"    value={kpis?.overdueTasks ?? 0}         icon={<ClockIcon className="w-4 h-4" />}     accentColor="text-red-700"    subLabel="Require attention" />
         <KPITile label="Days to Deadline" value={kpis?.daysToDeadline ?? 0}       icon={<CalendarIcon className="w-4 h-4" />}  accentColor="text-green-700"  subLabel="SAR submission" />
         <KPITile label="Total Documents"  value={kpis?.totalDocuments ?? 0}       icon={<DocumentIcon className="w-4 h-4" />}  accentColor="text-indigo-700" subLabel="Uploaded" />
-        <KPITile label="AI Readiness"     value={`${kpis?.aiReadinessAvg ?? 0}%`} icon={<SparklesIcon className="w-4 h-4" />} accentColor="text-purple-700" subLabel="Avg across C1–C9" />
+        <KPITile label="AI Readiness"     value={`${kpis?.aiReadinessAvg ?? 0}%`} icon={<SparklesIcon className="w-4 h-4" />} accentColor="text-purple-700" subLabel="Avg across C1–C10" />
       </div>
 
       <EvidenceHealthBar />
@@ -58,7 +58,7 @@ function OverviewPanel() {
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
               <ChartBarIcon className="w-4 h-4" style={{ color: 'var(--accent)' }} />
-              <span className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>Marks Distribution — C1 to C9</span>
+              <span className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>Marks Distribution — C1 to C10</span>
             </div>
             <span className="text-xs" style={{ color: 'var(--text-muted)' }}>Scored vs Max Marks</span>
           </div>
@@ -90,7 +90,7 @@ function OverviewPanel() {
 
 const TITLES: Record<string, { title: string; sub: string }> = {
   overview: { title: 'Dashboard Overview',           sub: 'SAR Cycle 2024–25 · GAPC V4.0 · Electrical' },
-  criteria: { title: 'Part B — Criteria C1–C9',      sub: 'All 9 GAPC V4.0 criteria' },
+  criteria: { title: 'Part B & C — Criteria C1–C10', sub: 'All 10 GAPC V4.0 criteria' },
   evidence: { title: 'Document Vault',               sub: 'Evidence repository — supporting documents mapped to criteria' },
   'co-po':  { title: 'CO-PO Mapping Studio',         sub: 'Course Outcomes vs Program Outcomes correlation matrix' },
   bloom:    { title: 'Bloom Taxonomy Exam Paper Audit', sub: 'Automated evaluation of internal examination cognitive balance (LOTS vs HOTS)' },
@@ -108,15 +108,16 @@ const TITLES: Record<string, { title: string; sub: string }> = {
   events:   { title: 'Event Evidence Gate (EVD-07)',  sub: 'Pre-audit event capture state machine and mandatory proof verification' },
   'sar-generator': { title: 'SAR Report Generator', sub: 'AI-powered NBA GAPC V4.0 Self-Assessment Report builder with scoring' },
   fdash:    { title: 'My Dashboard',                  sub: 'Your assigned criteria, tasks, and documents' },
-  C1: { title: 'C1 — Vision, Mission & PEOs',         sub: 'Criterion Workspace · Part B · 75 marks' },
-  C2: { title: 'C2 — Curriculum & Teaching-Learning', sub: 'Criterion Workspace · Part B · 125 marks' },
-  C3: { title: 'C3 — Course & Program Outcomes',      sub: 'Criterion Workspace · Part B · 175 marks' },
-  C4: { title: "C4 — Students' Performance",          sub: 'Criterion Workspace · Part B · 100 marks' },
-  C5: { title: 'C5 — Faculty Information',            sub: 'Criterion Workspace · Part B · 100 marks' },
-  C6: { title: 'C6 — Facilities & Technical Support', sub: 'Criterion Workspace · Part B · 75 marks' },
-  C7: { title: 'C7 — Continuous Improvement',         sub: 'Criterion Workspace · Part B · 75 marks' },
-  C8: { title: 'C8 — First Year Academics',           sub: 'Criterion Workspace · Part B · 75 marks' },
-  C9: { title: 'C9 — Student Support Systems',        sub: 'Criterion Workspace · Part C · 100 marks' },
+  C1: { title: 'C1 — Vision, Mission & PEOs',         sub: 'Criterion Workspace · Part B · 60 marks' },
+  C2: { title: 'C2 — Curriculum & Teaching-Learning', sub: 'Criterion Workspace · Part B · 120 marks' },
+  C3: { title: 'C3 — Course & Program Outcomes',      sub: 'Criterion Workspace · Part B · 120 marks' },
+  C4: { title: "C4 — Students' Performance",          sub: 'Criterion Workspace · Part B · 150 marks' },
+  C5: { title: 'C5 — Faculty Information',            sub: 'Criterion Workspace · Part B · 200 marks' },
+  C6: { title: 'C6 — Facilities & Technical Support', sub: 'Criterion Workspace · Part B · 80 marks' },
+  C7: { title: 'C7 — Continuous Improvement',         sub: 'Criterion Workspace · Part B · 50 marks' },
+  C8: { title: 'C8 — First Year Academics',           sub: 'Criterion Workspace · Part B · 50 marks' },
+  C9: { title: 'C9 — Student Support Systems',        sub: 'Criterion Workspace · Part C · 50 marks' },
+  C10: { title: 'C10 — Governance, Support & Finance', sub: 'Criterion Workspace · Part C · 120 marks' },
 };
 
 export default function DashboardPage() {

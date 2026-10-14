@@ -76,6 +76,7 @@ export default function MessageComposer({
     { id: 'C7', title: 'Criterion 7: Continuous Improvement' },
     { id: 'C8', title: 'Criterion 8: First Year Academics' },
     { id: 'C9', title: 'Criterion 9: Student Support Systems' },
+    { id: 'C10', title: 'Criterion 10: Governance, Institutional Support & Finance' },
   ];
 
   // Load colleagues for mention autocomplete

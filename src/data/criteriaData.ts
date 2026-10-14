@@ -95,13 +95,22 @@ export const CRITERIA_DEFINITIONS: CriterionDefinition[] = [
     ],
   },
   {
-    id: 'C9', title: 'Student Support Systems', maxMarks: 100, part: 'C', cluster: 'Resources & Compliance',
+    id: 'C9', title: 'Student Support Systems', maxMarks: 50, part: 'C', cluster: 'Resources & Compliance',
     subCriteria: [
-      { id: 'C9.1', title: 'Mentoring System', maxMarks: 20, description: 'Structured mentoring system for academic and personal guidance.', checklistItems: ['Mentoring policy document', 'Mentor-mentee allocation records', 'Meeting records', 'Issue resolution records', 'Student satisfaction data'], hasNarrative: true },
-      { id: 'C9.2', title: 'Scholarships and Financial Aid', maxMarks: 20, description: 'Availability and utilization of scholarships and financial support.', checklistItems: ['Scholarship list', 'Beneficiary records', 'Government scholarship data', 'Institute scholarship policy', 'Disbursement records'], hasTable: true },
-      { id: 'C9.3', title: 'Career Guidance and Placement', maxMarks: 25, description: 'Career guidance, training, and placement support systems.', checklistItems: ['Training calendar', 'Placement cell records', 'Industry visit records', 'Guest lecture records', 'Career counseling records'], hasNarrative: true },
-      { id: 'C9.4', title: 'Entrepreneurship and Innovation', maxMarks: 20, description: 'Support for entrepreneurship and innovation activities.', checklistItems: ['Incubation center details', 'Startup records', 'Innovation competition records', 'IPR/patent records', 'Industry collaboration records'], hasNarrative: true },
-      { id: 'C9.5', title: 'Student Grievance Redressal', maxMarks: 15, description: 'Formal grievance redressal mechanism for students.', checklistItems: ['Grievance committee constitution', 'Grievance register', 'Resolution records', 'Anti-ragging committee records', 'Student welfare policy'], hasNarrative: true },
+      { id: 'C9.1', title: 'Mentoring System to help at Individual Levels', maxMarks: 15, description: 'Structured mentoring system for academic and personal guidance.', checklistItems: ['Mentoring policy document', 'Mentor-mentee allocation records', 'Meeting records', 'Issue resolution records', 'Student satisfaction data'], hasNarrative: true },
+      { id: 'C9.2', title: 'Feedback Analysis and Corrective Measures', maxMarks: 10, description: 'Feedback analysis and reward / corrective measures taken.', checklistItems: ['Feedback analysis reports', 'ATR on feedback'], hasTable: true },
+      { id: 'C9.3', title: 'Feedback on Facilities', maxMarks: 5, description: 'Feedback on facilities and corrective measures.', checklistItems: ['Facilities feedback forms', 'Action reports'], hasTable: true },
+      { id: 'C9.4', title: 'Career Guidance, Training, Placement and Entrepreneurship Cell', maxMarks: 10, description: 'Career guidance, training, and placement support systems.', checklistItems: ['Training calendar', 'Placement cell records', 'Industry visit records'], hasNarrative: true },
+      { id: 'C9.5', title: 'Co-curricular and Extra-curricular Activities', maxMarks: 10, description: 'Student activities, sports, cultural events.', checklistItems: ['Activity reports', 'Award certificates'], hasNarrative: true },
+    ],
+  },
+  {
+    id: 'C10', title: 'Governance, Institutional Support and Financial Resources', maxMarks: 120, part: 'C', cluster: 'Governance & Strategy',
+    subCriteria: [
+      { id: 'C10.1', title: 'Organization, Governance and Transparency', maxMarks: 40, description: 'Governing body, administrative committees, decentralization, and published policies.', checklistItems: ['Governing body minutes', 'Service rules', 'Strategic plan', 'Decentralization charts'], hasNarrative: true },
+      { id: 'C10.2', title: 'Budget Allocation, Utilization and Public Accounting', maxMarks: 30, description: 'Adequacy of budget allocation and utilization with audited financial statements.', checklistItems: ['Audited statements (3 years)', 'Budget allocation vs utilization', 'Salary vs non-salary split'], hasTable: true },
+      { id: 'C10.3', title: 'Library and Information Center Facilities', maxMarks: 25, description: 'Central library facilities, books, digital library, and ILMS subscriptions.', checklistItems: ['Accession registers', 'Subscription receipts', 'Usage statistics', 'Digital database invoices'], hasTable: true },
+      { id: 'C10.4', title: 'Internet, Campus Networking and Power Backup', maxMarks: 25, description: 'Campus IT infrastructure, bandwidth, Wi-Fi coverage, and power redundancy.', checklistItems: ['Bandwidth bills', 'Network architecture diagram', 'Generator maintenance logs'], hasNarrative: true },
     ],
   },
 ];

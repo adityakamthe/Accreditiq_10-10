@@ -8,7 +8,7 @@ import type { Role, User } from '@/types';
 import { API_BASE } from '@/config/api';
 
 const ROLES = ['Admin', 'NBA_Coordinator', 'HOD', 'Faculty', 'Viewer'] as const;
-const ALL_CRITERIA = ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C9'];
+const ALL_CRITERIA = ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C9', 'C10'];
 
 const ROLE_PERMISSIONS: Record<string, string[]> = {
   Admin: ['Full system access', 'User management', 'Role assignment', 'All modules'],

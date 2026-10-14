@@ -16,6 +16,7 @@ const CRITERIA_GUIDES = [
   { id: 'C7', title: 'Continuous Improvement', marks: 50, focus: 'Action Taken Reports (ATRs) closing the loop on previous gaps, CIE improvement metrics, DAB recommendations implementation.' },
   { id: 'C8', title: 'First Year Academics', marks: 50, focus: 'First-year faculty cadre, Basic Science & Humanities teaching-learning, first-year academic results and mentoring.' },
   { id: 'C9', title: 'Student Support Systems', marks: 50, focus: 'Mentoring system, feedback mechanisms, career counseling, grievance redressal, anti-ragging measures, extracurricular activities.' },
+  { id: 'C10', title: 'Governance, Institutional Support & Financial Resources', marks: 120, focus: 'Organization and governance transparency, budget allocation and utilization, central library and ICT infrastructure, power and campus networking.' },
 ];
 
 const GLOSSARY = [

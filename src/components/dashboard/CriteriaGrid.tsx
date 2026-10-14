@@ -5,7 +5,8 @@ import type { Criterion } from '@/types';
 const CLUSTERS = [
   { label: 'Governance & Strategy', part: 'Part B', ids: ['C1', 'C2', 'C3'] },
   { label: 'Academic Quality',      part: 'Part B', ids: ['C4', 'C5', 'C6'] },
-  { label: 'Resources & Compliance',part: 'Part B/C', ids: ['C7', 'C8', 'C9'] },
+  { label: 'Resources & Continuous Improvement', part: 'Part B/C', ids: ['C7', 'C8', 'C9'] },
+  { label: 'Institutional Support & Governance', part: 'Part C', ids: ['C10'] },
 ];
 
 function clusterAvg(criteria: Criterion[], ids: string[]) {
@@ -34,7 +35,7 @@ export default function CriteriaGrid() {
   if (isError || !criteria) {
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        {Array.from({ length: 9 }).map((_, i) => (
+        {Array.from({ length: 10 }).map((_, i) => (
           <CriterionCard key={i} criterion={{ id: `C${i+1}`, title: '', completionPct: 0, status: 'Not Started', evidenceCount: 0, gapCount: 0, maxMarks: 0, scoredMarks: 0, aiReadinessScore: 0, requiredEvidence: 0, riskLevel: 'Low' }} error onRetry={() => refetch()} />
         ))}
       </div>

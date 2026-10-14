@@ -4,7 +4,7 @@ import { DocumentIcon, WarningIcon, ClockIcon } from '@/components/ui/Icon';
 import type { Criterion } from '@/types';
 import type { PanelId } from '@/store/uiSlice';
 
-type CriterionPanelId = Extract<PanelId, 'C1'|'C2'|'C3'|'C4'|'C5'|'C6'|'C7'|'C8'|'C9'>;
+type CriterionPanelId = Extract<PanelId, 'C1'|'C2'|'C3'|'C4'|'C5'|'C6'|'C7'|'C8'|'C9'|'C10'>;
 
 function pctColor(pct: number) {
   if (pct >= 80) return 'var(--success)';

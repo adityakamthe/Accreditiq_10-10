@@ -93,8 +93,8 @@ export default function EvidencePanel() {
               onChange={(e) => setSelectedCriterion(e.target.value)}
               className="bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded px-2.5 py-1 font-medium shadow-sm"
             >
-              <option value="ALL">All Criteria (C1–C9)</option>
-              {['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C9'].map((c) => (
+              <option value="ALL">All Criteria (C1–C10)</option>
+              {['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C9', 'C10'].map((c) => (
                 <option key={c} value={c}>{c}</option>
               ))}
             </select>
@@ -107,7 +107,7 @@ export default function EvidencePanel() {
                   className="bg-blue-50 border border-blue-200 text-blue-700 text-xs rounded px-2 py-1 font-semibold shadow-sm"
                   title="Tag uploaded file to criterion"
                 >
-                  {['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C9'].map((c) => (
+                  {['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C9', 'C10'].map((c) => (
                     <option key={c} value={c}>Tag to {c}</option>
                   ))}
                 </select>

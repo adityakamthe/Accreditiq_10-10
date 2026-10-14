@@ -4,6 +4,7 @@ const router = express.Router();
 const pool = require('../db/pool');
 const { executeTask } = require('../services/aiGateway');
 const { classifyBloomVerb, normalizeCOList, computeAttainmentAverages } = require('../services/bloomValidator');
+const { authenticateJWT, resolveUserScope } = require('../middleware/authContext');
 
 // ── GET /api/academic/programs ──────────────────────────────────────────────
 router.get('/programs', async (req, res) => {
@@ -595,6 +596,112 @@ Return strict JSON:
     });
   } catch (err) {
     console.error('Generate mapping error:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ── GET /api/academic/criteria/:criterionId/narrative ───────────────────────
+router.get('/criteria/:criterionId/narrative', async (req, res) => {
+  const { criterionId } = req.params;
+  const cycleId = req.query.cycleId || null;
+  try {
+    let resolvedCycleId = cycleId;
+    if (!resolvedCycleId || !/^[0-9a-fA-F-]{36}$/.test(resolvedCycleId)) {
+      const cycRes = await pool.core.query('SELECT id FROM sar_cycles ORDER BY academic_year DESC LIMIT 1');
+      if (cycRes.rows.length > 0) resolvedCycleId = cycRes.rows[0].id;
+    }
+
+    if (!resolvedCycleId) {
+      return res.json({ success: true, data: { narrativeText: '', wordCount: 0, status: 'not_started' } });
+    }
+
+    const { rows } = await pool.core.query(`
+      SELECT response_text, word_count, status, updated_at
+      FROM criterion_responses
+      WHERE sar_cycle_id = $1 AND criterion_id = $2
+    `, [resolvedCycleId, criterionId.toUpperCase()]);
+
+    if (rows.length === 0) {
+      return res.json({ success: true, data: { narrativeText: '', wordCount: 0, status: 'not_started' } });
+    }
+
+    res.json({
+      success: true,
+      data: {
+        narrativeText: rows[0].response_text || '',
+        wordCount: rows[0].word_count || 0,
+        status: rows[0].status || 'not_started',
+        lastUpdatedAt: rows[0].updated_at,
+      },
+    });
+  } catch (err) {
+    console.error('GET narrative error:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ── PUT /api/academic/criteria/:criterionId/narrative ───────────────────────
+router.put('/criteria/:criterionId/narrative', authenticateJWT, async (req, res) => {
+  const { criterionId } = req.params;
+  const { narrativeText, cycleId } = req.body;
+  const user = req.user;
+  const critId = criterionId.toUpperCase();
+
+  try {
+    // Role Gate: Faculty can only edit assigned criteria
+    if (user.role === 'faculty') {
+      const scope = await resolveUserScope(user.id, user.role);
+      const isAssigned = (scope.criteria || []).includes(critId);
+      if (!isAssigned) {
+        return res.status(403).json({
+          success: false,
+          error: `Forbidden: Faculty member is not assigned to ${critId}. Only assigned faculty or leadership can edit this criterion narrative.`,
+        });
+      }
+    } else if (user.role === 'viewer') {
+      return res.status(403).json({
+        success: false,
+        error: 'Forbidden: Viewer accounts have read-only access.',
+      });
+    }
+
+    let resolvedCycleId = cycleId;
+    if (!resolvedCycleId || !/^[0-9a-fA-F-]{36}$/.test(resolvedCycleId)) {
+      const cycRes = await pool.core.query('SELECT id FROM sar_cycles ORDER BY academic_year DESC LIMIT 1');
+      if (cycRes.rows.length > 0) resolvedCycleId = cycRes.rows[0].id;
+    }
+
+    if (!resolvedCycleId) {
+      return res.status(400).json({ success: false, error: 'No active SAR cycle found to associate narrative with.' });
+    }
+
+    const text = narrativeText || '';
+    const wordCount = text.trim() ? text.trim().split(/\s+/).length : 0;
+
+    const { rows } = await pool.core.query(`
+      INSERT INTO criterion_responses (sar_cycle_id, criterion_id, response_text, word_count, status, updated_at, owner_user_id)
+      VALUES ($1, $2, $3, $4, 'in_progress', NOW(), $5)
+      ON CONFLICT (sar_cycle_id, criterion_id) DO UPDATE SET
+        response_text = EXCLUDED.response_text,
+        word_count = EXCLUDED.word_count,
+        status = CASE WHEN criterion_responses.status = 'not_started' THEN 'in_progress' ELSE criterion_responses.status END,
+        updated_at = NOW(),
+        owner_user_id = COALESCE(criterion_responses.owner_user_id, EXCLUDED.owner_user_id)
+      RETURNING *;
+    `, [resolvedCycleId, critId, text, wordCount, user.id]);
+
+    res.json({
+      success: true,
+      message: 'Narrative updated successfully.',
+      data: {
+        criterionId: critId,
+        wordCount,
+        status: rows[0].status,
+        lastUpdatedAt: rows[0].updated_at,
+      },
+    });
+  } catch (err) {
+    console.error('PUT narrative error:', err.message);
     res.status(500).json({ success: false, error: err.message });
   }
 });

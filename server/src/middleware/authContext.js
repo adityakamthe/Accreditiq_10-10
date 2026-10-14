@@ -20,6 +20,12 @@ const { hasCapability, normalizeRole, getRoleCapabilities } = require('../servic
 async function resolveUserScope(userId, rawRole, client = pool.core) {
   const role = normalizeRole(rawRole);
 
+  // Query all active criteria for leadership roles
+  const critsRes = await client.query('SELECT id FROM criteria ORDER BY number ASC');
+  const allCriteria = critsRes.rows.length > 0
+    ? critsRes.rows.map((r) => r.id)
+    : ['C1','C2','C3','C4','C5','C6','C7','C8','C9','C10'];
+
   // 1. Director: see all nodes under their tenant
   if (role === 'director' || role === 'platform_admin') {
     const nodes = await client.query(
@@ -30,7 +36,7 @@ async function resolveUserScope(userId, rawRole, client = pool.core) {
     );
     return {
       nodeIds: nodes.rows.map((r) => r.id),
-      criteria: ['C1','C2','C3','C4','C5','C6','C7','C8','C9'],
+      criteria: allCriteria,
     };
   }
 
@@ -45,7 +51,7 @@ async function resolveUserScope(userId, rawRole, client = pool.core) {
     );
     return {
       nodeIds: nodes.rows.map((r) => r.id),
-      criteria: ['C1','C2','C3','C4','C5','C6','C7','C8','C9'],
+      criteria: allCriteria,
     };
   }
 
@@ -60,7 +66,7 @@ async function resolveUserScope(userId, rawRole, client = pool.core) {
     );
     return {
       nodeIds: nodes.rows.map((r) => r.id),
-      criteria: ['C1','C2','C3','C4','C5','C6','C7','C8','C9'],
+      criteria: allCriteria,
     };
   }
 

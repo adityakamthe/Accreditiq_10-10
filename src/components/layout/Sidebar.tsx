@@ -29,6 +29,7 @@ const NAV_ADMIN: { group: string; items: NavItem[] }[] = [
         { id: 'C7', label: 'C7 — Improvement', icon: ic('M9 12l2 2 4-4') },
         { id: 'C8', label: 'C8 — First Year', icon: ic('M9 12l2 2 4-4') },
         { id: 'C9', label: 'C9 — Student Support', icon: ic('M9 12l2 2 4-4') },
+        { id: 'C10', label: 'C10 — Governance & Support', icon: ic('M9 12l2 2 4-4') },
       ],
     },
     { id: 'part-d', label: 'Part D — Declaration', icon: ic('M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z') },

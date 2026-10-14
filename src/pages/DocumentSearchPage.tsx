@@ -150,7 +150,7 @@ export default function DocumentSearchPage() {
               className="text-xs px-2 py-1 rounded border outline-none"
               style={{ background: 'var(--bg-input)', borderColor: 'var(--border)', color: 'var(--text-primary)' }}
             >
-              {['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C9'].map(c => (
+              {['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C9', 'C10'].map(c => (
                 <option key={c} value={c}>{c}</option>
               ))}
             </select>
