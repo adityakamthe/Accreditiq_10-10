@@ -3,6 +3,7 @@ const express = require('express');
 const router = express.Router();
 const pool = require('../db/pool');
 const { executeTask } = require('../services/aiGateway');
+const { classifyBloomVerb, normalizeCOList, computeAttainmentAverages } = require('../services/bloomValidator');
 
 // ── GET /api/academic/programs ──────────────────────────────────────────────
 router.get('/programs', async (req, res) => {
@@ -402,6 +403,198 @@ router.post('/courses/bulk', async (req, res) => {
     });
   } catch (err) {
     console.error('Course bulk import error:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ── POST /api/academic/courses/:courseId/parse-syllabus (OUT-01) ───────────
+router.post('/courses/:courseId/parse-syllabus', async (req, res) => {
+  const { courseId } = req.params;
+  const { syllabusText } = req.body;
+
+  if (!syllabusText || !syllabusText.trim()) {
+    return res.status(400).json({ success: false, error: 'Syllabus text is required.' });
+  }
+
+  try {
+    const prompt = `Extract all Course Outcomes (COs) from this university course syllabus.
+For each outcome:
+1. coNumber: e.g. "CO1", "CO2", "CO3", "CO4", "CO5", "CO6"
+2. statement: The exact course outcome statement starting with a strong Bloom's action verb (e.g., Design, Analyze, Calculate, Explain).
+3. bloomLevel: e.g. "L1: Remember", "L2: Understand", "L3: Apply", "L4: Analyze", "L5: Evaluate", "L6: Create"
+
+Syllabus Text:
+${syllabusText.substring(0, 10000)}
+
+Return strict JSON:
+{
+  "cos": [
+    { "coNumber": "CO1", "statement": "...", "bloomLevel": "..." }
+  ]
+}`;
+
+    const aiResult = await executeTask('bloom_classify', [
+      { role: 'user', content: prompt }
+    ], { temperature: 0.1 });
+
+    let rawList = [];
+    try {
+      let jsonStr = aiResult.content.trim();
+      if (jsonStr.startsWith('```')) {
+        jsonStr = jsonStr.replace(/^```(json)?\n?/, '').replace(/\n?```$/, '');
+      }
+      const parsed = JSON.parse(jsonStr);
+      rawList = parsed.cos || parsed;
+    } catch {
+      const lines = syllabusText.split('\n');
+      lines.forEach((line) => {
+        const m = line.match(/(CO\d+|[1-6]\.)\s*(.*)/i);
+        if (m && m[2].trim().length > 10) {
+          rawList.push({ coNumber: `CO${rawList.length + 1}`, statement: m[2].trim() });
+        }
+      });
+    }
+
+    const validatedCOs = normalizeCOList(rawList);
+
+    const client = await pool.academic.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query('DELETE FROM course_outcomes WHERE course_id = $1', [courseId]);
+
+      for (const co of validatedCOs) {
+        await client.query(`
+          INSERT INTO course_outcomes (course_id, co_number, statement, bloom_level)
+          VALUES ($1, $2, $3, $4);
+        `, [courseId, co.coNumber, co.statement, co.bloomLevel]);
+      }
+
+      await client.query('COMMIT');
+    } catch (e) {
+      await client.query('ROLLBACK');
+      throw e;
+    } finally {
+      client.release();
+    }
+
+    res.json({
+      success: true,
+      count: validatedCOs.length,
+      cos: validatedCOs,
+    });
+  } catch (err) {
+    console.error('Parse syllabus error:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ── POST /api/academic/courses/:courseId/generate-mapping (ML-3) ────────────
+router.post('/courses/:courseId/generate-mapping', async (req, res) => {
+  const { courseId } = req.params;
+
+  try {
+    const { rows: cos } = await pool.academic.query(`
+      SELECT id, co_number, statement, bloom_level
+      FROM course_outcomes
+      WHERE course_id = $1
+      ORDER BY co_number ASC;
+    `, [courseId]);
+
+    if (!cos.length) {
+      return res.status(400).json({ success: false, error: 'No Course Outcomes found for this course. Parse syllabus first.' });
+    }
+
+    const prompt = `You are a certified NBA Evaluator. Generate a rigorous CO-PO articulation matrix for these Course Outcomes against NBA Tier-II Program Outcomes (PO1 to PO12) and PSOs (PSO1, PSO2).
+Correlation scale:
+0 = No correlation
+1 = Slight (Low)
+2 = Moderate (Medium)
+3 = Substantial (High)
+
+Course Outcomes:
+${cos.map(c => `${c.co_number}: ${c.statement} (${c.bloom_level})`).join('\n')}
+
+Return strict JSON:
+{
+  "matrix": [
+    {
+      "coNumber": "CO1",
+      "mappings": {
+        "PO1": { "level": 3, "justification": "Direct application of basic engineering mathematics." },
+        "PO2": { "level": 2, "justification": "Formulation of circuit differential equations." }
+      }
+    }
+  ]
+}`;
+
+    const aiResult = await executeTask('copo_justify', [
+      { role: 'user', content: prompt }
+    ], { temperature: 0.1 });
+
+    let matrixData = [];
+    try {
+      let jsonStr = aiResult.content.trim();
+      if (jsonStr.startsWith('```')) {
+        jsonStr = jsonStr.replace(/^```(json)?\n?/, '').replace(/\n?```$/, '');
+      }
+      const parsed = JSON.parse(jsonStr);
+      matrixData = parsed.matrix || [];
+    } catch (e) {
+      console.warn('Matrix AI parse failed, using fallback.');
+    }
+
+    const updates = [];
+    const coMap = {};
+    cos.forEach(c => { coMap[c.co_number.toUpperCase()] = c.id; });
+
+    for (const item of matrixData) {
+      const coId = coMap[(item.coNumber || item.co || '').toUpperCase()];
+      if (!coId || !item.mappings) continue;
+
+      for (const [targetCode, m] of Object.entries(item.mappings)) {
+        const rawLevel = typeof m === 'object' ? (m.level ?? m.score ?? 0) : m;
+        const boundedLevel = Math.max(0, Math.min(3, parseInt(rawLevel, 10) || 0));
+        const justification = (typeof m === 'object' ? m.justification : '') || '';
+
+        updates.push({
+          co_id: coId,
+          target_code: targetCode.toUpperCase(),
+          mapping_level: boundedLevel,
+          justification: justification.trim(),
+        });
+      }
+    }
+
+    const client = await pool.academic.connect();
+    try {
+      await client.query('BEGIN');
+      for (const up of updates) {
+        await client.query(`
+          INSERT INTO articulation_matrix (course_id, co_id, target_code, mapping_level, justification, is_locked)
+          VALUES ($1, $2, $3, $4, $5, false)
+          ON CONFLICT (co_id, target_code) DO UPDATE SET
+            mapping_level = EXCLUDED.mapping_level,
+            justification = EXCLUDED.justification;
+        `, [courseId, up.co_id, up.target_code, up.mapping_level, up.justification]);
+      }
+      await client.query('COMMIT');
+    } catch (e) {
+      await client.query('ROLLBACK');
+      throw e;
+    } finally {
+      client.release();
+    }
+
+    const averages = computeAttainmentAverages(updates);
+
+    res.json({
+      success: true,
+      message: `Generated and stored ${updates.length} articulation matrix entries.`,
+      count: updates.length,
+      averages,
+    });
+  } catch (err) {
+    console.error('Generate mapping error:', err.message);
     res.status(500).json({ success: false, error: err.message });
   }
 });

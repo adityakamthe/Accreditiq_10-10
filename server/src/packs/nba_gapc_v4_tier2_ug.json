@@ -5,7 +5,7 @@
   "version": "4.0.0",
   "total_marks": 1000,
   "institution_type": "Affiliated Engineering Colleges (Tier-II)",
-  "reference_institution": "BSCOER, Pune",
+  "reference_institution": "Universal Tier-II UG Model",
   "program_outcomes": [
     { "id": "PO1", "name": "Engineering Knowledge", "bloom": "L1-L4" },
     { "id": "PO2", "name": "Problem Analysis", "bloom": "L4" },
@@ -189,6 +189,25 @@
         "Mentor-mentee allocation registers with counseling session logs",
         "Student feedback collection reports and faculty appraisal linkage",
         "Training and placement calendar, soft skills training attendance"
+      ]
+    },
+    {
+      "id": "C10",
+      "number": 10,
+      "title": "Governance, Institutional Support and Financial Resources",
+      "max_marks": 120,
+      "cluster": "Institutional Support",
+      "subcriteria": [
+        { "id": "10.1", "title": "Organization, Governance and Transparency", "marks": 40 },
+        { "id": "10.2", "title": "Budget Allocation, Utilization and Public Accounting", "marks": 30 },
+        { "id": "10.3", "title": "Library and Information Center Facilities", "marks": 25 },
+        { "id": "10.4", "title": "Internet, Campus Networking and Power Backup", "marks": 25 }
+      ],
+      "required_evidence": [
+        "Governing Body / Board of Governors meeting minutes and approved policies",
+        "Audited financial statements and balance sheets for last 3 financial years",
+        "Library accession registers, e-journal subscriptions, and ILMS logs",
+        "Campus network bandwidth bills and server infrastructure receipts"
       ]
     }
   ]
