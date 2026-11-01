@@ -194,4 +194,38 @@ Output pure JSON.`;
   }
 }
 
-module.exports = { chatHandler, uploadHandler, healthHandler, mapCOPOHandler };
+// ── POST /api/ai/bilingual-draft (SAR-10) ──────────────────────
+const { draftFromRegionalText } = require('../services/bilingualDraftingService');
+
+async function bilingualDraftHandler(req, res) {
+  try {
+    const { text, language, criterionId, subcriterionCode } = req.body;
+    if (!text) {
+      return res.status(400).json({ success: false, error: 'Text input is required' });
+    }
+    const result = await draftFromRegionalText(text, language, { criterionId, subcriterionCode });
+    res.json({
+      success: true,
+      ...result,
+    });
+  } catch (err) {
+    console.error('Bilingual draft error:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+}
+
+const express = require('express');
+const router = express.Router();
+router.post('/chat', chatHandler);
+router.post('/upload', uploadHandler);
+router.get('/health', healthHandler);
+router.post('/copo-map', mapCOPOHandler);
+router.post('/bilingual-draft', bilingualDraftHandler);
+
+router.chatHandler = chatHandler;
+router.uploadHandler = uploadHandler;
+router.healthHandler = healthHandler;
+router.mapCOPOHandler = mapCOPOHandler;
+router.bilingualDraftHandler = bilingualDraftHandler;
+
+module.exports = router;

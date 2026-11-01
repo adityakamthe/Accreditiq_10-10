@@ -31,6 +31,11 @@ const {
   generateTOTPSecret,
   verifyTOTP,
 } = require('../services/authCrypto');
+const {
+  getGoogleAuthUrl,
+  exchangeGoogleCode,
+  verifyGoogleIdToken,
+} = require('../services/googleAuth');
 const { normalizeRole, getRoleCapabilities } = require('../services/capabilities');
 const { authenticateJWT, resolveUserScope } = require('../middleware/authContext');
 
@@ -53,6 +58,182 @@ async function recordLoginEvent(userId, loginId, req, outcome, errorReason = nul
     console.error('Failed to record login event:', err.message);
   }
 }
+
+/**
+ * GET /api/auth/google/url
+ * Returns authorization URL to redirect user to Google Workspace SSO
+ */
+router.get('/google/url', (req, res) => {
+  try {
+    const { redirect_uri: redirectUri } = req.query;
+    const authDetails = getGoogleAuthUrl({ redirectUri });
+    res.json({
+      success: true,
+      url: authDetails.url,
+      state: authDetails.state,
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * POST /api/auth/google/callback
+ * Handles OAuth 2.0 authorization code exchange or direct ID token verification
+ */
+router.post('/google/callback', async (req, res) => {
+  try {
+    const { code, redirectUri, idToken } = req.body;
+
+    if (!code && !idToken) {
+      return res.status(400).json({
+        success: false,
+        error: 'Authorization code or ID token is required.',
+      });
+    }
+
+    let tokenToVerify = idToken;
+    if (!tokenToVerify && code) {
+      try {
+        const tokens = await exchangeGoogleCode(code, redirectUri);
+        tokenToVerify = tokens.id_token;
+      } catch (exchangeErr) {
+        return res.status(401).json({
+          success: false,
+          error: exchangeErr.message || 'Failed to exchange authorization code with Google.',
+        });
+      }
+    }
+
+    let googleProfile;
+    try {
+      googleProfile = await verifyGoogleIdToken(tokenToVerify);
+    } catch (verifyErr) {
+      return res.status(401).json({
+        success: false,
+        error: verifyErr.message || 'Google identity verification failed.',
+      });
+    }
+
+    const { email } = googleProfile;
+    const normalizedEmail = (email || '').toLowerCase().trim();
+
+    // Look up user by email in core database
+    const { rows } = await pool.core.query(`
+      SELECT u.id, u.tenant_id, u.login_id, u.name, u.email, u.role,
+             u.status, u.mfa_enabled, u.mfa_secret,
+             u.locked_until, u.failed_login_attempts,
+             t.name as tenant_name, t.code as tenant_code
+      FROM users u
+      LEFT JOIN tenants t ON t.id = u.tenant_id
+      WHERE LOWER(u.email) = $1
+    `, [normalizedEmail]);
+
+    if (rows.length === 0) {
+      await recordLoginEvent(null, normalizedEmail, req, 'failure', 'Unregistered Google account');
+      return res.status(404).json({
+        success: false,
+        error: `User with email "${normalizedEmail}" is not registered in AccreditIQ. Please contact your institution administrator.`,
+      });
+    }
+
+    const user = rows[0];
+
+    // Check Lockout
+    if (user.locked_until && new Date(user.locked_until) > new Date()) {
+      const remainingMins = Math.ceil((new Date(user.locked_until).getTime() - Date.now()) / 60000);
+      await recordLoginEvent(user.id, user.login_id, req, 'locked', `Account locked. ${remainingMins}m remaining`);
+      return res.status(423).json({
+        success: false,
+        error: `Account is temporarily locked. Please try again in ${remainingMins} minute(s) or contact your administrator.`,
+      });
+    }
+
+    // Check Account Status
+    if (user.status === 'inactive') {
+      await recordLoginEvent(user.id, user.login_id, req, 'failure', 'Account deactivated');
+      return res.status(403).json({
+        success: false,
+        error: 'Your account has been deactivated. Please contact your IT administrator.',
+      });
+    }
+
+    const normRole = normalizeRole(user.role);
+
+    // MFA Check if enabled
+    if (user.mfa_enabled) {
+      const mfaChallengeToken = signAccessJWT({
+        userId: user.id,
+        tenantId: user.tenant_id,
+        role: normRole,
+        purpose: 'mfa_challenge',
+      }, 300);
+
+      await recordLoginEvent(user.id, user.login_id, req, 'mfa_challenge_issued', 'Google SSO authenticated; MFA required');
+      return res.json({
+        success: true,
+        requiresMfa: true,
+        mfaChallengeToken,
+        message: 'Google login verified. Please enter the 6-digit TOTP code from your authenticator app.',
+      });
+    }
+
+    // Successful SSO Login
+    await pool.core.query(`
+      UPDATE users
+      SET failed_login_attempts = 0, locked_until = NULL, last_login_at = NOW()
+      WHERE id = $1
+    `, [user.id]);
+
+    const { nodeIds, criteria } = await resolveUserScope(user.id, normRole, pool.core);
+
+    const accessToken = signAccessJWT({
+      userId: user.id,
+      tenantId: user.tenant_id,
+      role: normRole,
+      email: user.email,
+      loginId: user.login_id,
+    }, 900);
+
+    const familyId = crypto.randomUUID();
+    const rawRefreshToken = signRefreshToken({ userId: user.id, familyId }, 7);
+    const tokenHash = hashToken(rawRefreshToken);
+    const expiresAt = new Date(Date.now() + 7 * 86400 * 1000);
+
+    await pool.core.query(`
+      INSERT INTO refresh_tokens (user_id, family_id, token_hash, expires_at, device_info)
+      VALUES ($1, $2, $3, $4, $5)
+    `, [user.id, familyId, tokenHash, expiresAt, JSON.stringify({ userAgent: req.headers['user-agent'], provider: 'google_oidc' })]);
+
+    res.cookie('refreshToken', rawRefreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 7 * 86400 * 1000,
+    });
+
+    await recordLoginEvent(user.id, user.login_id, req, 'success', 'google_sso');
+
+    return res.json({
+      success: true,
+      accessToken,
+      user: {
+        id: user.id,
+        loginId: user.login_id,
+        name: user.name,
+        email: user.email,
+        role: normRole,
+        institution: user.tenant_name,
+        tenantId: user.tenant_id,
+        capabilities: getRoleCapabilities(normRole),
+        scope: { nodeIds, criteria },
+      },
+    });
+  } catch (err) {
+    console.error('Google callback error:', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
 
 /**
  * POST /api/auth/login

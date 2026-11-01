@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 import { API_BASE } from '@/config/api';
+import PdfBoundingBoxViewer from '@/components/vault/PdfBoundingBoxViewer';
+import EvidenceRelationshipGraph from '@/components/vault/EvidenceRelationshipGraph';
 
 interface IndexedDoc {
   id: string;
@@ -41,6 +43,8 @@ export default function DocumentSearchPage() {
   const [isUploading, setIsUploading] = useState(false);
   const [selectedCriterion, setSelectedCriterion] = useState('C1');
   const [uploadSuccess, setUploadSuccess] = useState<string | null>(null);
+  const [selectedDocForCoords, setSelectedDocForCoords] = useState<IndexedDoc | null>(null);
+  const [showGraph, setShowGraph] = useState(false);
 
   // Fetch live files from Backblaze B2 via server
   useEffect(() => {
@@ -154,6 +158,13 @@ export default function DocumentSearchPage() {
                 <option key={c} value={c}>{c}</option>
               ))}
             </select>
+            <button
+              type="button"
+              onClick={() => setShowGraph(!showGraph)}
+              className="text-xs px-3 py-1.5 rounded font-semibold text-white flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 transition-colors shadow-xs"
+            >
+              {showGraph ? '📄 Document Table' : '🌐 Evidence Fabric Graph'}
+            </button>
             <label
               className={`text-xs px-3 py-1.5 rounded font-semibold cursor-pointer text-white flex items-center gap-1.5 ${isUploading ? 'opacity-50 pointer-events-none' : ''}`}
               style={{ background: 'var(--accent)' }}
@@ -172,7 +183,11 @@ export default function DocumentSearchPage() {
         )}
       </div>
 
-      {/* Search bar */}
+      {showGraph ? (
+        <EvidenceRelationshipGraph />
+      ) : (
+        <>
+          {/* Search bar */}
       <div className="card p-4">
         <div className="text-sm font-semibold mb-1" style={{ color: 'var(--text-primary)' }}>Cross-Document Hybrid Search</div>
         <div className="text-xs mb-3" style={{ color: 'var(--text-muted)' }}>
@@ -243,6 +258,13 @@ export default function DocumentSearchPage() {
                   Download
                 </a>
               )}
+              <button
+                type="button"
+                onClick={() => setSelectedDocForCoords(doc)}
+                className="text-xs px-2.5 py-1 rounded font-medium bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 transition-colors"
+              >
+                📍 Anchor
+              </button>
             </div>
             <div className="px-4 py-3">
               <div className="text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: 'var(--accent)' }}>
@@ -268,6 +290,7 @@ export default function DocumentSearchPage() {
                 <th>Type</th>
                 <th>Size</th>
                 <th>Integrity (SHA-256)</th>
+                <th>Anchor Action</th>
               </tr>
             </thead>
             <tbody>
@@ -292,12 +315,33 @@ export default function DocumentSearchPage() {
                       <span className="text-[10px] font-semibold" style={{ color: 'var(--success)' }}>✓ Indexed</span>
                     )}
                   </td>
+                  <td>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedDocForCoords(d)}
+                      className="text-[11px] font-semibold px-2 py-1 rounded bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 transition-colors"
+                    >
+                      📍 Link Coordinates
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       </div>
+        </>
+      )}
+
+      {selectedDocForCoords && (
+        <PdfBoundingBoxViewer
+          evidenceId={selectedDocForCoords.id}
+          evidenceName={selectedDocForCoords.name}
+          subcriterionCode={(selectedDocForCoords.crit.replace('C', '') || '5') + '.1'}
+          onClose={() => setSelectedDocForCoords(null)}
+          onLinkComplete={() => setSelectedDocForCoords(null)}
+        />
+      )}
     </div>
   );
 }

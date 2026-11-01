@@ -154,4 +154,95 @@ router.put('/chain', (req, res) => {
   });
 });
 
+const crypto = require('crypto');
+let activeDelegations = [];
+
+// ── POST /api/approvals/principal-signoff (GOV-04) ─────────────
+router.post('/principal-signoff', async (req, res) => {
+  const { sarCycleId, comments } = req.body;
+  if (!sarCycleId) {
+    return res.status(400).json({ success: false, error: 'sarCycleId is required' });
+  }
+
+  try {
+    const cycleRes = await pool.core.query('SELECT * FROM sar_cycles WHERE id = $1', [sarCycleId]);
+    if (!cycleRes.rows.length) {
+      return res.status(404).json({ success: false, error: 'SAR cycle not found' });
+    }
+
+    const sealPayload = `${sarCycleId}:${cycleRes.rows[0].academic_year}:${new Date().toISOString()}:${comments || ''}`;
+    const sha256 = crypto.createHash('sha256').update(sealPayload).digest('hex');
+
+    // Update cycle status to submitted
+    await pool.core.query("UPDATE sar_cycles SET status = 'submitted' WHERE id = $1", [sarCycleId]);
+
+    // Record immutable audit event
+    await pool.ops.query(`
+      INSERT INTO activity_log (tenant_id, action, entity_type, details)
+      VALUES ($1, $2, $3, $4)
+    `, [
+      cycleRes.rows[0].tenant_id,
+      'PRINCIPAL_SAR_SIGNOFF_LOCK',
+      'SAR_CYCLE',
+      JSON.stringify({
+        sarCycleId,
+        sha256,
+        comments,
+        status: 'submitted',
+        signedAt: new Date().toISOString(),
+      }),
+    ]).catch(() => {});
+
+    res.json({
+      success: true,
+      sarCycleId,
+      cycleStatus: 'submitted',
+      digitalSeal: {
+        sha256,
+        algorithm: 'SHA-256',
+        authority: 'Principal Institutional Sign-Off',
+        timestamp: new Date().toISOString(),
+      },
+      message: 'SAR Cycle successfully signed, sealed and locked for NBA submission.',
+    });
+  } catch (err) {
+    console.error('principal-signoff error:', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ── POST /api/approvals/delegate (WRK-07) ──────────────────────
+router.post('/delegate', (req, res) => {
+  const { delegatedToUserId, role = 'hod', reason, startDate, endDate } = req.body;
+  if (!delegatedToUserId || !startDate || !endDate) {
+    return res.status(400).json({ success: false, error: 'delegatedToUserId, startDate, and endDate are required' });
+  }
+
+  const delegation = {
+    delegationId: `del_${Date.now()}`,
+    delegatedToUserId,
+    role,
+    reason: reason || 'Academic Leave',
+    startDate,
+    endDate,
+    status: 'ACTIVE',
+    createdAt: new Date().toISOString(),
+  };
+
+  activeDelegations.push(delegation);
+
+  res.status(201).json({
+    success: true,
+    ...delegation,
+  });
+});
+
+// ── GET /api/approvals/delegations (WRK-07) ────────────────────
+router.get('/delegations', (req, res) => {
+  res.json({
+    success: true,
+    delegations: activeDelegations,
+  });
+});
+
 module.exports = router;

@@ -60,6 +60,26 @@ async function runTests() {
   let passed = 0;
   let failed = 0;
 
+  // Check if server is running on port 3001, otherwise spin up ephemeral express server
+  let testPort = 3001;
+  let ephemeralServer = null;
+
+  const isServerRunning = await new Promise((resolve) => {
+    const probe = http.get('http://127.0.0.1:3001/api/connect/ticket', (res) => resolve(res.statusCode < 500));
+    probe.on('error', () => resolve(false));
+  });
+
+  if (!isServerRunning) {
+    const express = require('express');
+    const app = express();
+    app.use(express.json());
+    const connectExport = require('./routes/connect');
+    app.use('/api/connect', connectExport.router || connectExport);
+    ephemeralServer = http.createServer(app);
+    await new Promise((resolve) => ephemeralServer.listen(0, resolve));
+    testPort = ephemeralServer.address().port;
+  }
+
   function assert(cond, name) {
     if (cond) {
       passed++;
@@ -75,7 +95,7 @@ async function runTests() {
       const data = body ? JSON.stringify(body) : null;
       const options = {
         hostname: '127.0.0.1',
-        port: 3001,
+        port: testPort,
         path,
         method,
         headers: {
@@ -234,6 +254,7 @@ async function runTests() {
   console.log(`REST Test Results: ${passed} passed, ${failed} failed`);
   console.log(`========================================\n`);
 
+  if (ephemeralServer) ephemeralServer.close();
   if (failed > 0) process.exit(1);
   process.exit(0);
 }

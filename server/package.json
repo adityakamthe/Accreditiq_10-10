@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "nodemon src/index.js",
     "start": "node src/index.js",
-    "test": "node src/calculators/nbaCalculators.test.js && node src/services/authCrypto.test.js && node src/testWorkstreamA.js && node src/testWorkstreamB.js && node src/testExecWorkstream.js && node src/services/connectPermissions.test.js && node src/testConnectRest.js && node --test src/tests/bloomValidator.test.js && node --test src/tests/mlService.test.js && node --test src/tests/surveysCqi.test.js",
+    "test": "node src/calculators/nbaCalculators.test.js && node src/services/authCrypto.test.js && node src/testWorkstreamA.js && node src/testWorkstreamB.js && node src/testExecWorkstream.js && node src/services/connectPermissions.test.js && node src/testConnectRest.js && node --test src/tests/bloomValidator.test.js && node --test src/tests/mlService.test.js && node --test src/tests/surveysCqi.test.js && node src/tests/testTenantIsolationRls.js && node src/tests/testGoogleOidc.js && node src/tests/testAuditVerifier.js && node src/tests/testTenantProvisioner.js && node src/tests/testSyllabusParser.js && node src/tests/testMarksheetImporter.js && node src/tests/testProgramArticulation.js && node src/tests/testExamCognitiveAudit.js && node src/tests/testAttainmentRisk.js && node src/tests/testCalculatorRoutes.js && node src/tests/testEvidenceVault.js && node src/tests/testSarStudio.js && node src/tests/testSimulationAndGovernance.js && node src/tests/testCompleteMlHarness.js",
     "db:migrate": "node src/db/migrate.js",
     "db:seed": "node src/db/seed.js",
     "seed:demo": "node -e \"if(process.env.NODE_ENV==='production'){console.error('Refused in production');process.exit(1)}\" && node src/db/seedDomains.js && node src/db/seedAcademic.js"
@@ -16,6 +16,8 @@
     "@mistralai/mistralai": "^2.2.0",
     "@supabase/supabase-js": "^2.103.0",
     "cors": "^2.8.5",
+    "diff": "^9.0.0",
+    "docx": "^9.15.1",
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
     "handlebars": "^4.7.9",

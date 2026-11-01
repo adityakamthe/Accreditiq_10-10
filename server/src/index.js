@@ -55,6 +55,7 @@ app.use('/api/connect',    require('./routes/connect').router);
 app.use('/api/ml',         require('./routes/ml'));
 app.use('/api/surveys',    require('./routes/surveys'));
 app.use('/api/cqi',        require('./routes/cqi'));
+app.use('/api/ai',         require('./routes/ai'));
 
 const { chatHandler, uploadHandler, healthHandler, mapCOPOHandler } = require('./routes/ai');
 const { exportPdfHandler } = require('./routes/pdf');

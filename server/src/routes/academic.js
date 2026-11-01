@@ -1,10 +1,168 @@
 'use strict';
 const express = require('express');
 const router = express.Router();
+const multer = require('multer');
+const upload = multer({ limits: { fileSize: 50 * 1024 * 1024 } });
 const pool = require('../db/pool');
 const { executeTask } = require('../services/aiGateway');
 const { classifyBloomVerb, normalizeCOList, computeAttainmentAverages } = require('../services/bloomValidator');
 const { authenticateJWT, resolveUserScope } = require('../middleware/authContext');
+const {
+  segmentSyllabusBook,
+  parseSyllabusBuffer,
+  commitSyllabusCourses,
+} = require('../services/syllabusBookParser');
+const {
+  parseMarksheetCsvOrText,
+  commitMarksheetAssessments,
+  getCourseAssessments,
+} = require('../services/marksheetImporter');
+const {
+  computeProgramArticulationTable,
+  generateTable331Csv,
+} = require('../services/programArticulationService');
+const {
+  auditExamCognitiveCoverage,
+  auditCourseCognitiveProfile,
+} = require('../services/examCognitiveAudit');
+const {
+  computeCourseAttainmentRisk,
+  computeProgramEarlyWarningSummary,
+} = require('../services/attainmentRiskService');
+const { generateOfficialTables } = require('../services/nbaTableGenerator');
+const { computeSarDiff } = require('../services/sarDiffService');
+const { cloneSarCycle } = require('../services/cycleCloningService');
+const { generateCriterionDocx } = require('../services/docxExportService');
+
+// ── GET /api/academic/programs/:programId/table-3-3-1 (OUT-06 Program Articulation Matrix) ──
+router.get('/programs/:programId/table-3-3-1', authenticateJWT, async (req, res) => {
+  try {
+    const { programId } = req.params;
+    const tenantId = req.user.tenant_id;
+
+    const table331 = await computeProgramArticulationTable({ tenantId, programId });
+
+    res.json({
+      success: true,
+      table331,
+    });
+  } catch (err) {
+    console.error('Table 3.3.1 error:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ── GET /api/academic/programs/:programId/table-3-3-1/export (OUT-06 CSV Export) ──
+router.get('/programs/:programId/table-3-3-1/export', authenticateJWT, async (req, res) => {
+  try {
+    const { programId } = req.params;
+    const tenantId = req.user.tenant_id;
+
+    const table331 = await computeProgramArticulationTable({ tenantId, programId });
+    const csvContent = generateTable331Csv(table331);
+
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', `attachment; filename="NBA_Table_3_3_1_${table331.program?.code || 'Program'}.csv"`);
+    res.send(csvContent);
+  } catch (err) {
+    console.error('Table 3.3.1 export error:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ── POST /api/academic/exam/cognitive-audit (OUT-08 Exam Cognitive Rigor Audit) ──
+router.post('/exam/cognitive-audit', authenticateJWT, async (req, res) => {
+  try {
+    const { questions, courseId, examTitle } = req.body;
+    const tenantId = req.user.tenant_id;
+
+    let coTargets = {};
+    if (courseId) {
+      const coRes = await pool.academic.query(
+        'SELECT co_number, bloom_level FROM course_outcomes WHERE course_id = $1 AND tenant_id = $2',
+        [courseId, tenantId]
+      );
+      for (const co of coRes.rows) {
+        coTargets[co.co_number] = co.bloom_level;
+      }
+    }
+
+    const audit = auditExamCognitiveCoverage(questions, { courseId, coTargets });
+
+    res.json({
+      success: true,
+      examTitle: examTitle || 'Examination Paper',
+      audit,
+    });
+  } catch (err) {
+    console.error('Exam cognitive audit error:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ── GET /api/academic/courses/:courseId/cognitive-coverage (OUT-08 Course Cognitive Profile) ──
+router.get('/courses/:courseId/cognitive-coverage', authenticateJWT, async (req, res) => {
+  try {
+    const { courseId } = req.params;
+    const tenantId = req.user.tenant_id;
+
+    const courseProfile = await auditCourseCognitiveProfile({ tenantId, courseId });
+
+    res.json({
+      success: true,
+      courseProfile,
+    });
+  } catch (err) {
+    console.error('Course cognitive coverage error:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ── GET /api/academic/courses/:courseId/attainment-risk (OUT-09 Early Warning Risk) ──
+router.get('/courses/:courseId/attainment-risk', authenticateJWT, async (req, res) => {
+  try {
+    const { courseId } = req.params;
+    const targetThreshold = parseFloat(req.query.targetThreshold) || 60;
+    const tenantId = req.user.tenant_id;
+
+    const report = await computeCourseAttainmentRisk({
+      tenantId,
+      courseId,
+      targetThreshold,
+    });
+
+    res.json({
+      success: true,
+      report,
+    });
+  } catch (err) {
+    console.error('Course attainment risk error:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ── GET /api/academic/programs/:programId/early-warning-summary (OUT-09 Program Risk) ──
+router.get('/programs/:programId/early-warning-summary', authenticateJWT, async (req, res) => {
+  try {
+    const { programId } = req.params;
+    const targetThreshold = parseFloat(req.query.targetThreshold) || 60;
+    const tenantId = req.user.tenant_id;
+
+    const summary = await computeProgramEarlyWarningSummary({
+      tenantId,
+      programId,
+      targetThreshold,
+    });
+
+    res.json({
+      success: true,
+      ...summary,
+    });
+  } catch (err) {
+    console.error('Early warning summary error:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
 
 // ── GET /api/academic/programs ──────────────────────────────────────────────
 router.get('/programs', async (req, res) => {
@@ -408,6 +566,134 @@ router.post('/courses/bulk', async (req, res) => {
   }
 });
 
+// ── POST /api/academic/syllabus/parse-book (OUT-01 Multi-Course Parser) ───
+router.post('/syllabus/parse-book', upload.single('file'), async (req, res) => {
+  try {
+    let result;
+    if (req.file) {
+      result = await parseSyllabusBuffer(req.file.buffer);
+    } else if (req.body.syllabusText) {
+      result = segmentSyllabusBook(req.body.syllabusText);
+    } else {
+      return res.status(400).json({ success: false, error: 'Syllabus PDF file or syllabusText is required.' });
+    }
+
+    res.json({
+      success: true,
+      ...result,
+    });
+  } catch (err) {
+    console.error('Parse syllabus book error:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ── POST /api/academic/syllabus/commit (OUT-01 Atomic Persistence) ─────────
+router.post('/syllabus/commit', authenticateJWT, async (req, res) => {
+  try {
+    const { programId, courses, academicYear } = req.body;
+    const tenantId = req.user.tenant_id;
+
+    if (!programId || !courses || !Array.isArray(courses) || courses.length === 0) {
+      return res.status(400).json({
+        success: false,
+        error: 'programId and a non-empty array of courses are required.',
+      });
+    }
+
+    const result = await commitSyllabusCourses({
+      tenantId,
+      programId,
+      courses,
+      academicYear: academicYear || '2026-2027',
+      actorId: req.user.id,
+    });
+
+    res.status(201).json(result);
+  } catch (err) {
+    console.error('Commit syllabus error:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ── POST /api/academic/marksheet/parse (OUT-03 Marksheet Parser) ──────────
+router.post('/marksheet/parse', upload.single('file'), async (req, res) => {
+  try {
+    let content = req.body.csvText;
+    if (req.file) {
+      content = req.file.buffer.toString('utf8');
+    }
+
+    if (!content || !content.trim()) {
+      return res.status(400).json({ success: false, error: 'CSV file or csvText is required.' });
+    }
+
+    const targetThreshold = parseFloat(req.body.targetThreshold) || 60;
+    const result = parseMarksheetCsvOrText(content, { targetThreshold });
+
+    res.json({
+      success: true,
+      ...result,
+    });
+  } catch (err) {
+    console.error('Marksheet parse error:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ── POST /api/academic/marksheet/commit (OUT-03 Marksheet Commit) ─────────
+router.post('/marksheet/commit', authenticateJWT, async (req, res) => {
+  try {
+    const { courseId, examType, students, cohortSummary } = req.body;
+    const tenantId = req.user.tenant_id;
+
+    if (!courseId || !students || !Array.isArray(students) || students.length === 0) {
+      return res.status(400).json({
+        success: false,
+        error: 'courseId and an array of student assessments are required.',
+      });
+    }
+
+    const result = await commitMarksheetAssessments({
+      tenantId,
+      courseId,
+      examType: examType || 'internal_test_1',
+      students,
+      cohortSummary,
+      actorId: req.user.id,
+    });
+
+    res.status(201).json(result);
+  } catch (err) {
+    console.error('Marksheet commit error:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ── GET /api/academic/courses/:courseId/assessments (OUT-03 Decrypted Assessments) ──
+router.get('/courses/:courseId/assessments', authenticateJWT, async (req, res) => {
+  try {
+    const { courseId } = req.params;
+    const { examType } = req.query;
+    const tenantId = req.user.tenant_id;
+
+    const assessments = await getCourseAssessments({
+      tenantId,
+      courseId,
+      examType: examType || null,
+    });
+
+    res.json({
+      success: true,
+      count: assessments.length,
+      assessments,
+    });
+  } catch (err) {
+    console.error('Fetch assessments error:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 // ── POST /api/academic/courses/:courseId/parse-syllabus (OUT-01) ───────────
 router.post('/courses/:courseId/parse-syllabus', async (req, res) => {
   const { courseId } = req.params;
@@ -702,6 +988,179 @@ router.put('/criteria/:criterionId/narrative', authenticateJWT, async (req, res)
     });
   } catch (err) {
     console.error('PUT narrative error:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ── GET /api/academic/criteria/:criterionId/official-tables (SAR-02) ──
+router.get('/criteria/:criterionId/official-tables', async (req, res) => {
+  try {
+    const { criterionId } = req.params;
+    const { academicYear = '2024-2025' } = req.query;
+    const tenantId = req.user?.tenant_id || 'c888e8b4-4dc6-431e-9238-8344b2d26d50';
+
+    const tables = await generateOfficialTables(criterionId, tenantId, academicYear);
+
+    res.json({
+      success: true,
+      criterionId: criterionId.toUpperCase(),
+      academicYear,
+      tables,
+    });
+  } catch (err) {
+    console.error('official-tables error:', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ── POST /api/academic/criteria/:criterionId/diff (SAR-06) ─────
+router.post('/criteria/:criterionId/diff', async (req, res) => {
+  try {
+    const { criterionId } = req.params;
+    const { textA, textB } = req.body;
+
+    const diff = computeSarDiff(textA || '', textB || '');
+
+    res.json({
+      success: true,
+      criterionId: criterionId.toUpperCase(),
+      diff,
+    });
+  } catch (err) {
+    console.error('sar diff error:', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ── GET /api/academic/criteria/:criterionId/history (SAR-06) ───
+router.get('/criteria/:criterionId/history', async (req, res) => {
+  try {
+    const { criterionId } = req.params;
+    const { rows } = await pool.core.query(`
+      SELECT cr.id, cr.criterion_id, cr.status, cr.updated_at, cr.word_count,
+             u.name as edited_by, u.role
+      FROM criterion_responses cr
+      LEFT JOIN users u ON u.id = cr.owner_user_id
+      WHERE cr.criterion_id = $1
+      ORDER BY cr.updated_at DESC LIMIT 10
+    `, [criterionId.toUpperCase()]);
+
+    res.json({
+      success: true,
+      criterionId: criterionId.toUpperCase(),
+      history: rows,
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ── POST /api/academic/cycles/clone-forward (SAR-09, CQI-03) ───
+router.post('/cycles/clone-forward', async (req, res) => {
+  try {
+    const { sourceCycleId, targetYear } = req.body;
+    const tenantId = req.user?.tenant_id || 'c888e8b4-4dc6-431e-9238-8344b2d26d50';
+    const userId = req.user?.id || '87e39947-cf8f-447c-96d0-838d6f1c9647';
+
+    const result = await cloneSarCycle({
+      sourceCycleId,
+      newAcademicYear: targetYear,
+      tenantId,
+      userId,
+    });
+
+    res.status(201).json({
+      success: true,
+      cycle: {
+        id: result.clonedCycleId,
+        academicYear: result.academicYear,
+        status: result.status,
+        carriedForwardCount: result.carriedForwardCriteriaCount,
+      },
+    });
+  } catch (err) {
+    console.error('clone-forward error:', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ── POST /api/academic/criteria/:criterionId/yjs-state (SAR-04) ─
+router.post('/criteria/:criterionId/yjs-state', async (req, res) => {
+  try {
+    const { criterionId } = req.params;
+    const { yjsUpdateBase64 } = req.body;
+    const tenantId = req.user?.tenant_id || 'c888e8b4-4dc6-431e-9238-8344b2d26d50';
+
+    const cycRes = await pool.core.query('SELECT id FROM sar_cycles WHERE tenant_id = $1 ORDER BY academic_year DESC LIMIT 1', [tenantId]);
+    if (!cycRes.rows.length) {
+      return res.status(400).json({ success: false, error: 'No active cycle found' });
+    }
+    const cycleId = cycRes.rows[0].id;
+
+    await pool.core.query(`
+      INSERT INTO criterion_responses (sar_cycle_id, criterion_id, yjs_state, status)
+      VALUES ($1, $2, $3, 'in_progress')
+      ON CONFLICT (sar_cycle_id, criterion_id) DO UPDATE SET
+        yjs_state = EXCLUDED.yjs_state,
+        updated_at = NOW();
+    `, [cycleId, criterionId.toUpperCase(), yjsUpdateBase64]);
+
+    res.json({
+      success: true,
+      criterionId: criterionId.toUpperCase(),
+      savedAt: new Date().toISOString(),
+    });
+  } catch (err) {
+    console.error('save yjs-state error:', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ── GET /api/academic/criteria/:criterionId/yjs-state (SAR-04) ──
+router.get('/criteria/:criterionId/yjs-state', async (req, res) => {
+  try {
+    const { criterionId } = req.params;
+
+    const { rows } = await pool.core.query(`
+      SELECT yjs_state FROM criterion_responses
+      WHERE criterion_id = $1 AND yjs_state IS NOT NULL
+      ORDER BY updated_at DESC LIMIT 1
+    `, [criterionId.toUpperCase()]);
+
+    res.json({
+      success: true,
+      criterionId: criterionId.toUpperCase(),
+      yjsUpdateBase64: rows.length ? rows[0].yjs_state : null,
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ── POST /api/academic/criteria/:criterionId/export-docx (SAR-08) ─
+router.post('/criteria/:criterionId/export-docx', async (req, res) => {
+  try {
+    const { criterionId } = req.params;
+    const { academicYear = '2024-2025', narrativeText, tables: bodyTables } = req.body || {};
+    const tenantId = req.user?.tenant_id || 'c888e8b4-4dc6-431e-9238-8344b2d26d50';
+
+    const tables = bodyTables || await generateOfficialTables(criterionId, tenantId, academicYear);
+    const narrative = narrativeText || `Comprehensive analytical evaluation and compliance report for ${criterionId.toUpperCase()} under NBA Tier-II UG GAPC V4.0 guidelines.`;
+
+    const docxBuffer = await generateCriterionDocx({
+      criterionId: criterionId.toUpperCase(),
+      criterionName: `Criterion ${criterionId.toUpperCase()} Report`,
+      narrativeText: narrative,
+      tables,
+      institutionName: req.tenant?.name || process.env.INSTITUTION_NAME || 'Accredited Institute of Technology & Research',
+      departmentName: 'Department of Computer Engineering',
+    });
+
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    res.setHeader('Content-Disposition', `attachment; filename="NBA_SAR_${criterionId.toUpperCase()}.docx"`);
+    res.send(docxBuffer);
+  } catch (err) {
+    console.error('export-docx error:', err);
     res.status(500).json({ success: false, error: err.message });
   }
 });

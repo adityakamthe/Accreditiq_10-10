@@ -47,6 +47,7 @@ const { AccessToken } = require('livekit-server-sdk');
 const pushService = require('../services/pushService');
 const { executeTask } = require('../services/aiGateway');
 const connectRetention = require('../services/connectRetention');
+const { recordActivity } = require('../services/auditVerifier');
 
 // Apply auth to all connect routes
 router.use(authenticateJWT);
@@ -1089,21 +1090,20 @@ router.post('/announcements', async (req, res) => {
         ]
       );
 
-      // 5. Audit log in aiq_ops
+      // 5. Cryptographic audit log in aiq_ops
       try {
-        await pool.ops.query(
-          `INSERT INTO activity_log (actor_id, action, entity, payload)
-           VALUES ($1, 'announcement.broadcast', 'announcements', $2)`,
-          [
-            senderId,
-            JSON.stringify({
-              announcement_id: annRes.rows[0].id,
-              title,
-              scope,
-              curr_hash: currHash,
-            }),
-          ]
-        );
+        await recordActivity({
+          actorId: senderId,
+          action: 'announcement.broadcast',
+          entity: 'announcements',
+          payload: {
+            announcement_id: annRes.rows[0].id,
+            title,
+            scope,
+            curr_hash: currHash,
+          },
+          tenantId: req.user?.tenant_id || null,
+        });
       } catch (err) {
         console.warn('Could not write to ops activity_log:', err.message);
       }

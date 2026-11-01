@@ -11,6 +11,7 @@ import LandingPage from '@/pages/LandingPage';
 import ScopeSelectionPage from '@/pages/ScopeSelectionPage';
 import FirstLoginPasswordChangePage from '@/pages/FirstLoginPasswordChangePage';
 import MfaChallengePage from '@/pages/MfaChallengePage';
+import GoogleCallbackPage from '@/pages/GoogleCallbackPage';
 import FacultyDashboardPage from '@/pages/FacultyDashboardPage';
 import AdminPage from '@/pages/AdminPage';
 import ExecDashboardPage from '@/pages/ExecDashboardPage';
@@ -94,6 +95,7 @@ export function AppRoutes() {
       <Route path="/setup" element={<SetupPage />} />
       <Route path="/first-login" element={<FirstLoginPasswordChangePage />} />
       <Route path="/mfa" element={<MfaChallengePage />} />
+      <Route path="/auth/google/callback" element={<GoogleCallbackPage />} />
 
       {/* Scope Selection */}
       <Route

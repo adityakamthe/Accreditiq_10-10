@@ -150,4 +150,22 @@ router.post('/:id/status', async (req, res) => {
   }
 });
 
+// ── GET /api/events/calendar.ics (WRK-01) ──────────────────────
+const { generateIcsCalendarFeed } = require('../services/calendarExportService');
+
+router.get('/calendar.ics', async (req, res) => {
+  await ensureTables();
+  try {
+    const { rows } = await pool.evidence.query('SELECT * FROM department_events ORDER BY start_date ASC LIMIT 100');
+    const icsContent = generateIcsCalendarFeed(rows);
+
+    res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="accreditation_calendar.ics"');
+    res.send(icsContent);
+  } catch (err) {
+    console.error('calendar.ics error:', err);
+    res.status(500).send('Error generating calendar feed');
+  }
+});
+
 module.exports = router;

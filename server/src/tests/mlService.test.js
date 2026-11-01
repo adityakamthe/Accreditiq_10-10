@@ -5,13 +5,12 @@ const ml = require('../services/mlService');
 
 test('ML Service: Model Registry', () => {
   const models = ml.getModelRegistry();
-  assert.equal(models.length, 4);
+  assert.equal(models.length, 18);
 
   const ids = models.map((m) => m.id);
-  assert.ok(ids.includes('ML-1'));
-  assert.ok(ids.includes('ML-4'));
-  assert.ok(ids.includes('ML-6'));
-  assert.ok(ids.includes('ML-7'));
+  for (let i = 1; i <= 18; i++) {
+    assert.ok(ids.includes(`ML-${i}`));
+  }
 
   for (const m of models) {
     assert.equal(m.minCalibratedSampleSize, 50);

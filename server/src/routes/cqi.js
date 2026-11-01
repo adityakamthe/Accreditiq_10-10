@@ -172,4 +172,54 @@ router.put('/atrs/:id/close', async (req, res) => {
   }
 });
 
+// ── POST /api/cqi/parse-audit-report (AUD-07) ─────────────────
+const { parseAuditDeficiencies } = require('../services/deficiencyParser');
+
+router.post('/parse-audit-report', async (req, res) => {
+  await ensureCqiTables();
+  const { reportText, programCode = 'CE', academicYear = '2024-2025' } = req.body;
+  if (!reportText) {
+    return res.status(400).json({ success: false, error: 'reportText is required' });
+  }
+
+  try {
+    const parsed = parseAuditDeficiencies(reportText);
+    const allItems = [...parsed.deficiencies, ...parsed.weaknesses, ...parsed.concerns];
+
+    let atrsCreated = 0;
+    for (const item of allItems) {
+      await pool.academic.query(`
+        INSERT INTO action_taken_reports (
+          department_code, academic_year, criterion_id, target_code,
+          observed_attainment, target_benchmark, gap_percentage,
+          root_cause, corrective_action, custodian_name, status
+        )
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'OPEN')
+      `, [
+        programCode,
+        academicYear,
+        item.criterion,
+        `AUDIT_${item.severity}_${Date.now().toString().slice(-4)}`,
+        45.00,
+        60.00,
+        15.00,
+        item.remark,
+        `Implement mandatory remediation: ${item.complianceDeadline}`,
+        `HOD ${programCode}`,
+      ]);
+      atrsCreated++;
+    }
+
+    res.json({
+      success: true,
+      parsed,
+      atrsCreated,
+      message: `Parsed ${allItems.length} audit observations and initialized ${atrsCreated} Action Taken Reports.`,
+    });
+  } catch (err) {
+    console.error('parse-audit-report error:', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 module.exports = router;

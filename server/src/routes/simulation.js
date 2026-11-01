@@ -228,4 +228,69 @@ router.get('/run', async (req, res) => {
   }
 });
 
+// ── POST /api/simulation/oral-session (AUD-02, AUD-03, ML-11) ──
+const {
+  evaluateOralResponse,
+  generateEmergencyPreparationPack,
+  generateEvaluatorGuestToken,
+} = require('../services/adaptiveAuditService');
+
+router.post('/oral-session', (req, res) => {
+  try {
+    const { criterionId = 'C1', facultyAnswer = '', context = {} } = req.body;
+    const evaluation = evaluateOralResponse(criterionId, facultyAnswer, context);
+    res.json({
+      success: true,
+      criterionId,
+      ...evaluation,
+    });
+  } catch (err) {
+    console.error('oral-session error:', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ── GET /api/simulation/emergency-pack (AUD-04) ────────────────
+router.get('/emergency-pack', (req, res) => {
+  try {
+    const { programCode = 'CE', academicYear = '2024-2025' } = req.query;
+    const emergencyPack = generateEmergencyPreparationPack({ programCode, academicYear });
+    res.json({
+      success: true,
+      emergencyPack,
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ── POST /api/simulation/guest-token (AUD-06) ──────────────────
+router.post('/guest-token', (req, res) => {
+  try {
+    const { evaluatorName = 'External NBA Evaluator', organization = 'NBA Evaluation Panel', validHours = 72 } = req.body;
+    const result = generateEvaluatorGuestToken({ evaluatorName, organization, validHours });
+    res.status(201).json({
+      success: true,
+      ...result,
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ── POST /api/simulation/evaluator-scorecard (AUD-06) ──────────
+router.post('/evaluator-scorecard', async (req, res) => {
+  try {
+    const { ratings = [] } = req.body;
+    res.json({
+      success: true,
+      evaluatedCriteriaCount: ratings.length,
+      recordedAt: new Date().toISOString(),
+      status: 'CONFIDENTIAL_PEER_EVALUATION_RECORDED',
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 module.exports = router;

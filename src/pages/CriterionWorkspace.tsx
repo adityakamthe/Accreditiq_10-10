@@ -9,6 +9,11 @@ import AIQueryBox from '@/components/ui/AIQueryBox';
 import CalculationTraceModal from '@/components/calculator/CalculationTraceModal';
 import type { Criterion } from '@/types';
 import { API_BASE } from '@/config/api';
+import OfficialTableRenderer from '@/components/sar/OfficialTableRenderer';
+import BilingualDraftModal from '@/components/editor/BilingualDraftModal';
+import SuddenAuditModal from '@/components/audit/SuddenAuditModal';
+import OralDefenseChamber from '@/components/audit/OralDefenseChamber';
+import EvidenceRelationshipGraph from '@/components/vault/EvidenceRelationshipGraph';
 
 function getCalculatorType(subId: string, formula?: string): string {
   if (!formula) return 'sfr';
@@ -195,7 +200,8 @@ function SubCriterionCard({
   criterion: Criterion;
   onOpenCalc: (type: string, title: string) => void;
 }) {
-  const [activeTab, setActiveTab] = useState<'checklist' | 'narrative' | 'ai'>('checklist');
+  const [activeTab, setActiveTab] = useState<'checklist' | 'narrative' | 'tables' | 'ai'>('checklist');
+  const [bilingualOpen, setBilingualOpen] = useState(false);
   const completedItems = Math.floor(sub.checklistItems.length * (criterion.completionPct / 100));
   const calcType = getCalculatorType(sub.id, sub.formula);
 
@@ -280,7 +286,7 @@ function SubCriterionCard({
         className="flex"
         style={{ borderBottom: '1px solid var(--border)', backgroundColor: 'var(--bg-row-alt)' }}
       >
-        {(['checklist', 'narrative', 'ai'] as const).map((tab) => (
+        {(['checklist', 'narrative', 'tables', 'ai'] as const).map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
@@ -291,7 +297,7 @@ function SubCriterionCard({
               backgroundColor: 'transparent',
             }}
           >
-            {tab === 'ai' ? 'AI Insights' : tab.charAt(0).toUpperCase() + tab.slice(1)}
+            {tab === 'ai' ? 'AI Insights' : tab === 'tables' ? 'Official NBA Tables' : tab.charAt(0).toUpperCase() + tab.slice(1)}
           </button>
         ))}
       </div>
@@ -374,9 +380,20 @@ function SubCriterionCard({
                 <span>🔒 <strong>View-Only Mode:</strong> You are not assigned to Criterion {criterion.id}. Only assigned faculty members or department leadership (HOD / NBA Coordinator) can edit this narrative.</span>
               </div>
             )}
-            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              Write the narrative for this sub-criterion. Be specific, evidence-based, and aligned to NBA evaluation rubric.
-            </p>
+            <div className="flex items-center justify-between">
+              <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                Write the narrative for this sub-criterion. Be specific, evidence-based, and aligned to NBA evaluation rubric.
+              </p>
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={() => setBilingualOpen(true)}
+                  className="text-xs px-2.5 py-1 bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100 rounded-md font-semibold transition-colors flex items-center gap-1.5 shadow-xs"
+                >
+                  <span>🗣️ Marathi / Hindi Regional Voice Draft</span>
+                </button>
+              )}
+            </div>
             {narrativeLoading ? (
               <div className="h-40 rounded flex items-center justify-center bg-slate-50 border border-slate-200 text-xs text-slate-500">
                 Loading saved narrative...
@@ -414,6 +431,21 @@ function SubCriterionCard({
                 {narrativeSaving ? 'Saving...' : 'Save Narrative'}
               </button>
             </div>
+
+            <BilingualDraftModal
+              isOpen={bilingualOpen}
+              criterionId={criterion.id}
+              onClose={() => setBilingualOpen(false)}
+              onApplyDraft={(draft) => {
+                setNarrativeText((prev) => (prev ? prev + '\n\n' + draft : draft));
+              }}
+            />
+          </div>
+        )}
+
+        {activeTab === 'tables' && (
+          <div className="flex flex-col gap-3">
+            <OfficialTableRenderer criterionId={criterion.id} />
           </div>
         )}
 
@@ -448,6 +480,9 @@ export default function CriterionWorkspace({ criterionId }: { criterionId: strin
   const def = CRITERIA_DEFINITIONS.find((c) => c.id === criterionId);
   const criterion = criteria?.find((c) => c.id === criterionId);
   const [activeSubId, setActiveSubId] = useState<string | null>(null);
+  const [suddenAuditOpen, setSuddenAuditOpen] = useState(false);
+  const [oralDefenseOpen, setOralDefenseOpen] = useState(false);
+  const [evidenceGraphOpen, setEvidenceGraphOpen] = useState(false);
 
   // Modal state for Show Calculation
   const [calcModal, setCalcModal] = useState<{ open: boolean; type: string; title: string }>({
@@ -576,6 +611,37 @@ export default function CriterionWorkspace({ criterionId }: { criterionId: strin
         <div className="flex-1 flex flex-col gap-3 min-w-0">
           {/* Institutional Approval Chain */}
           <ApprovalChainBar criterionId={criterionId} />
+
+          {/* Audit & Simulation Action Hub */}
+          <div className="flex items-center justify-between bg-white border border-slate-200 rounded-lg p-2.5 shadow-xs">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold text-slate-800">NBA Simulation Hub:</span>
+              <span className="text-[11px] text-slate-500">Tier-II GAPC Peer-Team Tools</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setSuddenAuditOpen(true)}
+                className="text-[11px] font-bold px-2.5 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition-colors shadow-xs flex items-center gap-1"
+              >
+                <span>🚨 24h Sudden Audit</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setOralDefenseOpen(true)}
+                className="text-[11px] font-bold px-2.5 py-1 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition-colors shadow-xs flex items-center gap-1"
+              >
+                <span>🎙️ Mock Oral Defense</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setEvidenceGraphOpen(true)}
+                className="text-[11px] font-bold px-2.5 py-1 rounded bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 transition-colors shadow-xs flex items-center gap-1"
+              >
+                <span>🌐 Evidence Fabric</span>
+              </button>
+            </div>
+          </div>
 
           {/* KPI row */}
           <div className="grid grid-cols-4 gap-3">
@@ -728,6 +794,45 @@ export default function CriterionWorkspace({ criterionId }: { criterionId: strin
         calculatorType={calcModal.type}
         title={calcModal.title}
       />
+
+      {/* 24-Hour Sudden Audit Modal */}
+      <SuddenAuditModal
+        isOpen={suddenAuditOpen}
+        onClose={() => setSuddenAuditOpen(false)}
+      />
+
+      {/* Mock Oral Defense Chamber Modal */}
+      {oralDefenseOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+          <div className="w-full max-w-5xl">
+            <OralDefenseChamber
+              criterionId={criterionId}
+              onClose={() => setOralDefenseOpen(false)}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Multimodal Evidence Relationship Graph Modal */}
+      {evidenceGraphOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+          <div className="w-full max-w-5xl bg-white rounded-xl shadow-2xl overflow-hidden border border-slate-200">
+            <div className="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
+              <h3 className="text-sm font-bold flex items-center gap-2">
+                <span>🌐 Multimodal Evidence Relationship Fabric</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEvidenceGraphOpen(false)}
+                className="text-slate-400 hover:text-white px-2 py-1 text-xs rounded bg-slate-800 transition-colors"
+              >
+                ✕ Close
+              </button>
+            </div>
+            <EvidenceRelationshipGraph />
+          </div>
+        </div>
+      )}
     </>
   );
 }

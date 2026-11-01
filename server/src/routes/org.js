@@ -18,6 +18,8 @@ const pool = require('../db/pool');
 const { authenticateJWT, resolveUserScope } = require('../middleware/authContext');
 const { normalizeRole } = require('../services/capabilities');
 const { hashPassword, signAccessJWT } = require('../services/authCrypto');
+const { recordActivity, verifyAuditChain } = require('../services/auditVerifier');
+const { provisionTenant } = require('../services/tenantProvisioner');
 
 /**
  * GET /api/org/setup-status
@@ -39,15 +41,39 @@ router.get('/setup-status', async (req, res) => {
 });
 
 /**
+ * GET /api/org/audit/verify-chain
+ * Validates cryptographic SHA-256 hash chaining of ops activity log
+ */
+router.get('/audit/verify-chain', authenticateJWT, async (req, res) => {
+  try {
+    const role = normalizeRole(req.user.role);
+    if (role !== 'platform_admin' && role !== 'director' && role !== 'principal' && role !== 'auditor') {
+      return res.status(403).json({ success: false, error: 'Cryptographic audit verification requires Administrator, Director, Principal, or Auditor privileges.' });
+    }
+
+    const tenantId = req.query.tenantId || req.user.tenant_id;
+    const report = await verifyAuditChain(tenantId);
+
+    res.json({
+      success: true,
+      ...report,
+    });
+  } catch (err) {
+    console.error('Audit verification error:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
  * POST /api/org/bootstrap
- * One-click bootstrap wizard endpoint for new institutions
+ * One-click bootstrap wizard endpoint for new institutions (Multi-Domain PLT-01)
  */
 router.post('/bootstrap', async (req, res) => {
   const {
     name,
     code,
     tier = 'tier2_ug',
-    cycleYear = '2025-2026',
+    cycleYear = '2026-2027',
     adminEmail,
     adminPassword,
     adminName = 'System Administrator',
@@ -55,17 +81,18 @@ router.post('/bootstrap', async (req, res) => {
     branding = {},
   } = req.body;
 
-  if (!name || !code || !adminEmail || !adminPassword) {
+  if (!name || !code || !adminEmail) {
     return res.status(400).json({
       success: false,
-      error: 'Institute Name, Code, Admin Email, and Admin Password are required.',
+      error: 'Institute Name, Code, and Admin Email are required.',
     });
   }
 
-  const client = await pool.core.connect();
   try {
-    const { rows: tRows } = await client.query('SELECT count(*)::int AS count FROM tenants;');
+    const { rows: tRows } = await pool.core.query('SELECT count(*)::int AS count FROM tenants;');
     const count = tRows[0]?.count || 0;
+
+    let actorId = null;
 
     // If already bootstrapped, verify caller is authenticated as platform_admin
     if (count > 0) {
@@ -76,131 +103,36 @@ router.post('/bootstrap', async (req, res) => {
           error: 'Institution is already bootstrapped. Login as Platform Administrator to configure.',
         });
       }
-    }
-
-    await client.query('BEGIN');
-
-    // 1. Create or update Tenant
-    const tenantRes = await client.query(`
-      INSERT INTO tenants (name, code, established_year)
-      VALUES ($1, $2, $3)
-      ON CONFLICT (code) DO UPDATE SET name = EXCLUDED.name
-      RETURNING id, name, code;
-    `, [name.trim(), code.trim().toUpperCase(), new Date().getFullYear()]);
-    const tenant = tenantRes.rows[0];
-    const tenantId = tenant.id;
-
-    // 2. Create Group Org Node
-    const fullBranding = {
-      ...branding,
-      tier,
-      primaryAcademicYear: cycleYear,
-      targetAttainmentThreshold: 60,
-    };
-
-    const groupRes = await client.query(`
-      INSERT INTO org_nodes (tenant_id, type, name, code, parent_id, branding)
-      VALUES ($1, 'group', $2, $3, NULL, $4)
-      ON CONFLICT DO NOTHING
-      RETURNING id;
-    `, [tenantId, tenant.name, tenant.code, JSON.stringify(fullBranding)]);
-    const groupId = groupRes.rows[0]?.id;
-
-    // 3. Seed Criteria from Framework Pack
-    const packPath = path.resolve(__dirname, '../packs/nba_gapc_v4_tier2_ug.json');
-    if (fs.existsSync(packPath)) {
-      const packData = JSON.parse(fs.readFileSync(packPath, 'utf8'));
-      if (Array.isArray(packData.criteria)) {
-        for (const crit of packData.criteria) {
-          await client.query(`
-            INSERT INTO criteria (id, number, title, max_marks, cluster)
-            VALUES ($1, $2, $3, $4, $5)
-            ON CONFLICT (id) DO UPDATE SET
-              title = EXCLUDED.title,
-              max_marks = EXCLUDED.max_marks,
-              cluster = EXCLUDED.cluster;
-          `, [crit.id, crit.number, crit.title, crit.max_marks, crit.cluster]);
+      try {
+        const token = authHeader.split(' ')[1];
+        const { verifyAccessJWT } = require('../services/authCrypto');
+        const decoded = verifyAccessJWT(token);
+        if (decoded.role !== 'platform_admin') {
+          return res.status(403).json({ success: false, error: 'Only Platform Administrators may provision new institutions.' });
         }
+        actorId = decoded.userId;
+      } catch (authErr) {
+        return res.status(401).json({ success: false, error: 'Invalid administrator authorization token.' });
       }
     }
 
-    // 4. Create Initial Departments and Active SAR Cycles
-    const deptsToCreate = departments.length > 0 ? departments : [
-      { name: 'Computer Science & Engineering', code: 'CSE' },
-      { name: 'Electronics & Telecommunication', code: 'ETC' },
-    ];
-
-    for (const d of deptsToCreate) {
-      const deptRes = await client.query(`
-        INSERT INTO departments (tenant_id, name, code)
-        VALUES ($1, $2, $3)
-        ON CONFLICT (tenant_id, code) DO UPDATE SET name = EXCLUDED.name
-        RETURNING id, code;
-      `, [tenantId, d.name.trim(), d.code.trim().toUpperCase()]);
-      const deptId = deptRes.rows[0].id;
-
-      // Department org node
-      await client.query(`
-        INSERT INTO org_nodes (tenant_id, type, name, code, parent_id)
-        VALUES ($1, 'department', $2, $3, $4)
-        ON CONFLICT DO NOTHING;
-      `, [tenantId, d.name.trim(), d.code.trim().toUpperCase(), groupId || null]);
-
-      // Active SAR Cycle
-      const cycleRes = await client.query(`
-        INSERT INTO sar_cycles (tenant_id, department_id, academic_year, status)
-        VALUES ($1, $2, $3, 'draft')
-        RETURNING id;
-      `, [tenantId, deptId, cycleYear]);
-      const cycleId = cycleRes.rows[0].id;
-
-      // Skeleton responses for C1-C9
-      for (let c = 1; c <= 9; c++) {
-        await client.query(`
-          INSERT INTO criterion_responses (sar_cycle_id, criterion_id, status, scored_marks, completion_pct)
-          VALUES ($1, $2, 'not_started', 0, 0)
-          ON CONFLICT (sar_cycle_id, criterion_id) DO NOTHING;
-        `, [cycleId, `C${c}`]);
-      }
-    }
-
-    // 5. Create Superadmin User
-    const passwordHash = hashPassword(adminPassword);
-    const loginId = adminEmail.split('@')[0] || 'admin';
-    const userRes = await client.query(`
-      INSERT INTO users (tenant_id, login_id, name, email, password_hash, role, status, must_change_password)
-      VALUES ($1, $2, $3, $4, $5, 'platform_admin', 'active', false)
-      ON CONFLICT (email) DO UPDATE SET
-        name = EXCLUDED.name,
-        password_hash = EXCLUDED.password_hash,
-        role = 'platform_admin',
-        status = 'active'
-      RETURNING id, name, email, role, tenant_id;
-    `, [tenantId, loginId, adminName.trim(), adminEmail.trim().toLowerCase(), passwordHash]);
-    const adminUser = userRes.rows[0];
-
-    await client.query('COMMIT');
-
-    // Generate JWT token for instant access
-    const token = signAccessJWT({
-      userId: adminUser.id,
-      tenantId: tenantId,
-      role: 'platform_admin',
-    }, 86400 * 7);
-
-    res.status(201).json({
-      success: true,
-      message: 'Institution initialized successfully.',
-      tenant,
-      user: adminUser,
-      token,
+    const result = await provisionTenant({
+      name,
+      code,
+      tier,
+      cycleYear,
+      adminEmail,
+      adminPassword,
+      adminName,
+      departments,
+      branding,
+      actorId,
     });
+
+    res.status(201).json(result);
   } catch (err) {
-    await client.query('ROLLBACK').catch(() => {});
     console.error('Bootstrap error:', err.message);
     res.status(500).json({ success: false, error: err.message });
-  } finally {
-    client.release();
   }
 });
 
