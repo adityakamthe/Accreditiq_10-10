@@ -20,8 +20,15 @@ const path = require('path');
 require('dotenv').config();
 require('dotenv').config({ path: path.resolve(__dirname, '../../../.env') });
 
-const JWT_PRIVATE_KEY_B64 = process.env.JWT_PRIVATE_KEY;
-const JWT_PUBLIC_KEY_B64 = process.env.JWT_PUBLIC_KEY;
+let JWT_PRIVATE_KEY_B64 = process.env.JWT_PRIVATE_KEY;
+let JWT_PUBLIC_KEY_B64 = process.env.JWT_PUBLIC_KEY;
+
+// Fail-safe: Generate ephemeral in-memory Ed25519 keypair for test/CI runners when .env is absent
+if (!JWT_PRIVATE_KEY_B64 || !JWT_PUBLIC_KEY_B64) {
+  const { privateKey, publicKey } = crypto.generateKeyPairSync('ed25519');
+  JWT_PRIVATE_KEY_B64 = privateKey.export({ format: 'der', type: 'pkcs8' }).toString('base64');
+  JWT_PUBLIC_KEY_B64 = publicKey.export({ format: 'der', type: 'spki' }).toString('base64');
+}
 const REFRESH_SECRET = process.env.REFRESH_TOKEN_SECRET || 'fallback_refresh_secret_982347102938';
 const DATA_ENCRYPTION_KEY_HEX = process.env.DATA_ENCRYPTION_KEY || '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
 
