@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import * as Y from 'yjs';
 import { useSelector } from 'react-redux';
 import { selectCurrentUser } from '@/store/authSlice';
 import { useCriteria } from '@/hooks/useDashboardData';
@@ -9,6 +10,8 @@ import AIQueryBox from '@/components/ui/AIQueryBox';
 import CalculationTraceModal from '@/components/calculator/CalculationTraceModal';
 import type { Criterion } from '@/types';
 import { API_BASE } from '@/config/api';
+import { apiFetch, getAuthHeaders } from '@/utils/apiClient';
+import AccessibleModal from '@/components/ui/AccessibleModal';
 import OfficialTableRenderer from '@/components/sar/OfficialTableRenderer';
 import BilingualDraftModal from '@/components/editor/BilingualDraftModal';
 import SuddenAuditModal from '@/components/audit/SuddenAuditModal';
@@ -212,36 +215,142 @@ function SubCriterionCard({
   const canEdit = isAssigned && roleLower !== 'viewer';
 
   const [narrativeText, setNarrativeText] = useState('');
+  const [baselineText, setBaselineText] = useState('');
   const [narrativeLoading, setNarrativeLoading] = useState(false);
   const [narrativeSaving, setNarrativeSaving] = useState(false);
   const [narrativeMessage, setNarrativeMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [crdtConnected, setCrdtConnected] = useState(false);
+  const [peerCount, setPeerCount] = useState(1);
+  const [diffOpen, setDiffOpen] = useState(false);
+  const [diffData, setDiffData] = useState<any>(null);
+  const yDocRef = useRef<Y.Doc | null>(null);
+  const yWsRef = useRef<WebSocket | null>(null);
 
   useEffect(() => {
-    if (activeTab === 'narrative') {
-      setNarrativeLoading(true);
-      fetch(`${API_BASE}/api/academic/criteria/${criterion.id}/narrative`)
-        .then((r) => r.json())
-        .then((res) => {
-          if (res.success && res.data?.narrativeText) {
-            setNarrativeText(res.data.narrativeText);
+    if (activeTab !== 'narrative') return;
+    let cancelled = false;
+    setNarrativeLoading(true);
+    fetch(`${API_BASE}/api/academic/criteria/${criterion.id}/narrative`)
+      .then((r) => r.json())
+      .then((res) => {
+        if (!cancelled && res.success && res.data?.narrativeText !== undefined) {
+          setNarrativeText(res.data.narrativeText);
+          setBaselineText(res.data.narrativeText);
+        }
+      })
+      .catch((err) => console.error('Fetch narrative error:', err))
+      .finally(() => {
+        if (!cancelled) setNarrativeLoading(false);
+      });
+
+    // Live Yjs CRDT room sync on /ws/sar/:criterionId
+    const doc = new Y.Doc();
+    yDocRef.current = doc;
+    const wsBase = API_BASE.replace(/^http/, 'ws');
+    let ws: WebSocket | null = null;
+    try {
+      ws = new WebSocket(`${wsBase}/ws/sar/${criterion.id}?user=${encodeURIComponent(currentUser?.name || 'Faculty')}`);
+      yWsRef.current = ws;
+
+      ws.onopen = () => {
+        if (!cancelled) setCrdtConnected(true);
+      };
+      ws.onclose = () => {
+        if (!cancelled) setCrdtConnected(false);
+      };
+      ws.onmessage = (event) => {
+        try {
+          const msg = JSON.parse(event.data);
+          if (typeof msg.peerCount === 'number' && !cancelled) {
+            setPeerCount(msg.peerCount);
           }
-        })
-        .catch((err) => console.error('Fetch narrative error:', err))
-        .finally(() => setNarrativeLoading(false));
+          if ((msg.type === 'yjs.sync' || msg.type === 'yjs.update') && msg.updateBase64) {
+            const bin = Uint8Array.from(atob(msg.updateBase64), (c) => c.charCodeAt(0));
+            Y.applyUpdate(doc, bin, 'remote');
+            const syncedText = doc.getText('narrative').toString();
+            if (syncedText && !cancelled) {
+              setNarrativeText(syncedText);
+            }
+          }
+        } catch {
+          // Ignore non-JSON frames
+        }
+      };
+
+      doc.on('update', (update: Uint8Array, origin: any) => {
+        if (origin === 'remote') return;
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          let binary = '';
+          update.forEach((b) => { binary += String.fromCharCode(b); });
+          ws.send(JSON.stringify({ type: 'yjs.update', updateBase64: btoa(binary) }));
+        }
+      });
+    } catch {
+      // Fallback if WS unavailable
     }
-  }, [activeTab, criterion.id]);
+
+    return () => {
+      cancelled = true;
+      try { ws?.close(); } catch {}
+      doc.destroy();
+    };
+  }, [activeTab, criterion.id, currentUser?.name]);
+
+  const handleNarrativeChange = (nextText: string) => {
+    setNarrativeText(nextText);
+    const doc = yDocRef.current;
+    if (doc) {
+      doc.transact(() => {
+        const yText = doc.getText('narrative');
+        yText.delete(0, yText.length);
+        yText.insert(0, nextText);
+      }, 'local');
+    }
+  };
+
+  const handleOpenDiff = async () => {
+    try {
+      const res = await apiFetch<{ diff: any }>(`/api/academic/criteria/${criterion.id}/diff`, {
+        method: 'POST',
+        body: JSON.stringify({ textA: baselineText || '', textB: narrativeText || '' }),
+      });
+      setDiffData(res.diff);
+      setDiffOpen(true);
+    } catch (err: any) {
+      setNarrativeMessage({ type: 'error', text: err.message || 'Diff computation failed' });
+    }
+  };
+
+  const handleExportCriterionDocx = async () => {
+    try {
+      const res = await fetch(`${API_BASE}/api/academic/criteria/${criterion.id}/export-docx`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+        body: JSON.stringify({ narrativeText, academicYear: '2024-2025' }),
+      });
+      if (!res.ok) throw new Error('DOCX export failed');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `NBA_SAR_${criterion.id}.docx`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err: any) {
+      setNarrativeMessage({ type: 'error', text: err.message || 'DOCX export failed' });
+    }
+  };
 
   const handleSaveNarrative = async () => {
     if (!canEdit) return;
     setNarrativeSaving(true);
     setNarrativeMessage(null);
     try {
-      const token = localStorage.getItem('token') || localStorage.getItem('accessToken');
       const res = await fetch(`${API_BASE}/api/academic/criteria/${criterion.id}/narrative`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...getAuthHeaders(),
         },
         body: JSON.stringify({ narrativeText }),
       });
@@ -401,7 +510,7 @@ function SubCriterionCard({
             ) : (
               <textarea
                 value={narrativeText}
-                onChange={(e) => setNarrativeText(e.target.value)}
+                onChange={(e) => handleNarrativeChange(e.target.value)}
                 disabled={!canEdit || narrativeSaving}
                 readOnly={!canEdit}
                 className="w-full text-xs p-3 rounded font-mono resize-y disabled:opacity-75"
@@ -414,30 +523,88 @@ function SubCriterionCard({
                 }}
               />
             )}
-            <div className="flex items-center justify-between text-xs">
-              <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex flex-wrap items-center gap-3">
                 <span style={{ color: 'var(--text-muted)' }}>{wordCount} words · Target: 300–500 words</span>
+                <span className={`inline-flex items-center gap-1 font-mono ${crdtConnected ? 'text-emerald-700' : 'text-slate-500'}`}>
+                  {crdtConnected ? `● Live Yjs Sync (${peerCount} active)` : '○ Offline Draft'}
+                </span>
                 {narrativeMessage && (
                   <span className={`font-semibold ${narrativeMessage.type === 'success' ? 'text-emerald-600' : 'text-rose-600'}`}>
                     {narrativeMessage.text}
                   </span>
                 )}
               </div>
-              <button
-                onClick={handleSaveNarrative}
-                disabled={!canEdit || narrativeSaving || narrativeLoading}
-                className="btn btn-primary text-xs disabled:opacity-50"
-              >
-                {narrativeSaving ? 'Saving...' : 'Save Narrative'}
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleOpenDiff}
+                  className="btn-secondary text-xs"
+                >
+                  Compare Diff
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportCriterionDocx}
+                  className="btn-secondary text-xs"
+                >
+                  ↓ Export .docx
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveNarrative}
+                  disabled={!canEdit || narrativeSaving || narrativeLoading}
+                  className="btn btn-primary text-xs disabled:opacity-50"
+                >
+                  {narrativeSaving ? 'Saving...' : 'Save Narrative'}
+                </button>
+              </div>
             </div>
+
+            <AccessibleModal
+              isOpen={diffOpen}
+              onClose={() => setDiffOpen(false)}
+              title={`Version Diff — Criterion ${criterion.id}`}
+              subtitle="Comparison against saved baseline"
+              maxWidthClass="max-w-3xl"
+            >
+              <div className="p-6 space-y-3 text-xs">
+                {diffData ? (
+                  <>
+                    <div className="flex flex-wrap gap-3 font-mono">
+                      <span className="badge badge-success">+{diffData.additionsCount ?? 0} additions</span>
+                      <span className="badge badge-danger">-{diffData.deletionsCount ?? 0} deletions</span>
+                      <span className="badge badge-info">Similarity: {diffData.similarityScore ?? 100}%</span>
+                    </div>
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 font-mono leading-relaxed dark:border-slate-800 dark:bg-slate-950">
+                      {(diffData.chunks || []).map((chunk: any, idx: number) => (
+                        <span
+                          key={idx}
+                          className={
+                            chunk.type === 'ADDED'
+                              ? 'bg-emerald-200 text-emerald-950 px-0.5'
+                              : chunk.type === 'DELETED'
+                              ? 'bg-rose-200 text-rose-950 line-through px-0.5'
+                              : ''
+                          }
+                        >
+                          {chunk.value}
+                        </span>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <p className="text-slate-500">No changes detected.</p>
+                )}
+              </div>
+            </AccessibleModal>
 
             <BilingualDraftModal
               isOpen={bilingualOpen}
               criterionId={criterion.id}
               onClose={() => setBilingualOpen(false)}
               onApplyDraft={(draft) => {
-                setNarrativeText((prev) => (prev ? prev + '\n\n' + draft : draft));
+                handleNarrativeChange(narrativeText ? narrativeText + '\n\n' + draft : draft);
               }}
             />
           </div>
@@ -802,37 +969,31 @@ export default function CriterionWorkspace({ criterionId }: { criterionId: strin
       />
 
       {/* Mock Oral Defense Chamber Modal */}
-      {oralDefenseOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-5xl">
-            <OralDefenseChamber
-              criterionId={criterionId}
-              onClose={() => setOralDefenseOpen(false)}
-            />
-          </div>
-        </div>
-      )}
+      <AccessibleModal
+        isOpen={oralDefenseOpen}
+        onClose={() => setOralDefenseOpen(false)}
+        title={`NBA Mock Oral Defense Chamber — ${criterionId}`}
+        subtitle="Real-time AI cross-examination & adaptive scoring"
+        maxWidthClass="max-w-5xl"
+      >
+        <OralDefenseChamber
+          criterionId={criterionId}
+          onClose={() => setOralDefenseOpen(false)}
+        />
+      </AccessibleModal>
 
       {/* Multimodal Evidence Relationship Graph Modal */}
-      {evidenceGraphOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-5xl bg-white rounded-xl shadow-2xl overflow-hidden border border-slate-200">
-            <div className="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
-              <h3 className="text-sm font-bold flex items-center gap-2">
-                <span>🌐 Multimodal Evidence Relationship Fabric</span>
-              </h3>
-              <button
-                type="button"
-                onClick={() => setEvidenceGraphOpen(false)}
-                className="text-slate-400 hover:text-white px-2 py-1 text-xs rounded bg-slate-800 transition-colors"
-              >
-                ✕ Close
-              </button>
-            </div>
-            <EvidenceRelationshipGraph />
-          </div>
+      <AccessibleModal
+        isOpen={evidenceGraphOpen}
+        onClose={() => setEvidenceGraphOpen(false)}
+        title="Multimodal Evidence Relationship Fabric"
+        subtitle="Trace uploaded evidence proofs across NBA GAPC sub-criteria"
+        maxWidthClass="max-w-5xl"
+      >
+        <div className="p-4">
+          <EvidenceRelationshipGraph />
         </div>
-      )}
+      </AccessibleModal>
     </>
   );
 }

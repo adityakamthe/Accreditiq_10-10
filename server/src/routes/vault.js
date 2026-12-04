@@ -71,16 +71,33 @@ router.post('/upload', upload.single('file'), async (req, res) => {
       } catch {}
     }
 
-    // 1. Upload to Backblaze B2
+    // 1. Upload to Backblaze B2 & compute perceptual dHash for images
     const fileName = `evidence/${criterionId || 'general'}/${Date.now()}_${req.file.originalname}`;
     const uploadResult = await storage.uploadEvidence(req.file.buffer, fileName, req.file.mimetype);
+    const mime = (req.file.mimetype || '').toLowerCase();
+    const fname = (req.file.originalname || '').toLowerCase();
+    const isImage = mime.startsWith('image/') || /\.(png|jpe?g|webp|bmp)$/i.test(fname);
+    const fileDHash = isImage ? computeDHash(req.file.buffer) : null;
 
     // 2. Save metadata in aiq_evidence
     await client.connect();
+    let duplicateWarning = null;
+    if (fileDHash) {
+      const existing = await client.query(
+        'SELECT id, file_name, dhash FROM evidence_files WHERE tenant_id = $1 AND dhash IS NOT NULL LIMIT 50',
+        [tenantId]
+      ).catch(() => ({ rows: [] }));
+      const dupCheck = auditDuplicatePhoto(
+        fileDHash,
+        existing.rows.map((r) => ({ id: r.id, eventId: r.id, eventTitle: r.file_name, dHash: r.dhash }))
+      );
+      if (dupCheck.isDuplicate) duplicateWarning = dupCheck;
+    }
+
     const fileRes = await client.query(`
-      INSERT INTO evidence_files (tenant_id, b2_file_id, file_name, mime_type, size_bytes, sha256_hash, storage_url, uploaded_by)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-      RETURNING id, file_name, sha256_hash, storage_url;
+      INSERT INTO evidence_files (tenant_id, b2_file_id, file_name, mime_type, size_bytes, sha256_hash, dhash, storage_url, uploaded_by)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      RETURNING id, file_name, sha256_hash, dhash, storage_url;
     `, [
       tenantId,
       uploadResult.fileId,
@@ -88,6 +105,7 @@ router.post('/upload', upload.single('file'), async (req, res) => {
       req.file.mimetype,
       req.file.size,
       uploadResult.sha256,
+      fileDHash,
       uploadResult.downloadUrl,
       userId,
     ]);
@@ -104,8 +122,6 @@ router.post('/upload', upload.single('file'), async (req, res) => {
 
     // 4. Real Text / OCR extraction for PDF, DOCX, TXT, MD
     let extractedText = '';
-    const mime = (req.file.mimetype || '').toLowerCase();
-    const fname = (req.file.originalname || '').toLowerCase();
 
     if (mime.includes('pdf') || fname.endsWith('.pdf')) {
       try {
@@ -137,10 +153,12 @@ router.post('/upload', upload.single('file'), async (req, res) => {
         id: fileRecord.id,
         name: fileRecord.file_name,
         sha256: fileRecord.sha256_hash,
+        dhash: fileRecord.dhash || null,
         downloadUrl: fileRecord.storage_url,
         b2FileId: uploadResult.fileId,
         storageProvider: uploadResult.storageProvider,
       },
+      duplicateWarning,
     });
   } catch (err) {
     console.error('Vault upload error:', err);
@@ -292,15 +310,36 @@ router.post('/search', async (req, res) => {
 // ── POST /api/vault/evidence/link-coordinates (EVD-02) ──────────
 // Deep coordinate linking with region anchor [ymin, xmin, ymax, xmax]
 router.post('/evidence/link-coordinates', async (req, res) => {
-  const { userId, tenantId } = extractTenantAndUser(req);
-  const { evidenceFileId, criterionId, subcriterionCode, pageNumber, box, label } = req.body;
-  if (!evidenceFileId || !criterionId) {
-    return res.status(400).json({ success: false, error: 'evidenceFileId and criterionId are required' });
+  const { tenantId } = extractTenantAndUser(req);
+  const {
+    evidenceFileId,
+    evidenceId,
+    criterionId,
+    subcriterionCode,
+    pageNumber,
+    box,
+    boundingBox,
+    label,
+    extractedText,
+    notes,
+  } = req.body;
+
+  const resolvedFileId = evidenceFileId || evidenceId;
+  let resolvedCriterionId = criterionId;
+  if (!resolvedCriterionId && subcriterionCode) {
+    const m = String(subcriterionCode).match(/(\d+)/);
+    if (m) resolvedCriterionId = `C${m[1]}`;
   }
 
+  if (!resolvedFileId || !resolvedCriterionId) {
+    return res.status(400).json({ success: false, error: 'evidenceFileId and criterionId (or subcriterionCode) are required' });
+  }
+
+  const coords = Array.isArray(box) ? box : (Array.isArray(boundingBox) ? boundingBox : [0, 0, 100, 100]);
   const regionAnchor = {
-    box: Array.isArray(box) ? box : [0, 0, 100, 100],
-    label: label || 'Cited Evidence Region',
+    box: coords,
+    label: label || extractedText || notes || 'Cited Evidence Region',
+    notes: notes || null,
     linkedAt: new Date().toISOString(),
   };
 
@@ -309,7 +348,7 @@ router.post('/evidence/link-coordinates', async (req, res) => {
       INSERT INTO evidence_links (tenant_id, evidence_file_id, criterion_id, subcriterion_code, page_number, region_anchor)
       VALUES ($1, $2, $3, $4, $5, $6)
       RETURNING id, evidence_file_id, criterion_id, subcriterion_code, page_number, region_anchor, created_at;
-    `, [tenantId, evidenceFileId, criterionId.toUpperCase(), subcriterionCode || null, pageNumber || 1, JSON.stringify(regionAnchor)]);
+    `, [tenantId, resolvedFileId, resolvedCriterionId.toUpperCase(), subcriterionCode || null, pageNumber || 1, JSON.stringify(regionAnchor)]);
 
     const link = rows[0];
     res.json({
@@ -408,6 +447,8 @@ router.get('/graph', async (req, res) => {
     }
 
     const nodes = Array.from(nodesMap.values());
+    const evidenceCount = nodes.filter((n) => n.type === 'evidence').length;
+    const criteriaCount = nodes.filter((n) => n.type === 'criterion').length;
     res.json({
       success: true,
       graph: {
@@ -416,6 +457,16 @@ router.get('/graph', async (req, res) => {
         totalNodes: nodes.length,
         totalEdges: edges.length,
         orphanEvidenceCount: 0,
+      },
+      data: {
+        nodes,
+        links: edges,
+        stats: {
+          totalNodes: nodes.length,
+          totalLinks: edges.length,
+          criteriaCount,
+          evidenceCount,
+        },
       },
     });
   } catch (err) {
@@ -547,6 +598,19 @@ router.post('/expiries/notify', async (req, res) => {
 
 // ── POST /api/vault/capture/whatsapp (EVD-08) ──────────────────
 router.post('/capture/whatsapp', async (req, res) => {
+  // Optional Twilio signature verification when TWILIO_AUTH_TOKEN is configured
+  const twilioAuthToken = process.env.TWILIO_AUTH_TOKEN;
+  const twilioSig = req.headers['x-twilio-signature'];
+  if (twilioAuthToken && twilioSig) {
+    const fullUrl = `${req.protocol}://${req.get('host')}${req.originalUrl}`;
+    const sortedKeys = Object.keys(req.body || {}).sort();
+    const sigBase = fullUrl + sortedKeys.map((k) => k + req.body[k]).join('');
+    const expectedSig = crypto.createHmac('sha1', twilioAuthToken).update(sigBase).digest('base64');
+    if (twilioSig !== expectedSig) {
+      return res.status(403).json({ success: false, error: 'Invalid Twilio webhook signature.' });
+    }
+  }
+
   const { From, Body, MediaUrl0, NumMedia } = req.body;
   const { tenantId } = extractTenantAndUser(req);
 
@@ -557,6 +621,7 @@ router.post('/capture/whatsapp', async (req, res) => {
     const mediaUrl = MediaUrl0 || `https://vault.accreditiq.local/wa_${Date.now()}.jpg`;
 
     const sha256 = crypto.createHash('sha256').update(mediaUrl + Date.now()).digest('hex');
+    const proofDHash = computeDHash(Buffer.from(mediaUrl + bodyText));
 
     // Find or create event in department_events for not-null event_id constraint
     let eventId = null;
@@ -578,16 +643,17 @@ router.post('/capture/whatsapp', async (req, res) => {
     const validProofType = (mediaUrl.endsWith('.pdf') || mediaUrl.endsWith('.doc')) ? 'REPORT' : 'GEOTAG_PHOTO';
 
     const proofRes = await pool.evidence.query(`
-      INSERT INTO event_proofs (tenant_id, event_id, proof_type, file_name, storage_url, sha256_hash, verified)
-      VALUES ($1, $2, $3, $4, $5, $6, $7)
+      INSERT INTO event_proofs (tenant_id, event_id, proof_type, file_name, storage_url, sha256_hash, dhash, verified)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
       RETURNING id;
-    `, [tenantId, eventId, validProofType, `wa_${Date.now()}.jpg`, mediaUrl, sha256, false]);
+    `, [tenantId, eventId, validProofType, `wa_${Date.now()}.jpg`, mediaUrl, sha256, proofDHash, false]);
 
     res.json({
       success: true,
       eventType,
       proofId: proofRes.rows[0]?.id || `proof_${Date.now()}`,
       sha256,
+      dhash: proofDHash,
       from: From,
       capturedAt: new Date().toISOString(),
     });
@@ -747,14 +813,29 @@ router.post('/forensics/check-duplicate', async (req, res) => {
       return res.status(400).json({ success: false, error: 'dHash or imageBase64 is required' });
     }
 
-    const { rows } = await pool.evidence.query('SELECT id, event_id, proof_type, file_name, sha256_hash FROM event_proofs WHERE tenant_id = $1 LIMIT 50', [tenantId]);
+    const { rows } = await pool.evidence.query(
+      'SELECT id, event_id, proof_type, file_name, dhash FROM event_proofs WHERE tenant_id = $1 AND dhash IS NOT NULL LIMIT 50',
+      [tenantId]
+    );
+    const { rows: fileRows } = await pool.evidence.query(
+      "SELECT id, file_name, dhash FROM evidence_files WHERE tenant_id = $1 AND dhash IS NOT NULL LIMIT 50",
+      [tenantId]
+    );
 
-    const formattedProofs = rows.map(r => ({
-      id: r.id,
-      eventId: r.event_id,
-      eventTitle: r.proof_type,
-      dHash: r.sha256_hash ? r.sha256_hash.slice(0, 16) : '0'.repeat(16),
-    }));
+    const formattedProofs = [
+      ...rows.map((r) => ({
+        id: r.id,
+        eventId: r.event_id,
+        eventTitle: `${r.proof_type}: ${r.file_name}`,
+        dHash: r.dhash,
+      })),
+      ...fileRows.map((f) => ({
+        id: f.id,
+        eventId: f.id,
+        eventTitle: f.file_name,
+        dHash: f.dhash,
+      })),
+    ];
 
     const audit = auditDuplicatePhoto(targetHash, formattedProofs);
 

@@ -1,0 +1,108 @@
+{
+  "pack_id": "abet_eac_criteria",
+  "framework": "ABET",
+  "variant": "Engineering Accreditation Commission (EAC) Criteria 2025-26",
+  "version": "2026.0.0",
+  "total_marks": 100,
+  "institution_type": "Global Engineering Programs",
+  "program_outcomes": [
+    { "id": "SO1", "name": "Complex Engineering Problem Solving", "bloom": "L4-L6" },
+    { "id": "SO2", "name": "Engineering Design with Public Health & Safety Constraints", "bloom": "L5-L6" },
+    { "id": "SO3", "name": "Effective Communication with Technical & Non-Technical Audiences", "bloom": "L3-L5" },
+    { "id": "SO4", "name": "Ethical and Professional Responsibilities", "bloom": "L4-L5" },
+    { "id": "SO5", "name": "Collaborative Teamwork & Leadership", "bloom": "L3-L5" },
+    { "id": "SO6", "name": "Experimentation, Data Analysis & Engineering Judgment", "bloom": "L4-L5" },
+    { "id": "SO7", "name": "Independent & Continuous New Knowledge Acquisition", "bloom": "L3-L5" }
+  ],
+  "criteria": [
+    {
+      "id": "C1",
+      "number": 1,
+      "title": "Students",
+      "max_marks": 10,
+      "cluster": "Student Advising",
+      "subcriteria": [
+        { "id": "1.1", "title": "Admission, Advising & Transfer Credit Evaluation", "marks": 5 },
+        { "id": "1.2", "title": "Monitoring Progress & Graduation Verification", "marks": 5 }
+      ],
+      "required_evidence": ["Student advising logs and graduation checkout transcripts"]
+    },
+    {
+      "id": "C2",
+      "number": 2,
+      "title": "Program Educational Objectives (PEOs)",
+      "max_marks": 10,
+      "cluster": "Constituencies",
+      "subcriteria": [
+        { "id": "2.1", "title": "Mission Consistency & Constituency Review Cycle", "marks": 10 }
+      ],
+      "required_evidence": ["Industrial Advisory Board minutes and Alumni PEO surveys"]
+    },
+    {
+      "id": "C3",
+      "number": 3,
+      "title": "Student Outcomes (SO1-SO7)",
+      "max_marks": 15,
+      "cluster": "Outcomes",
+      "subcriteria": [
+        { "id": "3.1", "title": "Direct & Indirect Mapping of SO1-SO7 across Courses", "marks": 15 }
+      ],
+      "required_evidence": ["Curriculum map and course-to-SO performance indicators"]
+    },
+    {
+      "id": "C4",
+      "number": 4,
+      "title": "Continuous Improvement",
+      "max_marks": 20,
+      "cluster": "Closing the Loop",
+      "subcriteria": [
+        { "id": "4.1", "title": "Regular Assessment & Evidence-Driven Curricular Actions", "marks": 20 }
+      ],
+      "required_evidence": ["Multi-cycle assessment rubrics and implemented ATR logs"]
+    },
+    {
+      "id": "C5",
+      "number": 5,
+      "title": "Curriculum",
+      "max_marks": 15,
+      "cluster": "Academic Content",
+      "subcriteria": [
+        { "id": "5.1", "title": "Math & Basic Sciences + Engineering Topics + Culminating Design", "marks": 15 }
+      ],
+      "required_evidence": ["Syllabus binders and senior capstone design reports with standards/constraints"]
+    },
+    {
+      "id": "C6",
+      "number": 6,
+      "title": "Faculty",
+      "max_marks": 10,
+      "cluster": "Faculty Qualification",
+      "subcriteria": [
+        { "id": "6.1", "title": "Sufficient Number, Competency & Advising Load", "marks": 10 }
+      ],
+      "required_evidence": ["Faculty Vitae (2-page ABET format) and workload matrix"]
+    },
+    {
+      "id": "C7",
+      "number": 7,
+      "title": "Facilities",
+      "max_marks": 10,
+      "cluster": "Infrastructure",
+      "subcriteria": [
+        { "id": "7.1", "title": "Laboratories, Computing & Safety Compliance", "marks": 10 }
+      ],
+      "required_evidence": ["Lab safety inspection logs and equipment calibration certificates"]
+    },
+    {
+      "id": "C8",
+      "number": 8,
+      "title": "Institutional Support",
+      "max_marks": 10,
+      "cluster": "Leadership & Budget",
+      "subcriteria": [
+        { "id": "8.1", "title": "Program Leadership Continuity & Financial Resources", "marks": 10 }
+      ],
+      "required_evidence": ["Annual department operating budget and laboratory upgrade grants"]
+    }
+  ]
+}

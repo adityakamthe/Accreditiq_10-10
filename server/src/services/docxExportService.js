@@ -148,12 +148,20 @@ async function generateCriterionDocx({
       );
     }
 
-    // Data Rows
-    if (tbl.rows && tbl.rows.length > 0) {
-      for (const row of tbl.rows) {
+    // Data Rows (supports both 2D array rows and keyed object rows from OfficialTableRenderer)
+    const tableRows = Array.isArray(tbl.matrixRows) && tbl.matrixRows.length > 0
+      ? tbl.matrixRows
+      : (tbl.rows || []);
+    const columnKeys = Array.isArray(tbl.columns) ? tbl.columns.map((c) => c.key) : null;
+
+    if (tableRows.length > 0) {
+      for (const row of tableRows) {
+        const cells = Array.isArray(row)
+          ? row
+          : (columnKeys ? columnKeys.map((k) => row?.[k] ?? '-') : Object.values(row || {}));
         docxRows.push(
           new TableRow({
-            children: row.map((cell, idx) => new TableCell({
+            children: cells.map((cell, idx) => new TableCell({
               children: [
                 new Paragraph({
                   alignment: idx === 0 ? AlignmentType.LEFT : AlignmentType.CENTER,

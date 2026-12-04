@@ -45,6 +45,38 @@
   --danger-bg:    #FEE2E2;
   --info:         #1D4ED8;
   --info-bg:      #DBEAFE;
+
+  /* UI/UX Pro Max Semantic Surface & Elevation Tokens */
+  --surface-canvas: var(--bg-page);
+  --surface-card:   var(--bg-surface);
+  --surface-subtle: var(--bg-row-alt);
+  --surface-raised: #ffffff;
+  --border-subtle:  var(--border);
+  --border-prominent: var(--border-dark);
+  --brand-primary:  var(--accent);
+  --brand-primary-hover: var(--accent-hover);
+  --shadow-card:    0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05);
+  --shadow-popover: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+}
+
+.dark, [data-theme="dark"] {
+  --bg-page:        #090d16;
+  --bg-surface:     #0f172a;
+  --bg-row-alt:     #131c31;
+  --bg-input:       #0b1120;
+  --bg-hover:       #1e293b;
+  --border:         rgba(255, 255, 255, 0.10);
+  --border-dark:    rgba(255, 255, 255, 0.18);
+  --text-primary:   #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted:     #94a3b8;
+  --surface-canvas: #020617;
+  --surface-card:   #0f172a;
+  --surface-subtle: #131c31;
+  --surface-raised: #1e293b;
+  --border-subtle:  rgba(255, 255, 255, 0.10);
+  --border-prominent: rgba(255, 255, 255, 0.20);
+  --shadow-card:    0 4px 20px -2px rgba(0, 0, 0, 0.5);
 }
 
 * { box-sizing: border-box; }
@@ -377,4 +409,29 @@ input:focus, select:focus, textarea:focus {
   animation: lightning-border 4s ease infinite;
   z-index: -1;
   opacity: 0.7;
+}
+
+/* ─── Bento Grid, Container Queries & Reduced Motion Protocol ────────────── */
+.bento-grid-12 {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 1rem;
+}
+.bento-subgrid-card {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+}
+.bento-container {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { API_BASE } from '@/config/api';
+import React, { useState, useId } from 'react';
+import { apiFetch } from '@/utils/apiClient';
+import { Mic, MicOff, Volume2, VolumeX, Send } from 'lucide-react';
 
 interface DimensionScores {
   technicalAccuracy: number;
@@ -26,7 +27,6 @@ interface NextQuestion {
 interface Message {
   role: 'evaluator' | 'faculty';
   content: string;
-  evaluation?: EvaluationResult;
 }
 
 interface OralDefenseChamberProps {
@@ -36,21 +36,57 @@ interface OralDefenseChamberProps {
 
 export const OralDefenseChamber: React.FC<OralDefenseChamberProps> = ({
   criterionId = 'C5',
-  onClose
+  onClose,
 }) => {
+  const inputId = useId();
   const [messages, setMessages] = useState<Message[]>([
     {
       role: 'evaluator',
-      content: `Welcome to the Mock Oral Defense Chamber for Criterion ${criterionId}. I will examine your documentation, faculty cadre distribution, SFR compliance, and evidence depth. Let us begin.`
-    }
+      content: `Welcome to the Mock Oral Defense Chamber for Criterion ${criterionId}. I will examine your documentation, faculty cadre distribution, SFR compliance, and evidence depth. Let us begin.`,
+    },
   ]);
   const [currentQuestion, setCurrentQuestion] = useState<string>(
-    `Explain how your department calculates the Student-Faculty Ratio (SFR) and Faculty Cadre Ratio in accordance with the NBA Tier-II 2026 guidelines.`
+    'Explain how your department calculates the Student-Faculty Ratio (SFR) and Faculty Cadre Ratio in accordance with the NBA Tier-II 2026 guidelines.'
   );
   const [persona, setPersona] = useState<string>('Prof. R. S. Deshmukh (Senior NBA Evaluator)');
   const [inputAnswer, setInputAnswer] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [lastEval, setLastEval] = useState<EvaluationResult | null>(null);
+  const [voiceOutput, setVoiceOutput] = useState(false);
+  const [listening, setListening] = useState(false);
+
+  const speakText = (text: string) => {
+    if (!voiceOutput || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = 'en-IN';
+    utter.rate = 0.98;
+    window.speechSynthesis.speak(utter);
+  };
+
+  const toggleVoiceInput = () => {
+    if (typeof window === 'undefined') return;
+    const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRec) {
+      setErrorMsg('Browser speech recognition is unavailable; please type your defense response.');
+      return;
+    }
+    const recognition = new SpeechRec();
+    recognition.lang = 'en-IN';
+    recognition.interimResults = false;
+    setListening(true);
+    recognition.onresult = (event: any) => {
+      const transcript = event.results?.[0]?.[0]?.transcript || '';
+      if (transcript) {
+        setInputAnswer((prev) => (prev ? `${prev} ${transcript}` : transcript));
+      }
+      setListening(false);
+    };
+    recognition.onerror = () => setListening(false);
+    recognition.onend = () => setListening(false);
+    recognition.start();
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -60,92 +96,101 @@ export const OralDefenseChamber: React.FC<OralDefenseChamberProps> = ({
     const updatedHistory: Message[] = [
       ...messages,
       { role: 'evaluator', content: currentQuestion },
-      { role: 'faculty', content: answer }
+      { role: 'faculty', content: answer },
     ];
 
     setMessages(updatedHistory);
     setInputAnswer('');
     setSubmitting(true);
+    setErrorMsg(null);
 
     try {
-      const token = localStorage.getItem('token') || localStorage.getItem('accessToken');
-      const res = await fetch(`${API_BASE}/api/simulation/oral-session`, {
+      const res = await apiFetch<{
+        data: { evaluation: EvaluationResult; nextQuestion: NextQuestion };
+      }>('/api/simulation/oral-session', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
-        },
         body: JSON.stringify({
           criterionId,
           facultyRole: 'HOD',
           history: updatedHistory.map((m) => ({ role: m.role, content: m.content })),
-          currentResponse: answer
-        })
+          currentResponse: answer,
+          facultyAnswer: answer,
+        }),
       });
 
-      const data = await res.json();
-      if (data.success && data.data) {
-        const evaluation: EvaluationResult = data.data.evaluation;
-        const nextQ: NextQuestion = data.data.nextQuestion;
-
+      if (res.success && res.data) {
+        const { evaluation, nextQuestion } = res.data;
         setLastEval(evaluation);
-        if (nextQ?.question) {
-          setCurrentQuestion(nextQ.question);
-          if (nextQ.interviewerPersona) setPersona(nextQ.interviewerPersona);
+        if (nextQuestion?.question) {
+          setCurrentQuestion(nextQuestion.question);
+          if (nextQuestion.interviewerPersona) setPersona(nextQuestion.interviewerPersona);
+          speakText(`${evaluation.feedback}. Next question: ${nextQuestion.question}`);
         }
       }
-    } catch (err) {
-      console.error('Failed to submit oral response:', err);
+    } catch (err: any) {
+      setErrorMsg(err.message || 'Failed to submit oral response');
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden flex flex-col h-[750px] max-w-5xl mx-auto">
+    <div className="bg-white dark:bg-slate-900 rounded-xl shadow-lg border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[82vh] max-w-5xl mx-auto">
       {/* Header */}
-      <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <span className="w-3 h-3 rounded-full bg-emerald-400 animate-pulse"></span>
-          <div>
+      <div className="bg-slate-900 text-white px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="w-3 h-3 rounded-full bg-emerald-400 animate-pulse shrink-0" aria-hidden="true" />
+          <div className="min-w-0">
             <h3 className="font-bold text-base tracking-wide flex items-center gap-2">
-              NBA Mock Oral Defense Chamber
+              <span>NBA Mock Oral Defense Chamber</span>
               <span className="text-xs bg-blue-600 px-2 py-0.5 rounded font-mono uppercase">
                 {criterionId}
               </span>
             </h3>
-            <p className="text-xs text-slate-300">Live AI Evaluator: {persona}</p>
+            <p className="text-xs text-slate-300 truncate">Live AI Evaluator: {persona}</p>
           </div>
         </div>
-        {onClose && (
+        <div className="flex items-center gap-2">
           <button
-            onClick={onClose}
-            className="text-slate-400 hover:text-white px-2 py-1 text-sm rounded bg-slate-800 transition-colors"
+            type="button"
+            onClick={() => setVoiceOutput((v) => !v)}
+            aria-label={voiceOutput ? 'Mute evaluator voice' : 'Enable evaluator voice'}
+            aria-pressed={voiceOutput}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           >
-            ✕ Close Chamber
+            {voiceOutput ? <Volume2 className="h-3.5 w-3.5" aria-hidden="true" /> : <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />}
+            <span>{voiceOutput ? 'Voice On' : 'Voice Off'}</span>
           </button>
-        )}
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="text-slate-300 hover:text-white px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            >
+              Close Chamber
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Main Grid: Left Chat / Right Live Scorecard */}
-      <div className="grid grid-cols-1 md:grid-cols-3 flex-1 overflow-hidden">
-        {/* Left 2 Cols: Question & Response Stream */}
-        <div className="md:col-span-2 flex flex-col border-r border-slate-200 overflow-hidden">
-          {/* Scrollable Conversation */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50">
+      {/* Main Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 flex-1 overflow-hidden min-h-0">
+        {/* Conversation */}
+        <div className="lg:col-span-8 flex flex-col border-r border-slate-200 dark:border-slate-800 overflow-hidden min-w-0">
+          <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50 dark:bg-slate-950/60">
             {messages.map((m, idx) => (
               <div
                 key={idx}
                 className={`flex flex-col ${m.role === 'faculty' ? 'items-end' : 'items-start'}`}
               >
-                <div className="text-[10px] text-slate-500 font-semibold mb-1 uppercase tracking-wider">
+                <span className="text-xs text-slate-500 font-semibold mb-1 uppercase tracking-wider dark:text-slate-400">
                   {m.role === 'faculty' ? 'Your Response (Faculty / HOD)' : persona}
-                </div>
+                </span>
                 <div
-                  className={`max-w-[85%] rounded-lg p-3 text-xs leading-relaxed ${
+                  className={`max-w-[85%] rounded-xl p-3 text-xs leading-relaxed ${
                     m.role === 'faculty'
-                      ? 'bg-blue-600 text-white shadow-xs'
-                      : 'bg-white text-slate-800 border border-slate-200 shadow-xs'
+                      ? 'bg-blue-600 text-white shadow-sm'
+                      : 'bg-white text-slate-800 border border-slate-200 shadow-sm dark:bg-slate-900 dark:text-slate-100 dark:border-slate-700'
                   }`}
                 >
                   {m.content}
@@ -153,121 +198,127 @@ export const OralDefenseChamber: React.FC<OralDefenseChamberProps> = ({
               </div>
             ))}
 
-            {/* Current Evaluator Question Banner */}
-            <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-lg shadow-xs">
-              <div className="text-[11px] font-bold text-amber-800 uppercase tracking-wider mb-1 flex items-center gap-1.5">
-                <span>🎯 Active Peer Team Question</span>
-              </div>
-              <p className="text-xs font-medium text-slate-900 leading-normal">
-                {currentQuestion}
-              </p>
+            {/* Active Question Card */}
+            <div
+              role="region"
+              aria-live="polite"
+              aria-label="Current evaluator question"
+              className="rounded-xl border border-amber-300 bg-amber-50 p-4 shadow-sm dark:border-amber-800 dark:bg-amber-950/30"
+            >
+              <span className="text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                Active Examination Question
+              </span>
+              <p className="mt-1 text-sm font-medium text-slate-900 dark:text-white">{currentQuestion}</p>
             </div>
+
+            {errorMsg && (
+              <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200">
+                {errorMsg}
+              </div>
+            )}
           </div>
 
-          {/* Response Input */}
-          <form onSubmit={handleSubmit} className="p-3 bg-white border-t border-slate-200">
-            <div className="flex gap-2">
+          <form onSubmit={handleSubmit} className="p-4 bg-white border-t border-slate-200 flex flex-col gap-2 dark:bg-slate-900 dark:border-slate-800">
+            <label htmlFor={inputId} className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Your Defense Answer (cite Tables, Registers &amp; Numerical Evidence)
+            </label>
+            <div className="flex flex-col sm:flex-row gap-2">
               <textarea
+                id={inputId}
+                rows={2}
                 value={inputAnswer}
                 onChange={(e) => setInputAnswer(e.target.value)}
-                placeholder="State your answer with reference to NBA criteria, Cadre calculation, and evidence files..."
-                rows={3}
-                disabled={submitting}
-                className="flex-1 p-2.5 text-xs text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none disabled:bg-slate-100"
+                placeholder="e.g. Our Student-Faculty Ratio is 15.0 across CAY, CAYm1, and CAYm2 as verified in Table 5.1 with 24 full-time faculty..."
+                className="flex-1 rounded-lg border border-slate-300 p-2.5 text-xs text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               />
-              <button
-                type="submit"
-                disabled={submitting || !inputAnswer.trim()}
-                className="px-4 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition-colors disabled:opacity-50 flex items-center justify-center min-w-[100px]"
-              >
-                {submitting ? 'Analyzing...' : 'Defend Answer'}
-              </button>
+              <div className="flex sm:flex-col gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={toggleVoiceInput}
+                  aria-label="Dictate response using microphone"
+                  aria-pressed={listening}
+                  className={`inline-flex items-center justify-center gap-1 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+                    listening
+                      ? 'bg-rose-600 text-white border-rose-700'
+                      : 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700'
+                  }`}
+                >
+                  {listening ? <MicOff className="h-3.5 w-3.5" aria-hidden="true" /> : <Mic className="h-3.5 w-3.5" aria-hidden="true" />}
+                  <span>{listening ? 'Listening...' : 'Speak'}</span>
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting || !inputAnswer.trim()}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 active:scale-[0.98]"
+                >
+                  <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{submitting ? 'Scoring...' : 'Submit'}</span>
+                </button>
+              </div>
             </div>
           </form>
         </div>
 
-        {/* Right 1 Col: Real-time Multi-Dimensional Scorecard */}
-        <div className="p-4 bg-white overflow-y-auto space-y-4">
-          <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider border-b border-slate-200 pb-2">
-            Defense Scorecard & Weak-Spot Radar
+        {/* Live Scorecard */}
+        <aside className="lg:col-span-4 p-4 bg-white dark:bg-slate-900 overflow-y-auto space-y-4 min-w-0" aria-label="Live Evaluation Scorecard">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Evaluator Live Scorecard
           </h4>
 
           {lastEval ? (
             <div className="space-y-4">
-              {/* Overall Score */}
-              <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 text-center">
-                <div className="text-[10px] uppercase font-bold text-slate-500">
-                  Overall Response Rating
-                </div>
-                <div className="text-3xl font-extrabold text-blue-600 mt-1">
-                  {lastEval.overallScore.toFixed(1)} <span className="text-xs text-slate-400">/ 10</span>
-                </div>
+              <div className="rounded-xl bg-slate-50 p-4 border border-slate-200 text-center dark:bg-slate-800/50 dark:border-slate-700">
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Defense Readiness Score</span>
+                <p className="mt-1 text-3xl font-black font-mono tabular-nums text-blue-700 dark:text-blue-400">
+                  {lastEval.overallScore}%
+                </p>
               </div>
 
-              {/* 4 Dimension Bars */}
               <div className="space-y-2.5">
                 {[
                   { label: 'Technical Accuracy', val: lastEval.dimensions.technicalAccuracy },
-                  { label: 'Regulatory Compliance', val: lastEval.dimensions.regulatoryCompliance },
+                  { label: 'Rubric Compliance', val: lastEval.dimensions.regulatoryCompliance },
+                  { label: 'Evidence Grounding', val: lastEval.dimensions.evidenceDepth },
                   { label: 'Delivery Confidence', val: lastEval.dimensions.deliveryConfidence },
-                  { label: 'Evidence Depth', val: lastEval.dimensions.evidenceDepth }
                 ].map((dim) => (
-                  <div key={dim.label} className="text-xs">
-                    <div className="flex justify-between font-semibold text-slate-700 mb-1">
-                      <span>{dim.label}</span>
-                      <span className="font-mono text-slate-900">{dim.val}/10</span>
+                  <div key={dim.label} className="space-y-1">
+                    <div className="flex justify-between text-xs font-medium">
+                      <span className="text-slate-700 dark:text-slate-300">{dim.label}</span>
+                      <span className="font-mono tabular-nums font-bold text-slate-900 dark:text-white">{dim.val}%</span>
                     </div>
-                    <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+                    <div className="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
                       <div
-                        className={`h-full rounded-full transition-all duration-500 ${
-                          dim.val >= 7.5 ? 'bg-emerald-500' : dim.val >= 5 ? 'bg-amber-500' : 'bg-rose-500'
-                        }`}
-                        style={{ width: `${Math.min(100, (dim.val / 10) * 100)}%` }}
-                      ></div>
+                        className="h-full rounded-full bg-blue-600 transition-transform duration-300 origin-left"
+                        style={{ transform: `scaleX(${Math.max(0, Math.min(1, dim.val / 100))})` }}
+                      />
                     </div>
                   </div>
                 ))}
               </div>
 
-              {/* Strengths */}
-              {lastEval.strengths && lastEval.strengths.length > 0 && (
-                <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded-lg text-xs">
-                  <div className="font-bold text-emerald-800 mb-1">✓ Commendations:</div>
-                  <ul className="list-disc list-inside space-y-0.5 text-emerald-900 text-[11px]">
-                    {lastEval.strengths.map((str, i) => (
-                      <li key={i}>{str}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {/* Vulnerabilities */}
-              {lastEval.vulnerabilities && lastEval.vulnerabilities.length > 0 && (
-                <div className="p-2.5 bg-rose-50 border border-rose-200 rounded-lg text-xs">
-                  <div className="font-bold text-rose-800 mb-1">⚠ Evaluator Concern / Weakness:</div>
-                  <ul className="list-disc list-inside space-y-0.5 text-rose-900 text-[11px]">
-                    {lastEval.vulnerabilities.map((v, i) => (
-                      <li key={i}>{v}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {/* Evaluator Notes */}
-              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-[11px] text-slate-600 italic">
-                "{lastEval.feedback}"
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-300">
+                <strong className="block mb-1 text-slate-900 dark:text-white">Evaluator Feedback:</strong>
+                {lastEval.feedback}
               </div>
+
+              {lastEval.vulnerabilities.length > 0 && (
+                <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200">
+                  <strong className="block mb-1">Vulnerabilities Detected:</strong>
+                  <ul className="list-disc pl-4 space-y-1">
+                    {lastEval.vulnerabilities.map((v, i) => <li key={i}>{v}</li>)}
+                  </ul>
+                </div>
+              )}
             </div>
           ) : (
-            <div className="text-center py-12 text-slate-400 text-xs">
-              Provide your oral defense response on the left to activate instant AI scoring across 4 evaluation dimensions.
-            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Submit your first defense response to receive a live 4-dimensional NBA Peer Evaluator scorecard and adaptive follow-up drill.
+            </p>
           )}
-        </div>
+        </aside>
       </div>
     </div>
   );
 };
 
 export default OralDefenseChamber;
-

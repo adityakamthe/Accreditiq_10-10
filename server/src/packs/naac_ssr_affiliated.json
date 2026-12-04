@@ -1,0 +1,136 @@
+{
+  "pack_id": "naac_ssr_affiliated",
+  "framework": "NAAC",
+  "variant": "Revised Accreditation Framework — Affiliated / Constituent UG & PG SSR",
+  "version": "2.4.0",
+  "total_marks": 1000,
+  "institution_type": "Affiliated / Autonomous Engineering & Multidisciplinary Colleges",
+  "program_outcomes": [],
+  "criteria": [
+    {
+      "id": "C1",
+      "number": 1,
+      "title": "Curricular Aspects",
+      "max_marks": 100,
+      "cluster": "Curriculum & Delivery",
+      "subcriteria": [
+        { "id": "1.1", "title": "Curricular Planning and Implementation", "marks": 20 },
+        { "id": "1.2", "title": "Academic Flexibility (Add-on / Value-Added Courses)", "marks": 30 },
+        { "id": "1.3", "title": "Curriculum Enrichment (Cross-cutting Issues, Field Projects)", "marks": 30 },
+        { "id": "1.4", "title": "Feedback System (Students, Teachers, Employers, Alumni)", "marks": 20 }
+      ],
+      "required_evidence": [
+        "Academic calendar and teaching-plan compliance ledger",
+        "Add-on/certificate course syllabi and completion rosters",
+        "Structured stakeholder feedback ATR"
+      ]
+    },
+    {
+      "id": "C2",
+      "number": 2,
+      "title": "Teaching-Learning and Evaluation",
+      "max_marks": 350,
+      "cluster": "Academic Process",
+      "subcriteria": [
+        { "id": "2.1", "title": "Student Enrollment and Profile", "marks": 40 },
+        { "id": "2.2", "title": "Student Teacher Ratio", "marks": 40 },
+        { "id": "2.3", "title": "Teaching-Learning Process (Student-Centric Methods)", "marks": 40 },
+        { "id": "2.4", "title": "Teacher Profile and Quality", "marks": 40 },
+        { "id": "2.5", "title": "Evaluation Process and Reforms", "marks": 40 },
+        { "id": "2.6", "title": "Student Performance and Learning Outcomes (CO-PO Attainment)", "marks": 90 },
+        { "id": "2.7", "title": "Student Satisfaction Survey (SSS)", "marks": 60 }
+      ],
+      "required_evidence": [
+        "Sanctioned intake and admission diversity registers",
+        "Full-time faculty appointment & PhD qualification records",
+        "PO/PSO/CO attainment calculation sheets and SSS logs"
+      ]
+    },
+    {
+      "id": "C3",
+      "number": 3,
+      "title": "Research, Innovations and Extension",
+      "max_marks": 110,
+      "cluster": "Research & Outreach",
+      "subcriteria": [
+        { "id": "3.1", "title": "Resource Mobilization for Research", "marks": 10 },
+        { "id": "3.2", "title": "Innovation Ecosystem (Incubation, IPR Workshops)", "marks": 15 },
+        { "id": "3.3", "title": "Research Publications and Awards (UGC-CARE/Scopus)", "marks": 25 },
+        { "id": "3.4", "title": "Extension Activities & NSS/NCC Outreach", "marks": 40 },
+        { "id": "3.5", "title": "Collaboration & Functional MoUs", "marks": 20 }
+      ],
+      "required_evidence": [
+        "Sanctioned grant letters and Scopus/SCI publication DOIs",
+        "Extension activity geo-tagged photographs and MoU activity reports"
+      ]
+    },
+    {
+      "id": "C4",
+      "number": 4,
+      "title": "Infrastructure and Learning Resources",
+      "max_marks": 100,
+      "cluster": "Infrastructure",
+      "subcriteria": [
+        { "id": "4.1", "title": "Physical Facilities & ICT-Enabled Classrooms", "marks": 30 },
+        { "id": "4.2", "title": "Library as a Learning Resource", "marks": 20 },
+        { "id": "4.3", "title": "IT Infrastructure & Bandwidth", "marks": 30 },
+        { "id": "4.4", "title": "Maintenance of Campus Infrastructure", "marks": 20 }
+      ],
+      "required_evidence": [
+        "Audited balance sheet capital expenditure statements",
+        "Library subscription invoices and campus Wi-Fi ISP bills"
+      ]
+    },
+    {
+      "id": "C5",
+      "number": 5,
+      "title": "Student Support and Progression",
+      "max_marks": 140,
+      "cluster": "Student Progression",
+      "subcriteria": [
+        { "id": "5.1", "title": "Student Support (Scholarships, Capability Enhancement)", "marks": 50 },
+        { "id": "5.2", "title": "Student Progression (Placements & Higher Studies)", "marks": 45 },
+        { "id": "5.3", "title": "Student Participation and Activities", "marks": 35 },
+        { "id": "5.4", "title": "Alumni Engagement", "marks": 10 }
+      ],
+      "required_evidence": [
+        "Scholarship sanction orders and placement offer letters",
+        "Registered Alumni Association audit & alumni contribution ledger"
+      ]
+    },
+    {
+      "id": "C6",
+      "number": 6,
+      "title": "Governance, Leadership and Management",
+      "max_marks": 100,
+      "cluster": "Governance",
+      "subcriteria": [
+        { "id": "6.1", "title": "Institutional Vision and Leadership", "marks": 15 },
+        { "id": "6.2", "title": "Strategy Development and Deployment", "marks": 15 },
+        { "id": "6.3", "title": "Faculty Empowerment Strategies", "marks": 30 },
+        { "id": "6.4", "title": "Financial Management and Resource Mobilization", "marks": 20 },
+        { "id": "6.5", "title": "Internal Quality Assurance System (IQAC)", "marks": 20 }
+      ],
+      "required_evidence": [
+        "IQAC minutes of meeting, AAA reports, and e-Governance ERP screenshots",
+        "Faculty financial support vouchers and statutory audit reports"
+      ]
+    },
+    {
+      "id": "C7",
+      "number": 7,
+      "title": "Institutional Values and Best Practices",
+      "max_marks": 100,
+      "cluster": "Values & Distinction",
+      "subcriteria": [
+        { "id": "7.1", "title": "Institutional Values and Social Responsibilities (Green/Gender Audits)", "marks": 50 },
+        { "id": "7.2", "title": "Best Practices", "marks": 30 },
+        { "id": "7.3", "title": "Institutional Distinctiveness", "marks": 20 }
+      ],
+      "required_evidence": [
+        "Green, Energy, and Environment Audit certificates from certified agencies",
+        "Documented two institutional best practices & distinctiveness narrative"
+      ]
+    }
+  ]
+}

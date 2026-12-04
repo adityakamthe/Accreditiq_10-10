@@ -16,6 +16,8 @@ import FacultyDashboardPage from '@/pages/FacultyDashboardPage';
 import AdminPage from '@/pages/AdminPage';
 import ExecDashboardPage from '@/pages/ExecDashboardPage';
 import MessagesPage from '@/pages/MessagesPage';
+import PublicSurveyPage from '@/pages/PublicSurveyPage';
+import StakeholderPortalPage from '@/pages/StakeholderPortalPage';
 import CallRoomModal from '@/components/connect/CallRoomModal';
 import CallBar from '@/components/connect/CallBar';
 import IncomingCallBanner from '@/components/connect/IncomingCallBanner';
@@ -96,6 +98,8 @@ export function AppRoutes() {
       <Route path="/first-login" element={<FirstLoginPasswordChangePage />} />
       <Route path="/mfa" element={<MfaChallengePage />} />
       <Route path="/auth/google/callback" element={<GoogleCallbackPage />} />
+      <Route path="/survey/:token" element={<PublicSurveyPage />} />
+      <Route path="/portal/:portalType/:token" element={<StakeholderPortalPage />} />
 
       {/* Scope Selection */}
       <Route

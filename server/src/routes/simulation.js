@@ -237,12 +237,51 @@ const {
 
 router.post('/oral-session', (req, res) => {
   try {
-    const { criterionId = 'C1', facultyAnswer = '', context = {} } = req.body;
-    const evaluation = evaluateOralResponse(criterionId, facultyAnswer, context);
+    const {
+      criterionId = 'C1',
+      facultyAnswer = '',
+      currentResponse = '',
+      context = {},
+    } = req.body;
+    const answerText = facultyAnswer || currentResponse || '';
+    const evaluation = evaluateOralResponse(criterionId, answerText, context);
+
+    const uiEvaluation = {
+      overallScore: evaluation.scoreCard.overallScore,
+      dimensions: {
+        technicalAccuracy: evaluation.scoreCard.technicalAccuracy,
+        regulatoryCompliance: evaluation.scoreCard.rubricAlignment,
+        deliveryConfidence: evaluation.scoreCard.confidenceClarity,
+        evidenceDepth: evaluation.scoreCard.evidenceGrounding,
+      },
+      strengths: [
+        evaluation.scoreCard.evidenceGrounding >= 60 ? 'Referenced quantitative figures or official exhibits' : null,
+        evaluation.scoreCard.technicalAccuracy >= 75 ? `Accurate technical alignment with ${criterionId.toUpperCase()} rubric` : null,
+      ].filter(Boolean),
+      vulnerabilities: [
+        evaluation.isBargeIn ? 'Vague phrasing or missing numbered exhibit citation triggered evaluator follow-up' : null,
+        evaluation.scoreCard.evidenceGrounding < 50 ? 'Cite specific signed registers, Table numbers, or SAR exhibit IDs' : null,
+      ].filter(Boolean),
+      feedback: evaluation.auditorReaction,
+    };
+
+    const nextQuestion = {
+      question: evaluation.nextDrillQuestion,
+      interviewerPersona: evaluation.isBargeIn
+        ? 'Dr. A. K. Verma (Visiting Team Chairman — Cross-Exam)'
+        : 'Prof. R. S. Deshmukh (Senior NBA Evaluator)',
+      targetArea: criterionId.toUpperCase(),
+      difficulty: evaluation.isBargeIn ? 'HIGH_PRESSURE' : 'STANDARD',
+    };
+
     res.json({
       success: true,
       criterionId,
       ...evaluation,
+      data: {
+        evaluation: uiEvaluation,
+        nextQuestion,
+      },
     });
   } catch (err) {
     console.error('oral-session error:', err);
@@ -251,13 +290,15 @@ router.post('/oral-session', (req, res) => {
 });
 
 // ── GET /api/simulation/emergency-pack (AUD-04) ────────────────
-router.get('/emergency-pack', (req, res) => {
+router.get('/emergency-pack', async (req, res) => {
   try {
     const { programCode = 'CE', academicYear = '2024-2025' } = req.query;
-    const emergencyPack = generateEmergencyPreparationPack({ programCode, academicYear });
+    const tenantId = req.user?.tenant_id || null;
+    const emergencyPack = await generateEmergencyPreparationPack({ programCode, academicYear, tenantId });
     res.json({
       success: true,
       emergencyPack,
+      data: emergencyPack.uiPack,
     });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });

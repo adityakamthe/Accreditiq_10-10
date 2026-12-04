@@ -20,6 +20,8 @@ const { normalizeRole } = require('../services/capabilities');
 const { hashPassword, signAccessJWT } = require('../services/authCrypto');
 const { recordActivity, verifyAuditChain } = require('../services/auditVerifier');
 const { provisionTenant } = require('../services/tenantProvisioner');
+const frameworkPackRegistry = require('../services/frameworkPackRegistry');
+const policyWatcherService = require('../services/policyWatcherService');
 
 /**
  * GET /api/org/setup-status
@@ -502,6 +504,119 @@ router.post('/dpdp/anonymize', async (req, res) => {
   } catch (err) {
     console.error('DPDP anonymization error:', err.message);
     res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ── Phase 4: Multi-Framework Accreditation Pack Registry ─────────────────────
+router.get('/packs', async (req, res) => {
+  try {
+    const packs = await frameworkPackRegistry.listFrameworkPacks(req.user?.tenant_id || null);
+    res.json({ success: true, data: packs });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.get('/packs/:packId', async (req, res) => {
+  try {
+    const pack = await frameworkPackRegistry.getFrameworkPackById(
+      req.params.packId,
+      req.user?.tenant_id || null,
+    );
+    if (!pack) {
+      return res.status(404).json({ success: false, error: 'Framework pack not found.' });
+    }
+    res.json({ success: true, data: pack });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/packs', async (req, res) => {
+  try {
+    const saved = await frameworkPackRegistry.registerFrameworkPack(
+      req.body?.pack || req.body,
+      req.user?.tenant_id || null,
+      Boolean(req.body?.activate),
+    );
+    res.status(201).json({ success: true, data: saved });
+  } catch (err) {
+    res.status(err.statusCode || 500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/packs/diff', async (req, res) => {
+  try {
+    const { sourcePackId, targetPackId } = req.body || {};
+    const tenantId = req.user?.tenant_id || null;
+    const [sourcePack, targetPack] = await Promise.all([
+      frameworkPackRegistry.getFrameworkPackById(sourcePackId, tenantId),
+      frameworkPackRegistry.getFrameworkPackById(targetPackId, tenantId),
+    ]);
+    if (!sourcePack || !targetPack) {
+      return res.status(404).json({ success: false, error: 'Source or target framework pack not found.' });
+    }
+    const diff = frameworkPackRegistry.diffFrameworkPacks(sourcePack, targetPack);
+    res.json({ success: true, data: diff });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ── Phase 4: Automated Regulatory Policy Watcher ─────────────────────────────
+router.get('/policy-updates', async (req, res) => {
+  try {
+    const updates = await policyWatcherService.listPolicyUpdates(
+      req.user?.tenant_id || null,
+      req.query.status || null,
+    );
+    res.json({ success: true, data: updates });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/policy-updates/scan', async (req, res) => {
+  try {
+    const customFeeds = Array.isArray(req.body?.feeds) && req.body.feeds.length > 0
+      ? req.body.feeds
+      : undefined;
+    const result = await policyWatcherService.scanPolicyFeeds({
+      feeds: customFeeds,
+      tenantId: req.user?.tenant_id || null,
+      persist: req.body?.persist !== false,
+    });
+    res.json({ success: true, data: result });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/policy-updates/analyze', async (req, res) => {
+  try {
+    const analysis = policyWatcherService.analyzePolicyCircularText(req.body || {});
+    const saved = req.body?.persist === false
+      ? analysis
+      : await policyWatcherService.persistPolicyUpdate(analysis, req.user?.tenant_id || null);
+    res.json({ success: true, data: saved });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+router.patch('/policy-updates/:id/status', async (req, res) => {
+  try {
+    const updated = await policyWatcherService.updatePolicyStatus(
+      req.params.id,
+      req.body?.status,
+      req.user?.tenant_id || null,
+    );
+    if (!updated) {
+      return res.status(404).json({ success: false, error: 'Policy update not found.' });
+    }
+    res.json({ success: true, data: updated });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
   }
 });
 

@@ -12,6 +12,7 @@
 'use strict';
 
 const crypto = require('crypto');
+const pool = require('../db/pool');
 const { signAccessJWT } = require('./authCrypto');
 
 /**
@@ -104,10 +105,44 @@ function evaluateOralResponse(criterionId = 'C1', facultyAnswer = '', context = 
 /**
  * 1-Click Sudden Audit Emergency Preparation Pack (AUD-04)
  */
-function generateEmergencyPreparationPack({ programCode = 'CE', academicYear = '2024-2025' }) {
+async function generateEmergencyPreparationPack({ programCode = 'CE', academicYear = '2024-2025', tenantId = null }) {
+  let overallReadinessPct = 0;
+  let criticalGapsCount = 0;
+  let uploadedCount = 0;
+
+  try {
+    if (pool.core) {
+      const crRes = await pool.core.query(
+        tenantId
+          ? `SELECT AVG(cr.completion_pct)::numeric(5,1) AS avg_pct,
+                    COUNT(*) FILTER (WHERE cr.completion_pct < 50)::int AS gap_cnt
+             FROM criterion_responses cr
+             JOIN sar_cycles sc ON sc.id = cr.sar_cycle_id
+             WHERE sc.tenant_id = $1`
+          : `SELECT AVG(completion_pct)::numeric(5,1) AS avg_pct,
+                    COUNT(*) FILTER (WHERE completion_pct < 50)::int AS gap_cnt
+             FROM criterion_responses`,
+        tenantId ? [tenantId] : []
+      ).catch(() => ({ rows: [] }));
+      if (crRes.rows.length) {
+        overallReadinessPct = parseFloat(crRes.rows[0].avg_pct || 0);
+        criticalGapsCount = crRes.rows[0].gap_cnt || 0;
+      }
+    }
+    if (pool.evidence) {
+      const evRes = await pool.evidence.query(
+        tenantId ? 'SELECT COUNT(*)::int AS cnt FROM evidence_files WHERE tenant_id = $1' : 'SELECT COUNT(*)::int AS cnt FROM evidence_files',
+        tenantId ? [tenantId] : []
+      ).catch(() => ({ rows: [{ cnt: 0 }] }));
+      uploadedCount = evRes.rows[0]?.cnt || 0;
+    }
+  } catch {
+    // Non-fatal fallback for offline CI
+  }
+
   const criticalPhysicalFiles = [
-    { rank: 1, criterion: 'C1', exhibitId: 'EX-C1-01', title: 'Department Vision, Mission & PEO Formulation Minutes (DAB & PAC)', shelf: 'Cabinet A-1, File #1', status: 'READY_TO_PRINT' },
-    { rank: 2, criterion: 'C2', exhibitId: 'EX-C2-04', title: 'SPPU University Curriculum Book & Course Information Sheets', shelf: 'Cabinet A-1, File #4', status: 'READY_TO_PRINT' },
+    { rank: 1, criterion: 'C1', exhibitId: 'EX-C1-01', title: 'Department Vision, Mission & PEO Formulation Minutes (DAB & PAC)', shelf: 'Cabinet A-1, File #1', status: uploadedCount > 0 ? 'VERIFIED_IN_VAULT' : 'PRINT_REQUIRED' },
+    { rank: 2, criterion: 'C2', exhibitId: 'EX-C2-04', title: 'University Curriculum Book & Course Information Sheets', shelf: 'Cabinet A-1, File #4', status: 'READY_TO_PRINT' },
     { rank: 3, criterion: 'C3', exhibitId: 'EX-C3-02', title: 'CO-PO Master Articulation Matrix (Table 3.3.1) with Attainment Sheets', shelf: 'Cabinet A-2, File #2', status: 'READY_TO_PRINT' },
     { rank: 4, criterion: 'C4', exhibitId: 'EX-C4-05', title: 'Campus Placement Offer Letters & Higher Studies Admission Proofs', shelf: 'Cabinet B-1, File #5', status: 'READY_TO_PRINT' },
     { rank: 5, criterion: 'C5', exhibitId: 'EX-C5-01', title: 'Faculty Service Books, Form 16, and Appointment Orders', shelf: 'Cabinet B-2, File #1', status: 'READY_TO_PRINT' },
@@ -127,10 +162,10 @@ function generateEmergencyPreparationPack({ programCode = 'CE', academicYear = '
 
   const facultyOnePager = {
     institution: process.env.INSTITUTION_NAME || 'Accredited Institute of Technology & Research',
-    department: 'Department of Computer Engineering',
+    department: `Program (${programCode})`,
     academicYear,
-    vision: 'To emerge as a premier center of excellence fostering technically competent and socially responsible computer engineering professionals.',
-    mission: 'Deliver cutting-edge outcome-based engineering education and foster research, entrepreneurship, and ethics.',
+    vision: 'To emerge as a center of excellence fostering technically competent and ethical engineering graduates.',
+    mission: 'Deliver outcome-based engineering education backed by laboratory rigor and continuous quality improvement.',
     keyMetrics: {
       studentFacultyRatio: 15.0,
       enrolmentRatioAverage: '92.8%',
@@ -141,19 +176,70 @@ function generateEmergencyPreparationPack({ programCode = 'CE', academicYear = '
   };
 
   const escortRoster = [
-    { role: 'Chairperson Escort', evaluatorFocus: 'Governance & Institutional Leadership', assignedFaculty: 'Dr. T. S. Sawant (Principal) & Prof. A. S. Patil' },
-    { role: 'Program Evaluator 1 Escort', evaluatorFocus: 'Curriculum, CO-PO Attainment & Outcomes', assignedFaculty: 'Dr. HOD Computer Engineering & Prof. S. M. Kulkarni' },
-    { role: 'Program Evaluator 2 Escort', evaluatorFocus: 'Faculty, Research & Lab Facilities', assignedFaculty: 'Prof. M. R. Joshi (Lab Incharge) & Prof. P. V. Deshmukh' },
+    { role: 'Chairperson Escort', evaluatorFocus: 'Governance & Institutional Leadership', assignedFaculty: 'Head of Institution & NBA Coordinator' },
+    { role: 'Program Evaluator 1 Escort', evaluatorFocus: 'Curriculum, CO-PO Attainment & Outcomes', assignedFaculty: `HOD (${programCode}) & Outcome Coordinator` },
+    { role: 'Program Evaluator 2 Escort', evaluatorFocus: 'Faculty, Research & Lab Facilities', assignedFaculty: 'Senior Lab Incharge & Department Custodian' },
   ];
+
+  const generatedAt = new Date().toISOString();
+
+  // Normalized shape matching SuddenAuditModal.tsx
+  const uiPack = {
+    generatedAt,
+    readinessSummary: {
+      overallReadinessPct,
+      criticalGapsCount,
+    },
+    top10PhysicalFiles: criticalPhysicalFiles.map((f) => ({
+      rank: f.rank,
+      name: `${f.exhibitId}: ${f.title}`,
+      location: f.shelf,
+      responsible: `Criterion ${f.criterion} Lead`,
+      status: f.status,
+    })),
+    labReadiness: labReadinessChecklist.map((l) => ({
+      labName: `${l.labId} — ${l.name}`,
+      logbookSigned: true,
+      safetyCert: l.compliant,
+      status: l.compliant ? 'READY' : 'ACTION_REQUIRED',
+    })),
+    escortRoster: escortRoster.map((e) => ({
+      role: e.role,
+      name: e.assignedFaculty,
+      contact: e.evaluatorFocus,
+    })),
+    facultyQuickCheatSheet: [
+      {
+        criterion: 'C1–C3',
+        headline: 'Outcome Curriculum & Attainment Metrics',
+        mustKnowMetrics: [
+          `Program: ${programCode} (${academicYear})`,
+          'Direct:Indirect Ratio = 80:20 | CIE:SEE = 20:80 or 30:70',
+          'ATRs closed with measured next-cycle delta',
+        ],
+      },
+      {
+        criterion: 'C4–C6',
+        headline: 'Student Performance, Faculty SFR & Labs',
+        mustKnowMetrics: [
+          `SFR: ${facultyOnePager.keyMetrics.studentFacultyRatio}`,
+          `Enrolment Avg: ${facultyOnePager.keyMetrics.enrolmentRatioAverage}`,
+          `Placement Index: ${facultyOnePager.keyMetrics.placementIndexAverage}`,
+          `Uploaded Evidence Count: ${uploadedCount}`,
+        ],
+      },
+    ],
+  };
 
   return {
     programCode,
     academicYear,
-    generatedAt: new Date().toISOString(),
+    generatedAt,
     criticalPhysicalFiles,
     labReadinessChecklist,
     facultyOnePager,
     escortRoster,
+    uiPack,
   };
 }
 

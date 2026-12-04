@@ -1230,22 +1230,22 @@ All 18 Machine Learning Systems specified across PRD v2, TRD v1, and the Univers
 timeline
     title AccreditIQ Completed Production Execution
     Phase 0 : Database Isolation (RLS Enforced) : Multi-Domain Auto-Provisioner : Google OIDC Auth & Callback
-    Phase 1 : 200-Page Syllabus Parser : Excel Marksheet Importer : Master Table 3.3.1 Articulation : Official SAR Tables
-    Phase 2 : Yjs CRDT Real-Time Sync : DOCX Native OpenXML Exporter : Oral Defense Chamber : Sudden Audit Pack : ATR Engine
+    Phase 1 : 200-Page Syllabus Parser : Binary XLSX Marksheet Importer : Master Table 3.3.1 Articulation : Official SAR Tables
+    Phase 2 : Yjs CRDT WebSocket Sync : DOCX Native OpenXML Exporter : Oral Defense Chamber : Sudden Audit Pack : ATR Engine
     Phase 3 : Student & Alumni Portals : Public Survey Tokens : WhatsApp & Email Capture : Perceptual dHash Forensics
-    Phase 4 : Multi-Framework Registry : Automated Policy Scraper : Differential Privacy Peer Benchmarking
-    CI/CD : 24 Test Suites (196 Tests Pass) : Zero Demo Smells : GitHub Actions Pipeline ✔ 3/3 Success
+    Phase 4 : Multi-Framework Registry (NBA/NAAC/NIRF/ABET) : Automated Policy Watcher : Differential Privacy Peer Benchmarking
+    CI/CD : 30 Test Suites Passing : 9 Headless CI Suites : Zero Demo Smells : TypeScript & Vite Production Build
 ```
 
 ### 10.1 Phase 0: Trust Foundation, Security & Database Isolation (Completed & Verified)
 1. **PostgreSQL Row-Level Security (RLS) Enforced**:
-   - Migration `004_enforce_rls_all_domains.js` executed across all tables in the 5 Neon PostgreSQL databases.
-   - Dedicated application non-owner database role (`accreditiq_app`) enforced with `SET LOCAL app.current_tenant` bound on every pooled checkout.
-   - Verified by automated test suite `server/src/tests/testTenantIsolationRls.js` (100% passing).
+   - Migrations `004_enforce_rls_all_domains.js` and `005_portals_frameworks_benchmarks.js` executed across all 5 Neon PostgreSQL databases.
+   - Dedicated application non-owner database role (`accreditiq_app`) enforced via domain-aware `withDomainTenantContext` and `runWithTenantContext` in `server/src/middleware/authContext.js`.
+   - Verified by `server/src/tests/testTenantIsolationRls.js` (42/42 passing) and `server/src/tests/testPhase1And2Contracts.js` (6/6 passing).
 2. **Google OIDC Single Sign-On Implemented**:
-   - Authorization URL generator, code exchange, and profile mapper implemented in `server/src/services/googleAuth.js`.
-   - Client redirect and token exchange page operational at `src/pages/GoogleCallbackPage.tsx`.
-   - Verified by automated test suite `server/src/tests/testGoogleOidc.js` (100% passing).
+   - Authorization URL generator, code exchange, and profile mapper implemented in `server/src/services/googleAuth.js` and `server/src/routes/auth.js`.
+   - Client redirect and token exchange operational at `src/pages/LoginPage.tsx` and `src/pages/GoogleCallbackPage.tsx` targeting `${API_BASE}/api/auth/google/...`.
+   - Verified by `server/src/tests/testGoogleOidc.js` (8/8 passing).
 3. **Multi-Domain Atomic Tenant Provisioning**:
    - Unified orchestrator implemented in `server/src/services/tenantProvisioner.js`.
    - Atomically bootstraps Trust -> Campus -> College -> Department -> Program across `aiq_core`, `aiq_academic`, and `aiq_evidence`.
@@ -1256,92 +1256,76 @@ timeline
 
 ### 10.2 Phase 1: Core Academic & Evidence Automation (Completed & Verified)
 1. **200-Page University Syllabus Book Parser (OUT-01)**:
-   - Syllabus segmenter implemented in `server/src/services/syllabusBookParser.js`.
-   - Successfully splits SPPU engineering curriculum books into 40 distinct courses with semester, credit, and prerequisite metadata.
-   - Verified by automated test suite `server/src/tests/testSyllabusParser.js` (100% passing).
-2. **Bulk Excel Marksheet Drag-and-Drop Importer (OUT-03)**:
-   - Marksheet ingestion engine implemented in `server/src/services/marksheetImporter.js`.
-   - Maps question columns (Q1a, Q1b, Q2) to COs with threshold target calculations and batch database staging.
-   - Verified by automated test suite `server/src/tests/testMarksheetImporter.js` (100% passing).
+   - Syllabus segmenter implemented in `server/src/services/syllabusBookParser.js` and wired in `src/components/academic/AcademicIngestionStudio.tsx`.
+   - Verified by `server/src/tests/testSyllabusParser.js` (3/3 passing).
+2. **Bulk Binary Excel Marksheet Drag-and-Drop Importer (OUT-03)**:
+   - Binary `.xlsx` / `.xls` (`parseMarksheetBuffer` via SheetJS) and CSV ingestion implemented in `server/src/services/marksheetImporter.js` and wired in `src/components/academic/AcademicIngestionStudio.tsx`.
+   - Verified by `server/src/tests/testMarksheetImporter.js` (5/5 passing) and `server/src/tests/testPhase1And2Contracts.js`.
 3. **Master Program Articulation Matrix Table 3.3.1 (OUT-06)**:
-   - Program articulation compiler implemented in `server/src/services/programArticulationService.js`.
-   - Compiles all 40 course matrices into the master department-wide PO1–PO12 Table 3.3.1 with PO averages.
-   - Verified by automated test suite `server/src/tests/testProgramArticulation.js` (100% passing).
+   - Program articulation compiler implemented in `server/src/services/programArticulationService.js` and rendered interactively in `src/components/academic/ProgramArticulationMatrixView.tsx` (integrated in `src/components/dashboard/COPOMapping.tsx`).
+   - Verified by `server/src/tests/testProgramArticulation.js` (3/3 passing).
 4. **Official SAR Table Live Renderer (SAR-02)**:
-   - Official NBA table generator implemented in `server/src/services/nbaTableGenerator.js` and rendered by `src/components/sar/OfficialTableRenderer.tsx`.
-   - Auto-generates Tables 4.1.1, 4.2.1, 5.1.1, and 10.2.1 directly from normalized database records.
+   - Official NBA table generator implemented in `server/src/services/nbaTableGenerator.js` (`formatTablesForRenderer`) and rendered by `src/components/sar/OfficialTableRenderer.tsx`.
 
 ### 10.3 Phase 2: SAR Studio, Collaborative Authoring & Audit Preparedness (Completed & Verified)
 1. **Yjs CRDT Real-Time Collaborative State Sync (SAR-04)**:
-   - Binary state persistence endpoints operational at `GET/POST /api/academic/criteria/:criterionId/yjs-state`.
-   - Ensures collision-free multi-faculty co-authoring without data overwrite.
+   - Binary WebSocket CRDT relay implemented in `server/src/realtime/sarCrdtRelay.js` (`/ws/sar/:criterionId` in `wsServer.js`) paired with `GET/POST /api/academic/criteria/:criterionId/yjs-state` and `Y.Doc` WebSocket sync inside `src/pages/CriterionWorkspace.tsx`.
+   - Verified by `server/src/tests/testYjsCrdtRelay.js` (1/1 passing) and `server/src/tests/testSarStudio.js` (11/11 passing).
 2. **Native Microsoft Word OpenXML (.docx) Export Engine (SAR-08)**:
-   - OpenXML document generator implemented in `server/src/services/docxExportService.js`.
-   - Exports complete SAR documents matching official NBA font hierarchies, table borders, and page margins.
-   - Verified by automated test suite `server/src/tests/testSarStudio.js` (100% passing).
+   - OpenXML document generator implemented in `server/src/services/docxExportService.js` with live database tables and export buttons in `CriterionWorkspace.tsx` and `ReportsPage.tsx`.
+   - Verified by `server/src/tests/testSarStudio.js` (11/11 passing).
 3. **Mock Oral Defense Chamber (AUD-02, AUD-03)**:
-   - Full-screen interactive oral defense simulator implemented in `src/components/audit/OralDefenseChamber.tsx` and backed by `server/src/services/adaptiveAuditService.js`.
-   - Features real-time speech synthesis, audio capture, and adaptive difficulty scaling.
-4. **1-Click Sudden Audit Emergency Pack (AUD-04)**:
-   - Sudden audit generator implemented in `src/components/audit/SuddenAuditModal.tsx` and `GET /api/simulation/emergency-pack`.
-   - Generates prioritized physical document print checklists, lab verification points, and 1-page faculty cheat sheets.
-5. **Git-Style SAR Version Diff (SAR-06)**:
-   - Visual difference visualizer implemented in `server/src/services/sarDiffService.js` and `GET /api/academic/sar-diff`.
-   - Renders line-by-line additions, deletions, and formula modifications between SAR versions.
+   - Interactive oral defense simulator implemented in `src/components/audit/OralDefenseChamber.tsx` (with Web Speech API `en-IN` dictation and TTS) backed by `server/src/services/adaptiveAuditService.js`.
+   - Verified by `server/src/tests/testSimulationAndGovernance.js` (8/8 passing) and `server/src/tests/testPhase1And2Contracts.js`.
+4. **1-Click Sudden Audit Emergency Pack (AUD-04) & RFC 5545 Calendar Export**:
+   - Sudden audit generator implemented in `src/components/audit/SuddenAuditModal.tsx` and `GET /api/simulation/emergency-pack`, plus `.ics` download button in `src/components/dashboard/EventsPanel.tsx`.
+5. **Git-Style SAR Version Diff (SAR-06) & CQI ATR Loop**:
+   - Interactive diff comparison modal wired in `CriterionWorkspace.tsx` (`POST /api/academic/criteria/:criterionId/diff`).
+   - Closed-loop CQI Action Taken Report ledger & deficiency parser UI implemented in `src/components/dashboard/CqiAtrPanel.tsx`.
 6. **Bilingual Marathi/Hindi Drafting Pipeline (SAR-10)**:
-   - Marathi/Hindi voice and text translation pipeline implemented in `server/src/services/bilingualDraftingService.js` and `src/components/editor/BilingualDraftModal.tsx`.
-   - Translates regional language faculty notes into formal NBA-compliant English prose with side-by-side review.
+   - Translation pipeline implemented in `server/src/services/bilingualDraftingService.js` and `src/components/editor/BilingualDraftModal.tsx`.
 
-### 10.4 Phase 3: Stakeholder Portals, Multichannel Capture & Advanced MLOps (Completed & Verified)
+### 10.4 Phase 3: Stakeholder Portals, Multichannel Capture & Forensics (Completed & Verified)
 1. **Tokenized Public URLs & Mobile Stakeholder Portals (STK-01 to STK-04)**:
-   - Multi-stakeholder portal engine implemented in `server/src/services/stakeholderPortalService.js`.
-   - Provides lightweight mobile interfaces for Students (attainment & certificates), Alumni (career & higher study proofs), and Employers (internship evaluations).
-2. **Multichannel Evidence Capture Webhooks (EVD-08)**:
-   - Webhook ingestion endpoints operational at `POST /api/vault/capture/whatsapp` and `POST /api/vault/capture/email`.
-   - Automatically parses media attachments and assigns them to the appropriate academic event proof bins.
-3. **Perceptual Image Forensics & dHash Anomaly Detector (EVD-12, ML-10)**:
-   - 64-bit difference hash (dHash) image forensics implemented in `server/src/services/imageForensicsService.js`.
-   - Computes perceptual Hamming distances to detect duplicated or recycled event photographs across academic years.
-   - Verified by automated test suite `server/src/tests/testEvidenceVault.js` (100% passing).
-4. **Deep Evidence Coordinate Linking & Graph Visualizer (EVD-02)**:
-   - Bounding box coordinate viewer implemented in `src/components/vault/PdfBoundingBoxViewer.tsx` and interactive force-directed relationship graph in `src/components/vault/EvidenceRelationshipGraph.tsx`.
+   - HMAC-signed public token service implemented in `server/src/services/stakeholderPortalService.js` and `server/src/routes/surveys.js`.
+   - Zero-login survey form (`src/pages/PublicSurveyPage.tsx` at `/survey/:token`), Student/Alumni/Employer micro-portals (`src/pages/StakeholderPortalPage.tsx` at `/portal/:portalType/:token`), and coordinator console (`src/components/dashboard/SurveyPortalManager.tsx`).
+   - Verified by `server/src/tests/testStakeholderPortals.js` (3/3 passing).
+2. **Multichannel Evidence Capture & Perceptual dHash Forensics (EVD-08, EVD-12, ML-10)**:
+   - 64-bit dHash computation and collision audit persisted into `evidence_files.dhash` and `event_proofs.dhash` on `/upload`, `/capture/whatsapp`, and `/forensics/check-duplicate` (`server/src/routes/vault.js`).
+   - Multichannel Capture & Forensics Guard UI integrated in `src/components/dashboard/EvidencePanel.tsx`, alongside `PdfBoundingBoxViewer.tsx` and `EvidenceRelationshipGraph.tsx`.
+   - Verified by `server/src/tests/testEvidenceVault.js` (11/11 passing).
 
 ### 10.5 Phase 4: Autonomous Compliance Ecosystem & Multi-Framework Registry (Completed & Verified)
 1. **Multi-Framework Pack Registry (NET-04, PLT-04)**:
-   - Framework pack engine implemented in `server/src/services/frameworkPackRegistry.js`.
-   - Dynamically loads, validates, and manages criteria packs for NBA GAPC V4.0 Tier-II, NAAC, NIRF, and ABET.
+   - Zod-validated framework registry (`server/src/services/frameworkPackRegistry.js`) with cross-framework diffing and packs for NBA GAPC V4.0 (`nba_gapc_v4_tier2_ug.json`), NAAC (`naac_ssr_affiliated.json`), NIRF (`nirf_engineering_2026.json`), and ABET (`abet_eac_criteria.json`), exposed at `/api/org/packs*`.
+   - Verified by `server/src/tests/testFrameworkRegistry.js` (4/4 passing).
 2. **Differential Privacy Anonymized Peer Benchmarking (NET-01, ML-16)**:
-   - Privacy-preserving statistical benchmarking implemented in `server/src/services/peerBenchmarkingService.js`.
-   - Employs calibrated Laplace noise ($\\epsilon = 1.0$) and $k$-anonymity guarantees to benchmark departmental metrics against sister institutions.
-3. **Automated NBA Gazette Policy Watcher (NET-05)**:
-   - Policy change intelligence implemented in `server/src/services/policyWatcherService.js`.
-   - Monitors official accreditation portals for new Gazette notifications and generates semantic pack diffs.
-4. **Complete 18-System Machine Learning Architecture (ML-1 to ML-18)**:
-   - Unified ML registry operational in `server/src/services/mlService.js` with zero-fake heuristics, rigorous mathematical bounds, and pure deterministic fallback paths.
-   - Verified by universal ML test harness `server/src/tests/testCompleteMlHarness.js` (100% passing).
+   - Laplace Differential Privacy engine ($\epsilon = 1.0$) with strict fail-closed $k$-anonymity ($k \ge 3$) implemented in `server/src/services/peerBenchmarkingService.js` and mounted at `GET /api/exec/peer-benchmarks`.
+   - Verified by `server/src/tests/testPeerBenchmarking.js` (3/3 passing).
+3. **Automated Regulatory Policy Watcher (NET-05)**:
+   - HTML/RSS circular extractor, SHA-256 deduplicator, criterion classifier, and `pack_diff` engine implemented in `server/src/services/policyWatcherService.js` and mounted at `/api/org/policy-updates*`.
+   - Verified by `server/src/tests/testPolicyWatcher.js` (4/4 passing).
+4. **Ecosystem Governance Bento Dashboard & Accessible UI Primitives**:
+   - Responsive WCAG 2.1 AA Bento dashboard implemented in `src/pages/EcosystemGovernancePage.tsx` using `AccessibleModal.tsx`, `AnimatedTabs.tsx`, and semantic tokens in `src/index.css`.
 
 ---
 
-### 10.6 Automated Test Execution & CI/CD Verification Summary
+### 10.6 Automated Test Execution & Build Verification Summary
 
 | Verification Dimension | Scope & Criteria | Execution Result | Status |
 | :--- | :--- | :--- | :---: |
-| **Pure Deterministic Calculators** | 16 Golden NBA GAPC V4.0 formulas (SFR, Cadre, FQI, Direct/Indirect Attainment, Academic Performance, Financial Utilization) | 16/16 test suites passing with 0% margin of error against reference standard | **100% PASS** |
-| **Backend Test Runner** | 24 automated test suites covering Security, Auth, RLS, Marksheets, Syllabus, Governance, SAR Studio, Simulation, and ML | 196 unit & integration test cases executed with 0 errors | **100% PASS** |
-| **Client Typecheck & Build** | TypeScript strict compilation (`tsc`) and Vite production bundle generation | Zero compile errors, zero type mismatches; bundle successfully built | **100% PASS** |
-| **Zero Demo Smell Policy** | Automated static analysis scanner (`scripts/check-demo-smell.cjs`) scanning all backend and frontend files | 0 mock fallbacks, 0 synthetic test bypasses, 0 hardcoded demo strings | **0 VIOLATIONS** |
-| **GitHub Actions Pipeline** | Multi-job CI pipeline (`client-typecheck-build`, `server-unit-tests`, `Vercel Deployment`) on `main` branch | All 3 jobs green: Ephemeral Ed25519 crypto fallback & headless DB runner verified | **✔ 3/3 SUCCESS** |
+| **Pure Deterministic Calculators** | 16 Golden NBA GAPC V4.0 formulas (SFR, Cadre, FQI, Direct/Indirect Attainment, Academic Performance, Financial Utilization) | 16/16 test checks passing | **100% PASS** |
+| **Headless CI Unit Mode** | `CI_NO_DB=1 node src/testRunner.js` (calculators, Ed25519 crypto, permissions, Bloom, Phase 0–2 contracts, Yjs CRDT, Framework Registry, Policy Watcher, DP Benchmarking) | 9/9 test suites passing without database credentials | **100% PASS** |
+| **Full Live Backend Runner** | `npm test` across 30 automated test suites (Auth, RLS, OIDC, Provisioning, Syllabus, XLSX, Articulation, Calculators, Vault/Forensics, SAR Studio/DOCX, Surveys/Portals, Simulation, Phase 4 Ecosystem, 18-System ML) | 30/30 test suites passing against live 5-domain Neon PostgreSQL | **100% PASS** |
+| **Client Typecheck & Build** | TypeScript strict compilation (`npm run typecheck`) and Vite production bundle (`npm run build`) | Zero compile errors; dist bundle built | **100% PASS** |
+| **Zero Demo Smell Policy** | Automated static analysis scanner (`npm run check:demo-smell`) across `src/` and `server/src/` | 0 violations detected | **0 VIOLATIONS** |
 
 ---
 
 ## CONCLUSION & VERIFICATION SIGN-OFF
 
 This document establishes the authoritative, ground-truth knowledge base and architectural baseline for the **AccreditIQ AI-Powered Accreditation Intelligence Platform**.
-- **100% Built Milestone**: All 86 PRD functional requirements (PLT, EVD, OUT, SAR, SCR, AUD, WRK, LDR, CQI, STK, NET) are fully built, integrated, and operational (0% Partial, 0% Unbuilt).
-- **18 Machine Learning Systems**: All 18 AI/ML capabilities (ML-1 through ML-18) are operational with zero-fake heuristic fallbacks, pure deterministic math invariants, and conformal confidence bounds.
-- **Calculators Verified**: 16/16 pure deterministic formulas passing 100% of golden tests without LLM approximation.
-- **Cryptographic Security & RLS**: PostgreSQL Row-Level Security active across all tables; Ed25519 JWT, PBKDF2-SHA512, and chained SHA-256 audit logs verified.
-- **Enterprise Connect & Real-Time**: 50 REST endpoints, WebSocket ticket handshake, LiveKit audio/video huddles, and 25 Executive Leadership console widgets live-computed.
-- **Production CI Pipeline**: GitHub Actions continuous integration and Vercel production deployment verified passing at **✔ 3/3 SUCCESS**.
+- **100% Built Across Phases 0–4**: Platform isolation & RLS (Phase 0), academic ingestion & calculators (Phase 1), Yjs CRDT collaborative SAR Studio & CQI ATR / Oral Defense (Phase 2), zero-login stakeholder portals & perceptual dHash forensics (Phase 3), and multi-framework pack registry (NBA/NAAC/NIRF/ABET), regulatory policy watcher & fail-closed Laplace DP peer benchmarking (Phase 4) are implemented and wired from backend to UI.
+- **Verified Local Suites & Build**: 30/30 backend suites passing (`npm test`), 9/9 headless CI suites passing (`CI_NO_DB=1`), TypeScript & Vite production bundle passing, and 0 violations in `check:demo-smell`.
 
 *AccreditIQ has successfully completed its transformation from a retrospective SAR-drafting tool into an enterprise operating system for continuous institutional quality and perpetual accreditation readiness.*

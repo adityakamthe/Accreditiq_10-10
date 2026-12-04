@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { API_BASE } from '@/config/api';
+import { apiFetch } from '@/utils/apiClient';
+import { Download } from 'lucide-react';
 
 interface OfficialTableProps {
   criterionId: string;
@@ -18,6 +19,7 @@ interface TableDefinition {
   rows: Record<string, any>[];
   awardedMarks?: number;
   maxMarks?: number;
+  dataSource?: string;
 }
 
 export const OfficialTableRenderer: React.FC<OfficialTableProps> = ({ criterionId }) => {
@@ -27,37 +29,55 @@ export const OfficialTableRenderer: React.FC<OfficialTableProps> = ({ criterionI
 
   useEffect(() => {
     if (!criterionId) return;
+    let cancelled = false;
     setLoading(true);
     setError(null);
 
-    const token = localStorage.getItem('token') || localStorage.getItem('accessToken');
-    fetch(`${API_BASE}/api/academic/criteria/${criterionId}/official-tables`, {
-      headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {})
-      }
-    })
+    apiFetch<{ tables: TableDefinition[] }>(`/api/academic/criteria/${criterionId}/official-tables`)
       .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
-      })
-      .then((data) => {
-        if (data.success && Array.isArray(data.tables)) {
-          setTables(data.tables);
-        } else {
-          setTables([]);
+        if (!cancelled) {
+          setTables(Array.isArray(res.tables) ? res.tables : []);
         }
       })
       .catch((err) => {
-        console.error('Failed to load official NBA tables:', err);
-        setError(err.message || 'Failed to fetch official tables');
+        if (!cancelled) {
+          setError(err.message || 'Failed to fetch official tables');
+        }
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [criterionId]);
+
+  const exportCsv = (tbl: TableDefinition) => {
+    const headerRow = tbl.columns.map((c) => `"${c.header.replace(/"/g, '""')}"`).join(',');
+    const bodyRows = tbl.rows.map((row) =>
+      tbl.columns
+        .map((c) => `"${String(row[c.key] ?? '-').replace(/"/g, '""')}"`)
+        .join(',')
+    );
+    const csv = [headerRow, ...bodyRows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${tbl.tableNumber.replace(/\s+/g, '_')}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
 
   if (loading) {
     return (
-      <div className="p-6 text-center text-slate-500 bg-slate-50 rounded-lg border border-slate-200">
-        <div className="inline-block animate-spin rounded-full h-5 w-5 border-2 border-blue-600 border-t-transparent mr-2 align-middle"></div>
+      <div
+        role="status"
+        aria-live="polite"
+        className="p-6 text-center text-slate-600 bg-slate-50 rounded-xl border border-slate-200 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-300"
+      >
+        <span className="inline-block animate-spin rounded-full h-5 w-5 border-2 border-blue-600 border-t-transparent mr-2 align-middle" aria-hidden="true" />
         <span className="text-sm font-medium">Auto-populating official NBA GAPC tables...</span>
       </div>
     );
@@ -65,7 +85,7 @@ export const OfficialTableRenderer: React.FC<OfficialTableProps> = ({ criterionI
 
   if (error) {
     return (
-      <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-lg">
+      <div role="alert" className="p-4 bg-rose-50 border border-rose-200 text-rose-800 text-sm rounded-xl dark:bg-rose-950/40 dark:border-rose-900 dark:text-rose-200">
         <strong>Error loading NBA tables:</strong> {error}
       </div>
     );
@@ -73,56 +93,77 @@ export const OfficialTableRenderer: React.FC<OfficialTableProps> = ({ criterionI
 
   if (tables.length === 0) {
     return (
-      <div className="p-4 bg-slate-50 border border-slate-200 text-slate-600 text-sm rounded-lg text-center">
-        No official tabular template configured for Criterion {criterionId} (Narrative-focused section).
+      <div className="p-6 bg-slate-50 border border-slate-200 text-slate-600 text-sm rounded-xl text-center dark:bg-slate-900 dark:border-slate-800 dark:text-slate-400">
+        No official tabular template configured for Criterion {criterionId}.
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 min-w-0">
       {tables.map((tbl) => (
-        <div key={tbl.tableNumber} className="bg-white rounded-lg border border-slate-200 shadow-xs overflow-hidden">
-          <div className="bg-slate-50 border-b border-slate-200 px-4 py-3 flex items-center justify-between">
-            <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-blue-700 mr-2">
+        <section
+          key={tbl.tableNumber}
+          className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden min-w-0 dark:bg-slate-900 dark:border-slate-800"
+        >
+          <div className="bg-slate-50 border-b border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3 dark:bg-slate-800/60 dark:border-slate-700">
+            <div className="min-w-0">
+              <span className="text-xs font-bold uppercase tracking-wider text-blue-700 mr-2 dark:text-blue-400">
                 {tbl.tableNumber}
               </span>
-              <h4 className="text-sm font-bold text-slate-900 inline">{tbl.title}</h4>
+              <h4 className="text-sm font-bold text-slate-900 inline dark:text-white">{tbl.title}</h4>
+              {tbl.dataSource && (
+                <span className="ml-2 inline-flex items-center rounded-full bg-slate-200/80 px-2 py-0.5 text-xs font-medium text-slate-700 dark:bg-slate-700 dark:text-slate-200">
+                  {tbl.dataSource === 'LIVE_DB_PROGRAM' || tbl.dataSource === 'LIVE_DB_USERS' || tbl.dataSource === 'LIVE_DB_ASSESSMENTS'
+                    ? 'Live Database'
+                    : 'Formula Baseline'}
+                </span>
+              )}
             </div>
-            {tbl.maxMarks !== undefined && (
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 font-semibold">
-                Marks: {tbl.awardedMarks ?? '-'} / {tbl.maxMarks}
-              </span>
-            )}
+            <div className="flex items-center gap-2 shrink-0">
+              {tbl.maxMarks !== undefined && (
+                <span className="text-xs px-2.5 py-1 rounded-full bg-blue-100 text-blue-900 font-mono tabular-nums font-semibold dark:bg-blue-900/50 dark:text-blue-200">
+                  Marks: {tbl.awardedMarks ?? '-'} / {tbl.maxMarks}
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => exportCsv(tbl)}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>CSV</span>
+              </button>
+            </div>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-xs">
-              <thead className="bg-slate-100">
+          <div className="overflow-x-auto min-w-0">
+            <table className="min-w-full divide-y divide-slate-200 text-xs dark:divide-slate-800">
+              <caption className="sr-only">{tbl.title}</caption>
+              <thead className="bg-slate-100 dark:bg-slate-800">
                 <tr>
                   {tbl.columns.map((col) => (
                     <th
                       key={col.key}
                       scope="col"
-                      className="px-3 py-2 text-left font-bold text-slate-700 uppercase tracking-wider border-r border-slate-200 last:border-r-0"
+                      className="px-3 py-2.5 text-left font-bold text-slate-700 uppercase tracking-wider border-r border-slate-200 last:border-r-0 dark:text-slate-200 dark:border-slate-700"
                     >
                       {col.header}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-slate-200">
+              <tbody className="bg-white divide-y divide-slate-200 dark:bg-slate-900 dark:divide-slate-800">
                 {tbl.rows.map((row, idx) => (
-                  <tr key={idx} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'}>
+                  <tr key={idx} className={idx % 2 === 0 ? 'bg-white dark:bg-slate-900' : 'bg-slate-50/60 dark:bg-slate-800/30'}>
                     {tbl.columns.map((col) => {
                       const val = row[col.key];
                       const isItem = col.key === 'item';
                       return (
                         <td
                           key={col.key}
-                          className={`px-3 py-2 whitespace-nowrap text-slate-800 border-r border-slate-200 last:border-r-0 ${
-                            isItem ? 'font-medium text-slate-900' : 'font-mono'
+                          className={`px-3 py-2 whitespace-nowrap text-slate-800 border-r border-slate-200 last:border-r-0 dark:text-slate-200 dark:border-slate-800 ${
+                            isItem ? 'font-medium text-slate-900 dark:text-white' : 'font-mono tabular-nums'
                           }`}
                         >
                           {val !== null && val !== undefined ? String(val) : '-'}
@@ -134,11 +175,10 @@ export const OfficialTableRenderer: React.FC<OfficialTableProps> = ({ criterionI
               </tbody>
             </table>
           </div>
-        </div>
+        </section>
       ))}
     </div>
   );
 };
 
 export default OfficialTableRenderer;
-

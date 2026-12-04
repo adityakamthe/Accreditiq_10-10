@@ -35,7 +35,7 @@ export default function GoogleCallbackPage() {
         setStatusMessage('Completing secure handshake with AccreditIQ identity provider...');
         const redirectUri = `${window.location.origin}/auth/google/callback`;
 
-        const res = await fetch(`${API_BASE}/auth/google/callback`, {
+        const res = await fetch(`${API_BASE}/api/auth/google/callback`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ code, redirectUri }),

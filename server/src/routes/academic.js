@@ -14,6 +14,7 @@ const {
 } = require('../services/syllabusBookParser');
 const {
   parseMarksheetCsvOrText,
+  parseMarksheetBuffer,
   commitMarksheetAssessments,
   getCourseAssessments,
 } = require('../services/marksheetImporter');
@@ -616,20 +617,19 @@ router.post('/syllabus/commit', authenticateJWT, async (req, res) => {
   }
 });
 
-// ── POST /api/academic/marksheet/parse (OUT-03 Marksheet Parser) ──────────
+// ── POST /api/academic/marksheet/parse (OUT-03 Marksheet Parser CSV + XLSX) ──
 router.post('/marksheet/parse', upload.single('file'), async (req, res) => {
   try {
-    let content = req.body.csvText;
-    if (req.file) {
-      content = req.file.buffer.toString('utf8');
-    }
-
-    if (!content || !content.trim()) {
-      return res.status(400).json({ success: false, error: 'CSV file or csvText is required.' });
-    }
-
     const targetThreshold = parseFloat(req.body.targetThreshold) || 60;
-    const result = parseMarksheetCsvOrText(content, { targetThreshold });
+    let result;
+
+    if (req.file) {
+      result = parseMarksheetBuffer(req.file.buffer, req.file.originalname, { targetThreshold });
+    } else if (req.body.csvText && req.body.csvText.trim()) {
+      result = parseMarksheetCsvOrText(req.body.csvText, { targetThreshold });
+    } else {
+      return res.status(400).json({ success: false, error: 'XLSX/CSV file or csvText is required.' });
+    }
 
     res.json({
       success: true,

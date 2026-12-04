@@ -75,11 +75,14 @@ router.get('/', async (req, res) => {
   }
 });
 
-// ── POST /api/events/:id/proof ──────────────────────────────────────────────
-router.post('/:id/proof', async (req, res) => {
+// ── POST /api/events/:id/proof & /proofs ────────────────────────────────────
+async function attachProofHandler(req, res) {
   await ensureTables();
   const { id } = req.params;
-  const { proofType, fileName, storageUrl, sha256Hash } = req.body;
+  const proofType = req.body.proofType || req.body.proof_type;
+  const fileName = req.body.fileName || req.body.file_name;
+  const storageUrl = req.body.storageUrl || req.body.storage_url;
+  const sha256Hash = req.body.sha256Hash || req.body.sha256_hash;
 
   if (!proofType || !fileName || !storageUrl) {
     return res.status(400).json({ success: false, error: 'proofType, fileName, and storageUrl are required' });
@@ -97,26 +100,29 @@ router.post('/:id/proof', async (req, res) => {
     console.error('Attach proof error:', err.message);
     res.status(500).json({ success: false, error: err.message });
   }
-});
+}
 
-// ── POST /api/events/:id/status (Event Evidence Gate EVD-07) ─────────────────
-router.post('/:id/status', async (req, res) => {
+router.post('/:id/proof', attachProofHandler);
+router.post('/:id/proofs', attachProofHandler);
+
+// ── POST & PATCH /api/events/:id/status (Event Evidence Gate EVD-07) ────────
+async function updateEventStatusHandler(req, res) {
   await ensureTables();
   const { id } = req.params;
-  const { newStatus } = req.body;
+  const newStatus = req.body.newStatus || req.body.status;
 
   if (!['SCHEDULED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'].includes(newStatus)) {
     return res.status(400).json({ success: false, error: 'Invalid event status' });
   }
 
   try {
-    // ── STRICT GATE CHECK: Transition to COMPLETED requires 3 proofs ──────────
     if (newStatus === 'COMPLETED') {
-      const { rows: proofs } = await pool.evidence.query(`
-        SELECT proof_type FROM event_proofs WHERE event_id = $1;
-      `, [id]);
+      const { rows: proofs } = await pool.evidence.query(
+        'SELECT proof_type FROM event_proofs WHERE event_id = $1;',
+        [id]
+      );
 
-      const proofTypes = proofs.map(p => p.proof_type);
+      const proofTypes = proofs.map((p) => p.proof_type);
       const missing = [];
       if (!proofTypes.includes('ATTENDANCE')) missing.push('Attendance Sheet (ATTENDANCE)');
       if (!proofTypes.includes('GEOTAG_PHOTO')) missing.push('Geotagged Photo (GEOTAG_PHOTO)');
@@ -132,12 +138,10 @@ router.post('/:id/status', async (req, res) => {
       }
     }
 
-    const { rows } = await pool.evidence.query(`
-      UPDATE department_events
-      SET status = $1
-      WHERE id = $2
-      RETURNING *;
-    `, [newStatus, id]);
+    const { rows } = await pool.evidence.query(
+      'UPDATE department_events SET status = $1 WHERE id = $2 RETURNING *;',
+      [newStatus, id]
+    );
 
     res.json({
       success: true,
@@ -148,7 +152,10 @@ router.post('/:id/status', async (req, res) => {
     console.error('Update event status error:', err.message);
     res.status(500).json({ success: false, error: err.message });
   }
-});
+}
+
+router.post('/:id/status', updateEventStatusHandler);
+router.patch('/:id/status', updateEventStatusHandler);
 
 // ── GET /api/events/calendar.ics (WRK-01) ──────────────────────
 const { generateIcsCalendarFeed } = require('../services/calendarExportService');

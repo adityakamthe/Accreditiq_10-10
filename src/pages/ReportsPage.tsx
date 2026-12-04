@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useCriteria } from '@/hooks/useDashboardData';
 import { API_BASE } from '@/config/api';
+import { getAuthHeaders } from '@/utils/apiClient';
 
 function barColor(pct: number, status: string) {
   if (status === 'Complete') return '#2563EB';
@@ -27,6 +28,31 @@ export default function ReportsPage() {
   );
   const [showPreview, setShowPreview] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [exportingDocx, setExportingDocx] = useState(false);
+  const [docxCriterion, setDocxCriterion] = useState('C4');
+
+  const handleExportDocx = async () => {
+    setExportingDocx(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/academic/criteria/${docxCriterion}/export-docx`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+        body: JSON.stringify({ academicYear: '2024-2025' }),
+      });
+      if (!res.ok) throw new Error('DOCX generation failed on server');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `NBA_SAR_${docxCriterion}.docx`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err: any) {
+      alert(`DOCX export failed: ${err.message}`);
+    } finally {
+      setExportingDocx(false);
+    }
+  };
 
   const handleExportPdf = async () => {
     setExporting(true);
@@ -56,8 +82,8 @@ export default function ReportsPage() {
   };
 
   const list = criteria ?? [];
-  const tot  = list.reduce((s, c) => s + c.maxMarks, 0);
-  const ach  = list.reduce((s, c) => s + c.scoredMarks, 0);
+  const tot = list.reduce((s, c) => s + c.maxMarks, 0);
+  const ach = list.reduce((s, c) => s + c.scoredMarks, 0);
 
   return (
     <div className="flex flex-col gap-4">
@@ -102,8 +128,9 @@ export default function ReportsPage() {
             ))}
           </div>
 
-          <div className="flex gap-2 pt-2" style={{ borderTop: '1px solid var(--border)' }}>
+          <div className="flex flex-wrap items-center gap-2 pt-2" style={{ borderTop: '1px solid var(--border)' }}>
             <button
+              type="button"
               className="btn-outline-blue text-xs px-3 py-1.5 flex items-center gap-1.5"
               onClick={handleExportPdf}
               disabled={exporting}
@@ -117,7 +144,27 @@ export default function ReportsPage() {
                 '↓ Export PDF'
               )}
             </button>
+            <select
+              aria-label="Criterion for DOCX export"
+              value={docxCriterion}
+              onChange={(e) => setDocxCriterion(e.target.value)}
+              className="text-xs rounded px-2 py-1.5"
+              style={{ background: 'var(--bg-input)', border: '1px solid var(--border-dk)', color: 'var(--text-primary)' }}
+            >
+              {['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C9', 'C10'].map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
             <button
+              type="button"
+              className="btn-secondary text-xs px-3 py-1.5"
+              onClick={handleExportDocx}
+              disabled={exportingDocx}
+            >
+              {exportingDocx ? 'Compiling .docx...' : '↓ Export Word (.docx)'}
+            </button>
+            <button
+              type="button"
               className="btn-primary text-xs px-3 py-1.5"
               onClick={() => setShowPreview(true)}
             >

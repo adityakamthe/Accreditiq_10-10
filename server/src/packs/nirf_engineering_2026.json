@@ -1,0 +1,92 @@
+{
+  "pack_id": "nirf_engineering_2026",
+  "framework": "NIRF",
+  "variant": "National Institutional Ranking Framework — Engineering Category 2026",
+  "version": "2026.1.0",
+  "total_marks": 100,
+  "institution_type": "Engineering Institutions (UG / PG / Doctoral)",
+  "program_outcomes": [],
+  "criteria": [
+    {
+      "id": "TLR",
+      "number": 1,
+      "title": "Teaching, Learning & Resources",
+      "max_marks": 30,
+      "cluster": "Inputs & Faculty",
+      "subcriteria": [
+        { "id": "SS", "title": "Student Strength including Doctoral Students", "marks": 6 },
+        { "id": "FSR", "title": "Faculty-Student Ratio with Emphasis on Permanent Faculty", "marks": 9 },
+        { "id": "FQE", "title": "Combined Metric for Faculty with PhD and Experience", "marks": 6 },
+        { "id": "FRU", "title": "Financial Resources and their Utilisation", "marks": 9 }
+      ],
+      "required_evidence": [
+        "AISHE & NIRF verified faculty roster with PhD award dates",
+        "Audited recurring & capital expenditure per student (3-year window)"
+      ]
+    },
+    {
+      "id": "RP",
+      "number": 2,
+      "title": "Research and Professional Practice",
+      "max_marks": 30,
+      "cluster": "Research Output",
+      "subcriteria": [
+        { "id": "PU", "title": "Combined Metric for Publications (WoS / Scopus)", "marks": 10 },
+        { "id": "QP", "title": "Quality of Publications (Citation Impact & Top-25%)", "marks": 12 },
+        { "id": "IPR", "title": "IPR and Patents Published and Granted", "marks": 4 },
+        { "id": "FPPP", "title": "Footprint of Projects and Professional Practice", "marks": 4 }
+      ],
+      "required_evidence": [
+        "Indexed Scopus/Web of Science bibliometric export",
+        "Granted patent certificates and sponsored consultancy receipts"
+      ]
+    },
+    {
+      "id": "GO",
+      "number": 3,
+      "title": "Graduation Outcomes",
+      "max_marks": 20,
+      "cluster": "Student Success",
+      "subcriteria": [
+        { "id": "GPH", "title": "Combined Metric for Placement and Higher Studies", "marks": 8 },
+        { "id": "GUE", "title": "Metric for University Examinations", "marks": 3 },
+        { "id": "GMS", "title": "Median Salary of Placed Graduates", "marks": 5 },
+        { "id": "GPHD", "title": "Metric for Graduating PhD Students", "marks": 4 }
+      ],
+      "required_evidence": [
+        "3-year placement & median CTC payroll verification table",
+        "University final-year pass percentage gazettes"
+      ]
+    },
+    {
+      "id": "OI",
+      "number": 4,
+      "title": "Outreach and Inclusivity",
+      "max_marks": 10,
+      "cluster": "Diversity & Access",
+      "subcriteria": [
+        { "id": "RD", "title": "Percentage of Students from Other States/Countries", "marks": 3 },
+        { "id": "WD", "title": "Percentage of Women Students and Women Faculty", "marks": 3 },
+        { "id": "ESCS", "title": "Economically and Socially Challenged Students", "marks": 2 },
+        { "id": "PCS", "title": "Facilities for Physically Challenged Students", "marks": 2 }
+      ],
+      "required_evidence": [
+        "State domicile & gender admission summary tables",
+        "Campus accessibility audit photos (ramps, tactile paths, lifts)"
+      ]
+    },
+    {
+      "id": "PR",
+      "number": 5,
+      "title": "Peer Perception",
+      "max_marks": 10,
+      "cluster": "Reputation",
+      "subcriteria": [
+        { "id": "PR1", "title": "Academic Peers and Employers Survey Perception Score", "marks": 10 }
+      ],
+      "required_evidence": [
+        "Verified Employer & Academic Peer contact registry for perception outreach"
+      ]
+    }
+  ]
+}

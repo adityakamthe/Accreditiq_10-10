@@ -19,6 +19,7 @@ const { WebSocketServer, WebSocket } = require('ws');
 const pool = require('../db/pool');
 const { wsTickets } = require('../routes/connect');
 const { canMention } = require('../services/connectPermissions');
+const { createSarCrdtWss } = require('./sarCrdtRelay');
 const crypto = require('crypto');
 
 // Map of userId -> Set<WebSocket>
@@ -41,9 +42,20 @@ function bufferEvent(event) {
  */
 function initWebSocketServer(httpServer) {
   const wss = new WebSocketServer({ noServer: true });
+  const sarWss = createSarCrdtWss();
 
   httpServer.on('upgrade', (request, socket, head) => {
     const url = new URL(request.url, `http://${request.headers.host}`);
+    const sarMatch = url.pathname.match(/^\/ws\/sar\/([A-Za-z0-9_-]+)$/);
+    if (sarMatch) {
+      sarWss.handleUpgrade(request, socket, head, (ws) => {
+        sarWss.emit('connection', ws, request, sarMatch[1], {
+          name: url.searchParams.get('user') || 'Co-Author',
+        });
+      });
+      return;
+    }
+
     if (url.pathname === '/ws/connect') {
       const ticket = url.searchParams.get('ticket');
       let userContext = null;

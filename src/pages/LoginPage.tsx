@@ -96,7 +96,7 @@ export default function LoginPage({ onBack }: { onBack?: () => void } = {}) {
       setIsGoogleLoading(true);
       dispatch(clearLoginError());
       const redirectUri = `${window.location.origin}/auth/google/callback`;
-      const res = await fetch(`${API_BASE}/auth/google/url?redirect_uri=${encodeURIComponent(redirectUri)}`);
+      const res = await fetch(`${API_BASE}/api/auth/google/url?redirect_uri=${encodeURIComponent(redirectUri)}`);
       const data = await res.json();
       if (data.success && data.url) {
         window.location.href = data.url;

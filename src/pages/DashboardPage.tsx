@@ -19,6 +19,9 @@ import ExamBloomAuditor from '@/components/dashboard/ExamBloomAuditor';
 import ExportPanel from '@/components/dashboard/ExportPanel';
 import RiskHeatmap from '@/components/dashboard/RiskHeatmap';
 import EventsPanel from '@/components/dashboard/EventsPanel';
+import CqiAtrPanel from '@/components/dashboard/CqiAtrPanel';
+import SurveyPortalManager from '@/components/dashboard/SurveyPortalManager';
+import EcosystemGovernancePage from './EcosystemGovernancePage';
 import CriterionWorkspace from './CriterionWorkspace';
 import PartAPage from './PartAPage';
 import PartDPage from './PartDPage';
@@ -106,6 +109,9 @@ const TITLES: Record<string, { title: string; sub: string }> = {
   docsearch:{ title: 'Document Search',               sub: 'Cross-document keyword search across all uploaded files' },
   reports:  { title: 'Reports & Export',              sub: 'Generate and preview SAR reports' },
   events:   { title: 'Event Evidence Gate (EVD-07)',  sub: 'Pre-audit event capture state machine and mandatory proof verification' },
+  cqi:      { title: 'CQI & Action Taken Reports',    sub: 'Criterion 7 closed-loop continuous improvement, deficiency parsing & delta tracking' },
+  surveys:   { title: 'Stakeholder Surveys & Micro-Portals', sub: 'Zero-login Course Exit links plus Student, Alumni & Employer portals' },
+  ecosystem: { title: 'Ecosystem Governance & Peer Benchmarking', sub: 'Multi-framework packs (NBA/NAAC/NIRF/ABET), policy watcher & k-anonymous DP benchmarks' },
   'sar-generator': { title: 'SAR Report Generator', sub: 'AI-powered NBA GAPC V4.0 Self-Assessment Report builder with scoring' },
   fdash:    { title: 'My Dashboard',                  sub: 'Your assigned criteria, tasks, and documents' },
   C1: { title: 'C1 — Vision, Mission & PEOs',         sub: 'Criterion Workspace · Part B · 60 marks' },
@@ -143,6 +149,9 @@ export default function DashboardPage() {
         {activePanel === 'criteria'   && <CriteriaGrid />}
         {activePanel === 'evidence'   && <EvidencePanel />}
         {activePanel === 'events'     && <EventsPanel />}
+        {activePanel === 'cqi'        && <CqiAtrPanel />}
+        {activePanel === 'surveys'    && <SurveyPortalManager />}
+        {activePanel === 'ecosystem'  && <EcosystemGovernancePage />}
         {activePanel === 'co-po'      && <COPOMapping />}
         {activePanel === 'bloom'      && <ExamBloomAuditor />}
         {activePanel === 'audit'      && <AuditSimulator />}

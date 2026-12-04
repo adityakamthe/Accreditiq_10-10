@@ -1,5 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { API_BASE } from '@/config/api';
+import AnimatedTabs from '@/components/ui/AnimatedTabs';
+import AcademicIngestionStudio from '@/components/academic/AcademicIngestionStudio';
+import ProgramArticulationMatrixView from '@/components/academic/ProgramArticulationMatrixView';
 
 const POs = ['PO1', 'PO2', 'PO3', 'PO4', 'PO5', 'PO6', 'PO7', 'PO8', 'PO9', 'PO10', 'PO11', 'PO12'];
 
@@ -58,6 +61,11 @@ export default function COPOMapping() {
   const [loading, setLoading] = useState(false);
   const [aiGenerating, setAiGenerating] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [workspaceView, setWorkspaceView] = useState<'course' | 'table331'>('course');
+  const [ingestionOpen, setIngestionOpen] = useState(false);
+
+  const selectedProgramId =
+    programs.find((p) => p.courses?.some((c) => c.id === selectedCourseId))?.id || programs[0]?.id || '';
 
   // 1. Fetch programs and courses on mount
   useEffect(() => {
@@ -205,7 +213,36 @@ export default function COPOMapping() {
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 min-w-0">
+      {/* Mode Switcher & Ingestion Launcher */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <AnimatedTabs
+          ariaLabel="CO-PO Workspace View"
+          layoutNamespace="copo-view"
+          activeTab={workspaceView}
+          onChange={setWorkspaceView}
+          tabs={[
+            { id: 'course', label: 'Course CO-PO Matrix' },
+            { id: 'table331', label: 'Master Table 3.3.1 (Program)' },
+          ]}
+        />
+        <button
+          type="button"
+          onClick={() => setIngestionOpen(true)}
+          className="btn-secondary text-xs px-3 py-1.5 inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+        >
+          <span>Import Syllabus Book / .XLSX Marksheet</span>
+        </button>
+      </div>
+
+      {workspaceView === 'table331' ? (
+        selectedProgramId ? (
+          <ProgramArticulationMatrixView programId={selectedProgramId} />
+        ) : (
+          <div className="card p-6 text-xs text-slate-500">Select or create a program to compute Table 3.3.1.</div>
+        )
+      ) : (
+        <>
       {/* Course Selector & Actions Bar */}
       <div className="card p-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -408,6 +445,18 @@ export default function COPOMapping() {
           ))}
         </div>
       </div>
+        </>
+      )}
+
+      <AcademicIngestionStudio
+        isOpen={ingestionOpen}
+        onClose={() => setIngestionOpen(false)}
+        programId={selectedProgramId}
+        courseId={selectedCourseId}
+        onImported={() => {
+          setStatusMessage('Ingestion committed successfully.');
+        }}
+      />
     </div>
   );
 }

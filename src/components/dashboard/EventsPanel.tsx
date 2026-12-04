@@ -176,20 +176,29 @@ export default function EventsPanel() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 w-full md:w-auto">
+        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
           <select
+            aria-label="Filter events by status"
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
-            className="text-xs rounded px-2.5 py-1.5 bg-slate-50 border border-slate-200 text-slate-800 font-medium shadow-sm"
+            className="text-xs rounded-lg px-2.5 py-1.5 bg-slate-50 border border-slate-200 text-slate-800 font-medium shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
           >
             <option value="ALL">All Statuses</option>
             <option value="SCHEDULED">Scheduled</option>
             <option value="IN_PROGRESS">In Progress</option>
             <option value="COMPLETED">Completed</option>
           </select>
+          <a
+            href={`${API_BASE}/api/events/calendar.ics`}
+            download="accreditation_calendar.ics"
+            className="btn-secondary text-xs px-3 py-1.5 inline-flex items-center gap-1.5 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+          >
+            Export .ics Calendar
+          </a>
           <button
+            type="button"
             onClick={() => setShowCreateModal(true)}
-            className="btn-primary text-xs px-3 py-1.5 flex items-center gap-1.5 whitespace-nowrap"
+            className="btn-primary text-xs px-3 py-1.5 flex items-center gap-1.5 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
           >
             + New Department Event
           </button>

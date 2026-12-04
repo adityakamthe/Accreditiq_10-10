@@ -199,14 +199,34 @@ const { draftFromRegionalText } = require('../services/bilingualDraftingService'
 
 async function bilingualDraftHandler(req, res) {
   try {
-    const { text, language, criterionId, subcriterionCode } = req.body;
-    if (!text) {
+    const {
+      text,
+      regionalText,
+      language,
+      sourceLanguage,
+      criterionId,
+      subcriterionCode,
+    } = req.body;
+    const rawText = text || regionalText;
+    if (!rawText || !String(rawText).trim()) {
       return res.status(400).json({ success: false, error: 'Text input is required' });
     }
-    const result = await draftFromRegionalText(text, language, { criterionId, subcriterionCode });
+    const lang = language || sourceLanguage;
+    const result = await draftFromRegionalText(rawText, lang, { criterionId, subcriterionCode });
+
+    const detectedKeyMetrics = [
+      ...(result.extractedEntities?.quantities || []).map((q) => `Metric Quantity: ${q}`),
+      ...(result.extractedEntities?.collaborators || []).map((c) => `Partner: ${c}`),
+    ];
+
     res.json({
       success: true,
       ...result,
+      data: {
+        formalEnglishDraft: result.formalEnglishDraft,
+        detectedKeyMetrics,
+        reviewPointers: result.compliancePointers,
+      },
     });
   } catch (err) {
     console.error('Bilingual draft error:', err.message);

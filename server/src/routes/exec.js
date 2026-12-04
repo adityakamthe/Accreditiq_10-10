@@ -18,6 +18,7 @@ const pool = require('../db/pool');
 const { authenticateJWT, authorize, resolveUserScope } = require('../middleware/authContext');
 const execService = require('../services/execService');
 const { getChangesFeed, getChangesSummary } = require('../services/changeEventService');
+const peerBenchmarkingService = require('../services/peerBenchmarkingService');
 
 // ── In-Memory 30-Second Cache ──────────────────────────────────
 const cache = new Map();
@@ -317,6 +318,17 @@ router.post('/view-state/seen', async (req, res) => {
     `, [req.user.id, JSON.stringify(scope)]);
 
     res.json({ success: true, last_seen_at: new Date().toISOString() });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ── 11. Differential Privacy Peer Benchmarking (Phase 4) ──────────────────────
+router.get('/peer-benchmarks', async (req, res) => {
+  try {
+    const epsilon = parseFloat(req.query.epsilon) || 1.0;
+    const data = await peerBenchmarkingService.getPeerBenchmarks({ epsilon });
+    res.json({ success: true, data });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }

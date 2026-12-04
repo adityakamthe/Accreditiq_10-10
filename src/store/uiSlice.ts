@@ -5,7 +5,7 @@ export type PanelId =
   | 'overview' | 'criteria' | 'gaps' | 'tasks' | 'insights' | 'evidence'
   | 'activity' | 'co-po' | 'audit' | 'export' | 'part-a' | 'part-d'
   | 'admin' | 'sar' | 'docsearch' | 'reports' | 'settings' | 'fdash' | 'sar-generator'
-  | 'bloom' | 'events'
+  | 'bloom' | 'events' | 'cqi' | 'surveys' | 'ecosystem'
   | 'C1' | 'C2' | 'C3' | 'C4' | 'C5' | 'C6' | 'C7' | 'C8' | 'C9' | 'C10';
 
 interface UIState {
@@ -53,12 +53,12 @@ export const {
 } = uiSlice.actions;
 
 export const selectSidebarCollapsed = (s: RootState) => s.ui.sidebarCollapsed;
-export const selectActivePanel      = (s: RootState) => s.ui.activePanel;
-export const selectSeverityFilter   = (s: RootState) => s.ui.severityFilter;
-export const selectAssigneeFilter   = (s: RootState) => s.ui.assigneeFilter;
-export const selectActiveCriterion  = (s: RootState) => s.ui.activeCriterionId;
-export const selectDepartment       = (s: RootState) => s.ui.department;
-export const selectAcademicYear     = (s: RootState) => s.ui.academicYear;
-export const selectGlobalSearch     = (s: RootState) => s.ui.globalSearch;
+export const selectActivePanel = (s: RootState) => s.ui.activePanel;
+export const selectSeverityFilter = (s: RootState) => s.ui.severityFilter;
+export const selectAssigneeFilter = (s: RootState) => s.ui.assigneeFilter;
+export const selectActiveCriterion = (s: RootState) => s.ui.activeCriterionId;
+export const selectDepartment = (s: RootState) => s.ui.department;
+export const selectAcademicYear = (s: RootState) => s.ui.academicYear;
+export const selectGlobalSearch = (s: RootState) => s.ui.globalSearch;
 
 export default uiSlice.reducer;

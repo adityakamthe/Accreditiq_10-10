@@ -141,25 +141,62 @@ async function authenticateJWT(req, res, next) {
 }
 
 /**
+ * Executes a callback inside an isolated PostgreSQL transaction on the specified
+ * domain pool (`core`, `academic`, `evidence`, `ai`, `ops`) under non-owner
+ * `accreditiq_app` role with parameterized `app.tenant_id` session context.
+ */
+async function runWithTenantContext(domain = 'core', tenantId, fn, contextMeta = {}) {
+  const domainPool = pool[domain] || pool.pools?.[domain] || pool.core;
+  if (!domainPool) {
+    throw new Error(`Database pool for domain '${domain}' is unavailable.`);
+  }
+
+  const client = await domainPool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('SET LOCAL ROLE accreditiq_app');
+    await client.query("SELECT set_config('app.bypass_rls', 'false', true)");
+    if (tenantId) {
+      await client.query("SELECT set_config('app.tenant_id', $1, true)", [String(tenantId)]);
+    }
+    if (contextMeta.userId) {
+      await client.query("SELECT set_config('app.user_id', $1, true)", [String(contextMeta.userId)]);
+    }
+    if (contextMeta.role) {
+      await client.query("SELECT set_config('app.role', $1, true)", [String(contextMeta.role)]);
+    }
+
+    const result = await fn(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+/**
  * Middleware: Injects PostgreSQL RLS session variables for db transactions
  */
-function withTenantContext(handler) {
+function withDomainTenantContext(domain = 'core', handler) {
   return async (req, res, next) => {
-    const client = await pool.core.connect();
+    const domainPool = pool[domain] || pool.pools?.[domain] || pool.core;
+    const client = await domainPool.connect();
     try {
       if (req.user) {
-        const { nodeIds, criteria } = await resolveUserScope(req.user.id, req.user.role, client);
+        const { nodeIds, criteria } = await resolveUserScope(req.user.id, req.user.role, pool.core);
         req.userScope = { nodeIds, criteria };
 
         await client.query('BEGIN');
-        await client.query(`
-          SET LOCAL ROLE accreditiq_app;
-          SET LOCAL app.tenant_id = '${req.user.tenant_id || ''}';
-          SET LOCAL app.user_id = '${req.user.id || ''}';
-          SET LOCAL app.role = '${req.user.role || ''}';
-          SET LOCAL app.node_ids = '${(nodeIds || []).join(',')}';
-          SET LOCAL app.criteria = '${(criteria || []).join(',')}';
-        `);
+        await client.query('SET LOCAL ROLE accreditiq_app');
+        await client.query("SELECT set_config('app.bypass_rls', 'false', true)");
+        await client.query("SELECT set_config('app.tenant_id', $1, true)", [String(req.user.tenant_id || '')]);
+        await client.query("SELECT set_config('app.user_id', $1, true)", [String(req.user.id || '')]);
+        await client.query("SELECT set_config('app.role', $1, true)", [String(req.user.role || '')]);
+        await client.query("SELECT set_config('app.node_ids', $1, true)", [(nodeIds || []).join(',')]);
+        await client.query("SELECT set_config('app.criteria', $1, true)", [(criteria || []).join(',')]);
       }
 
       req.db = client;
@@ -172,6 +209,10 @@ function withTenantContext(handler) {
       client.release();
     }
   };
+}
+
+function withTenantContext(handler) {
+  return withDomainTenantContext('core', handler);
 }
 
 /**
@@ -198,6 +239,8 @@ function authorize(requiredCapability) {
 module.exports = {
   authenticateJWT,
   withTenantContext,
+  withDomainTenantContext,
+  runWithTenantContext,
   authorize,
   resolveUserScope,
 };

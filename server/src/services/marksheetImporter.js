@@ -14,9 +14,37 @@
 
 'use strict';
 
+const XLSX = require('xlsx');
 const pool = require('../db/pool');
 const { encryptPII, decryptPII } = require('./authCrypto');
 const { recordActivity } = require('./auditVerifier');
+
+/**
+ * Normalizes an uploaded binary workbook (.xlsx/.xls) or CSV buffer into CO attainment records
+ */
+function parseMarksheetBuffer(buffer, originalName = 'marksheet.csv', options = {}) {
+  if (!buffer || !Buffer.isBuffer(buffer) || buffer.length === 0) {
+    throw new Error('Uploaded file buffer is empty.');
+  }
+
+  const lowerName = (originalName || '').toLowerCase();
+  const isBinaryExcel =
+    lowerName.endsWith('.xlsx') ||
+    lowerName.endsWith('.xls') ||
+    (buffer[0] === 0x50 && buffer[1] === 0x4b); // PK zip magic header
+
+  if (isBinaryExcel) {
+    const workbook = XLSX.read(buffer, { type: 'buffer' });
+    const firstSheetName = workbook.SheetNames[0];
+    if (!firstSheetName) {
+      throw new Error('Excel workbook contains no worksheets.');
+    }
+    const csvText = XLSX.utils.sheet_to_csv(workbook.Sheets[firstSheetName]);
+    return parseMarksheetCsvOrText(csvText, options);
+  }
+
+  return parseMarksheetCsvOrText(buffer.toString('utf8'), options);
+}
 
 /**
  * Extracts column metadata from header strings
@@ -396,6 +424,7 @@ async function getCourseAssessments({ tenantId, courseId, examType = null }) {
 
 module.exports = {
   parseMarksheetCsvOrText,
+  parseMarksheetBuffer,
   commitMarksheetAssessments,
   getCourseAssessments,
 };
